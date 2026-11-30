@@ -47,7 +47,7 @@ export default function ReceptionDashboard() {
       const [visRes, clsRes, memRes, invRes, statsRes, clockRes] = await Promise.all([
         api.get('/api/visitors/today', config),
         api.get('/api/classes/today', config),
-        api.get('/api/members', config),
+        api.get('/api/members?limit=all', config),
         api.get('/api/billing/invoices', config),
         api.get('/api/analytics/reception-dashboard', config),
         api.get('/api/attendance/me/status', config).catch(() => ({ data: { isClockedIn: false } }))

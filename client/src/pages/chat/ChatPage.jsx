@@ -114,7 +114,7 @@ const ChatPage = () => {
 
   const fetchEmployees = async () => {
     try {
-      const res = await api.get('/api/employees', {
+      const res = await api.get('/api/employees?limit=all', {
         headers: { Authorization: `Bearer ${token}` }
       });
       setEmployees(res.data?.items || []);

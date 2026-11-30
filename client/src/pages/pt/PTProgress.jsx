@@ -17,7 +17,7 @@ export default function PTProgress() {
 
   const fetchMembers = async () => {
     try {
-      const res = await api.get("/api/members")
+      const res = await api.get("/api/members?limit=all")
       let membersData = res.data?.data || res.data?.items || (Array.isArray(res.data) ? res.data : [])
       if (!Array.isArray(membersData)) membersData = []
       setMembers(membersData)

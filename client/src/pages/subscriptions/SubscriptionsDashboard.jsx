@@ -85,7 +85,7 @@ export default function SubscriptionsDashboard() {
       const [plansRes, subsRes, membersRes] = await Promise.all([
         api.get('/api/subscriptions/plans'),
         api.get('/api/subscriptions'),
-        api.get('/api/members')
+        api.get('/api/members?limit=all')
       ]);
       setPlans(Array.isArray(plansRes.data) ? plansRes.data : plansRes.data?.data || []);
       setSubscriptions(Array.isArray(subsRes.data) ? subsRes.data : subsRes.data?.data || []);

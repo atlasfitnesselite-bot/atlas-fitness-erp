@@ -11,7 +11,7 @@ export declare class EmployeesService {
         status?: string;
         managerId?: string;
         page?: number;
-        limit?: number;
+        limit?: number | string;
         sortBy?: string;
         sortOrder?: 'asc' | 'desc';
     }): Promise<{

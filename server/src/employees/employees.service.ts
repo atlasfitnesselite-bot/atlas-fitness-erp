@@ -19,13 +19,16 @@ export class EmployeesService {
     status?: string;
     managerId?: string;
     page?: number;
-    limit?: number;
+    limit?: number | string;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
   }) {
-    const page = Number(query.page) || 1;
-    const limit = Number(query.limit) || 10;
-    const skip = (page - 1) * limit;
+    const fetchAll =
+      String(query.limit).toLowerCase() === 'all' || Number(query.limit) === 0;
+    const page = fetchAll ? 1 : Math.max(1, Number(query.page) || 1);
+    const parsedLimit = Number(query.limit);
+    const limit = fetchAll ? undefined : parsedLimit > 0 ? parsedLimit : 10;
+    const skip = limit ? (page - 1) * limit : undefined;
 
     const where: {
       status?: string;
@@ -92,8 +95,8 @@ export class EmployeesService {
     return {
       total,
       page,
-      limit,
-      totalPages: Math.ceil(total / limit),
+      limit: limit ?? total,
+      totalPages: limit ? Math.ceil(total / limit) : 1,
       items,
     };
   }

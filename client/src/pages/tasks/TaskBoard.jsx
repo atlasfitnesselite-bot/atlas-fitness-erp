@@ -64,7 +64,7 @@ export default function TaskBoard() {
 
   const fetchEmployees = async () => {
     try {
-      const response = await api.get('/api/employees', {
+      const response = await api.get('/api/employees?limit=all', {
         headers: { Authorization: `Bearer ${token}` }
       });
       setEmployees(response.data?.items || []);

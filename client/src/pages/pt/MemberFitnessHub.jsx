@@ -12,34 +12,59 @@ import { useAuthStore } from "@/store/useAuthStore"
 import api from '../../lib/api';
 import { ChevronDown, Check } from "lucide-react"
 
-const CustomDropdown = ({ value, onChange, options, placeholder }) => {
+const CustomDropdown = ({ value, onChange, options, placeholder, searchable = false, searchPlaceholder = "Search..." }) => {
   const [open, setOpen] = useState(false)
-  
+  const [searchTerm, setSearchTerm] = useState("")
+
+  const filteredOptions = (searchable || options.length > 8) && searchTerm.trim()
+    ? options.filter(opt => opt.label.toLowerCase().includes(searchTerm.trim().toLowerCase()))
+    : options
+
+  const closeDropdown = () => {
+    setOpen(false)
+    setSearchTerm("")
+  }
+
   return (
     <div className="relative w-full">
       <button 
         type="button"
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          if (open) closeDropdown()
+          else setOpen(true)
+        }}
         className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
       >
         <span className="truncate">
-          {value ? options.find(o => o.value === value)?.label : placeholder}
+          {value ? (options.find(o => o.value === value)?.label || placeholder) : placeholder}
         </span>
-        <ChevronDown className="h-4 w-4 opacity-50" />
+        <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
       </button>
       
       {open && (
-        <div className="absolute z-[100] mt-1 max-h-60 w-full overflow-auto rounded-md border bg-popover text-popover-foreground shadow-md">
-          {options.length === 0 ? (
-            <div className="relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none opacity-50">No options found</div>
+        <div className="absolute z-[100] mt-1 max-h-64 w-full overflow-auto rounded-md border bg-popover text-popover-foreground shadow-md">
+          {(searchable || options.length > 8) && (
+            <div className="sticky top-0 z-10 border-b bg-popover p-1.5" onClick={(e) => e.stopPropagation()}>
+              <Input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder={searchPlaceholder}
+                className="h-8 text-xs"
+                autoFocus
+              />
+            </div>
+          )}
+          {filteredOptions.length === 0 ? (
+            <div className="relative flex w-full cursor-default select-none items-center rounded-sm py-2 px-3 text-sm outline-none opacity-50">No options found</div>
           ) : (
-            options.map((opt) => (
+            filteredOptions.map((opt) => (
               <div
                 key={opt.value}
-                onClick={() => { onChange(opt.value); setOpen(false) }}
+                onClick={() => { onChange(opt.value); closeDropdown() }}
                 className={`relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none hover:bg-accent hover:text-accent-foreground ${value === opt.value ? 'bg-accent text-accent-foreground' : ''}`}
               >
-                {opt.label}
+                <span className="truncate">{opt.label}</span>
                 {value === opt.value && (
                   <span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
                     <Check className="h-4 w-4" />
@@ -52,7 +77,7 @@ const CustomDropdown = ({ value, onChange, options, placeholder }) => {
       )}
       
       {/* Invisible overlay to close dropdown when clicking outside */}
-      {open && <div className="fixed inset-0 z-[90]" onClick={() => setOpen(false)} />}
+      {open && <div className="fixed inset-0 z-[90]" onClick={closeDropdown} />}
     </div>
   )
 }
@@ -135,14 +160,14 @@ export default function MemberFitnessHub() {
     try {
       const headers = { Authorization: `Bearer ${token}` }
       const [memRes, empRes] = await Promise.all([
-        api.get("/api/members", { headers }).catch(() => ({ data: [] })),
-        api.get("/api/employees", { headers }).catch(() => ({ data: { employees: [] } }))
+        api.get("/api/members?limit=all", { headers }).catch(() => ({ data: [] })),
+        api.get("/api/employees?limit=all", { headers }).catch(() => ({ data: { employees: [] } }))
       ])
       let memList = memRes.data?.data || memRes.data?.items || (Array.isArray(memRes.data) ? memRes.data : [])
-      setMembers(memList)
+      setMembers(Array.isArray(memList) ? memList : [])
 
       let allEmps = empRes.data?.items || empRes.data?.data || (Array.isArray(empRes.data) ? empRes.data : [])
-      setTrainers(allEmps.filter(e => e.status === 'ACTIVE'))
+      setTrainers(Array.isArray(allEmps) ? allEmps.filter(e => e.status === 'ACTIVE') : [])
     } catch (e) {
       console.error("Failed to fetch users", e)
     }
@@ -155,6 +180,14 @@ export default function MemberFitnessHub() {
 
   const handleCreatePlan = async (e) => {
     e.preventDefault()
+    if (!formData.memberId) {
+      toast({ title: "Validation", description: "Please select a member.", variant: "destructive" })
+      return
+    }
+    if (!formData.trainerId) {
+      toast({ title: "Validation", description: "Please select a trainer.", variant: "destructive" })
+      return
+    }
     setIsSubmitting(true)
     try {
       let contentObj = {}
@@ -270,7 +303,15 @@ export default function MemberFitnessHub() {
                       value={formData.memberId} 
                       onChange={v => setFormData({...formData, memberId: v})}
                       placeholder="Select Member..."
-                      options={members.map(m => ({ value: m.id?.toString(), label: `${m.firstName} ${m.lastName}` }))}
+                      searchable
+                      searchPlaceholder="Search member name or ID..."
+                      options={members.map(m => {
+                        const name = [m.firstName, m.lastName && m.lastName !== '-' ? m.lastName : ''].filter(Boolean).join(' ')
+                        return {
+                          value: m.id?.toString(),
+                          label: m.memberId ? `${name} (${m.memberId})` : name
+                        }
+                      })}
                     />
                   </div>
                   
@@ -280,7 +321,15 @@ export default function MemberFitnessHub() {
                       value={formData.trainerId} 
                       onChange={v => setFormData({...formData, trainerId: v})}
                       placeholder="Select Trainer..."
-                      options={trainers.map(t => ({ value: t.id?.toString(), label: `${t.firstName} ${t.lastName} ${t.designation?.name ? `(${t.designation.name})` : ''}`.trim() }))}
+                      searchable
+                      searchPlaceholder="Search trainer..."
+                      options={trainers.map(t => {
+                        const name = [t.firstName, t.lastName && t.lastName !== '-' ? t.lastName : ''].filter(Boolean).join(' ')
+                        return {
+                          value: t.id?.toString(),
+                          label: `${name} ${t.designation?.name ? `(${t.designation.name})` : ''}`.trim()
+                        }
+                      })}
                     />
                   </div>
 

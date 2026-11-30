@@ -38,7 +38,7 @@ export default function LeaveRequests() {
       const headers = { 'Authorization': `Bearer ${token}` }
       const [reqRes, empRes, ltRes, balRes] = await Promise.all([
         api.get('/api/leave/requests', { headers }),
-        api.get('/api/employees', { headers }).catch(() => ({ data: [] })),
+        api.get('/api/employees?limit=all', { headers }).catch(() => ({ data: [] })),
         api.get('/api/leave/types', { headers }).catch(() => ({ data: [] })),
         api.get('/api/leave/balances', { headers }).catch(() => ({ data: [] }))
       ])

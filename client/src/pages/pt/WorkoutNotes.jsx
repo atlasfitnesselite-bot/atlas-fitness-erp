@@ -44,7 +44,7 @@ export default function WorkoutNotes() {
 
   const fetchMembers = async () => {
     try {
-      const res = await api.get("/api/members")
+      const res = await api.get("/api/members?limit=all")
       let memList = res.data?.data || res.data?.items || (Array.isArray(res.data) ? res.data : [])
       if (!Array.isArray(memList)) memList = []
       setMembers(memList)
@@ -56,7 +56,7 @@ export default function WorkoutNotes() {
 
   const fetchTrainers = async () => {
     try {
-      const res = await api.get("/api/employees")
+      const res = await api.get("/api/employees?limit=all")
       let empList = res.data?.items || res.data?.data || (Array.isArray(res.data) ? res.data : [])
       setTrainers(empList.filter(e => e.status === 'ACTIVE'))
     } catch (error) {

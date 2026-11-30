@@ -31,7 +31,7 @@ export default function BodyMeasurements() {
 
   const fetchMembers = async () => {
     try {
-      const res = await api.get("/api/members")
+      const res = await api.get("/api/members?limit=all")
       let memList = res.data?.data || res.data?.items || (Array.isArray(res.data) ? res.data : [])
       if (!Array.isArray(memList)) memList = []
       setMembers(memList)

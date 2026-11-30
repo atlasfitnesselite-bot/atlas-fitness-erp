@@ -51,11 +51,13 @@ export default function DocumentCenter() {
     if (!isManager) return;
     try {
       const [empRes, memRes] = await Promise.all([
-        api.get('/api/employees', { headers: { Authorization: `Bearer ${token}` } }),
-        api.get('/api/members', { headers: { Authorization: `Bearer ${token}` } })
+        api.get('/api/employees?limit=all', { headers: { Authorization: `Bearer ${token}` } }),
+        api.get('/api/members?limit=all', { headers: { Authorization: `Bearer ${token}` } })
       ]);
-      setEmployees(empRes.data);
-      setMembers(memRes.data);
+      const empList = empRes.data?.items || empRes.data?.data || (Array.isArray(empRes.data) ? empRes.data : []);
+      const memList = memRes.data?.data || memRes.data?.items || (Array.isArray(memRes.data) ? memRes.data : []);
+      setEmployees(Array.isArray(empList) ? empList : []);
+      setMembers(Array.isArray(memList) ? memList : []);
     } catch (error) {
       toast.error('Failed to load dependency lists');
     }

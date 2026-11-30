@@ -52,7 +52,7 @@ export default function OwnerDashboard() {
       const [dashRes, trendRes, empRes] = await Promise.all([
         api.get('/api/analytics/dashboard').catch(() => ({ data: null })),
         api.get(`/api/attendance/analytics/trend?startDate=${startDate}&endDate=${endDate}`).catch(() => ({ data: [] })),
-        api.get('/api/employees').catch(() => ({ data: { data: [] } }))
+        api.get('/api/employees?limit=all').catch(() => ({ data: { data: [] } }))
       ]);
 
       if (dashRes.data) {

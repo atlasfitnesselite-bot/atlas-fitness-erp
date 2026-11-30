@@ -88,7 +88,7 @@ export default function EmployeeList() {
         api.get("/api/departments"),
         api.get("/api/designations"),
         api.get("/api/employment-types"),
-        api.get("/api/employees?limit=100"),
+        api.get("/api/employees?limit=all"),
       ])
 
       if (deptsRes.data) setDepartments(deptsRes.data)

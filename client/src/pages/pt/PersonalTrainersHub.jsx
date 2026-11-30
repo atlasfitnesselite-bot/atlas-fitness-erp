@@ -99,7 +99,7 @@ export default function PersonalTrainersHub() {
   const openAssignModal = async () => {
     setIsAssignOpen(true);
     if (members.length === 0) {
-      api.get('/api/members?limit=500').then((res) => {
+      api.get('/api/members?limit=all').then((res) => {
         setMembers(res.data?.data || res.data || []);
       }).catch(() => {});
     }

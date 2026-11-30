@@ -105,7 +105,7 @@ export default function AttendanceHistory() {
 
   const fetchEmployees = async () => {
     try {
-      const res = await api.get('/api/employees?limit=100')
+      const res = await api.get('/api/employees?limit=all')
       if (res.data) {
         const data = res.data
         setEmployees(data.items || data || [])

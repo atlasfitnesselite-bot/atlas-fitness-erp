@@ -35,7 +35,7 @@ export default function ClientPhotos() {
 
   const fetchMembers = async () => {
     try {
-      const res = await api.get('/api/members', {
+      const res = await api.get('/api/members?limit=all', {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = res.data?.data || res.data?.items || (Array.isArray(res.data) ? res.data : []);

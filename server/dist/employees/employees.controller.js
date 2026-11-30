@@ -32,8 +32,12 @@ let EmployeesController = class EmployeesController {
             employmentTypeId,
             status,
             managerId,
-            page: page ? parseInt(page) : undefined,
-            limit: limit ? parseInt(limit) : undefined,
+            page: page ? parseInt(page, 10) : undefined,
+            limit: limit
+                ? limit.toLowerCase() === 'all'
+                    ? 'all'
+                    : parseInt(limit, 10)
+                : undefined,
             sortBy,
             sortOrder,
         });

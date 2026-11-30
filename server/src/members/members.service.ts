@@ -202,8 +202,13 @@ export class MembersService {
     const safeSortBy = allowedSortFields.has(sortBy) ? sortBy : 'memberId';
     const safeSortOrder = sortOrder === 'desc' ? 'desc' : 'asc';
 
-    const skip = (Number(page) - 1) * Number(limit);
-    const take = Number(limit);
+    const fetchAll =
+      String(limit).toLowerCase() === 'all' || Number(limit) === 0;
+    const numericPage = Math.max(1, Number(page) || 1);
+    const numericLimit = fetchAll ? undefined : Math.max(1, Number(limit) || 50);
+
+    const skip = numericLimit ? (numericPage - 1) * numericLimit : undefined;
+    const take = numericLimit;
 
     const where: Prisma.MemberWhereInput = {};
 
@@ -235,9 +240,9 @@ export class MembersService {
       data: members,
       meta: {
         total,
-        page: Number(page),
-        limit: Number(limit),
-        totalPages: Math.ceil(total / Number(limit)),
+        page: fetchAll ? 1 : numericPage,
+        limit: numericLimit ?? total,
+        totalPages: numericLimit ? Math.ceil(total / numericLimit) : 1,
       },
     };
   }

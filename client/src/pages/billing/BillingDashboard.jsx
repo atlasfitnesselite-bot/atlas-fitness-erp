@@ -163,7 +163,7 @@ export default function BillingDashboard() {
       setLoading(true);
       const [invRes, memRes, planRes, ptPkgRes, trRes, compRes] = await Promise.allSettled([
         api.get('/api/billing/invoices'),
-        api.get('/api/members?limit=500'),
+        api.get('/api/members?limit=all'),
         api.get('/api/subscriptions/plans'),
         api.get('/api/pt/packages'),
         api.get('/api/pt/trainers'),

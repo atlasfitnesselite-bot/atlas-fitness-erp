@@ -30,7 +30,7 @@ export default function MembershipPlans() {
 
   const fetchMembers = async () => {
     try {
-      const res = await api.get('/api/members', {
+      const res = await api.get('/api/members?limit=all', {
         headers: { Authorization: `Bearer ${token}` }
       });
       const membersData = res.data?.data || res.data || [];

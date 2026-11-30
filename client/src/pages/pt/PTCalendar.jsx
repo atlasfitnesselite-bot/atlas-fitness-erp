@@ -52,8 +52,8 @@ export default function PTCalendar() {
       setLoading(true)
       const [sessRes, memRes, empRes] = await Promise.all([
         api.get("/api/pt/sessions").catch(() => ({ data: [] })),
-        api.get("/api/members").catch(() => ({ data: [] })),
-        api.get("/api/employees").catch(() => ({ data: { employees: [] } }))
+        api.get("/api/members?limit=all").catch(() => ({ data: [] })),
+        api.get("/api/employees?limit=all").catch(() => ({ data: { employees: [] } }))
       ])
       
       const safeArray = (data, key) => Array.isArray(data?.[key]) ? data[key] : (Array.isArray(data) ? data : [])

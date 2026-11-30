@@ -31,10 +31,11 @@ export default function AreaConfigTab() {
       setLoading(true);
       const [areasRes, empRes] = await Promise.all([
         api.get('/api/cleaning/areas'),
-        api.get('/api/employees')
+        api.get('/api/employees?limit=all')
       ]);
       setAreas(areasRes.data);
-      setEmployees(empRes.data.filter(e => e.status === 'ACTIVE'));
+      const empList = empRes.data?.items || empRes.data?.data || (Array.isArray(empRes.data) ? empRes.data : []);
+      setEmployees(Array.isArray(empList) ? empList.filter(e => e.status === 'ACTIVE') : []);
     } catch (err) {
       toast.error('Failed to load configuration data');
     } finally {
