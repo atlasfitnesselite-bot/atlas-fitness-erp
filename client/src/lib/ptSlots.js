@@ -35,3 +35,25 @@ export function formatSlotRange(startHHMM, endHHMM) {
   const end = endHHMM || addMinutesToHHMM(startHHMM, PT_SLOT_MINUTES);
   return `${formatTime12h(startHHMM)} - ${formatTime12h(end)} (1h 25m)`;
 }
+
+export function getTodayDateInput() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function inferPackageMonths(pkg, fallbackSessions = 30) {
+  const match = pkg?.name?.match(/(\d+)\s*month/i);
+  if (match) return Math.max(1, parseInt(match[1], 10));
+  const sessions = Number(pkg?.numberOfSessions || fallbackSessions || 30);
+  return Math.max(1, Math.round(sessions / 30));
+}
+
+export function calculateEndDate(startDateStr, months = 1) {
+  const base = startDateStr ? new Date(`${startDateStr}T00:00:00`) : new Date();
+  if (Number.isNaN(base.getTime())) return getTodayDateInput();
+  const targetDay = base.getDate();
+  const res = new Date(base.getFullYear(), base.getMonth() + Number(months || 1), 1);
+  const maxDayInMonth = new Date(res.getFullYear(), res.getMonth() + 1, 0).getDate();
+  res.setDate(Math.min(targetDay, maxDayInMonth));
+  return `${res.getFullYear()}-${String(res.getMonth() + 1).padStart(2, '0')}-${String(res.getDate()).padStart(2, '0')}`;
+}

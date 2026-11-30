@@ -12,7 +12,7 @@ import { CustomSelect } from '@/components/ui/custom-select';
 import { useToast } from '@/hooks/use-toast';
 import PhotoUploader from '@/components/PhotoUploader';
 import { Dumbbell, UserPlus, Users, Package, Calendar, Trash2, Link2, Pencil, CheckCircle2, AlertTriangle, Loader2, FileSpreadsheet, Download, Clock, Lock, Unlock } from 'lucide-react';
-import { PT_PRESET_SLOTS, formatSlotRange } from '../../lib/ptSlots';
+import { PT_PRESET_SLOTS, formatSlotRange, getTodayDateInput, inferPackageMonths, calculateEndDate } from '../../lib/ptSlots';
 
 export default function PersonalTrainersHub() {
   const { toast } = useToast();
@@ -45,8 +45,8 @@ export default function PersonalTrainersHub() {
     preferredSlotStart: '',
     slotLocked: false,
     commissionPercentage: '',
-    startDate: new Date().toISOString().split('T')[0],
-    expiryDate: new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0],
+    startDate: getTodayDateInput(),
+    expiryDate: calculateEndDate(getTodayDateInput(), 1),
     createInvoice: true,
   });
 
@@ -324,12 +324,18 @@ export default function PersonalTrainersHub() {
 
   const handlePackageSelect = (pkgId) => {
     const pkg = packages.find((p) => p.id === pkgId);
-    setAssignForm((prev) => ({
-      ...prev,
-      packageId: pkgId,
-      sessionsTotal: pkg ? String(pkg.numberOfSessions) : prev.sessionsTotal,
-      fee: pkg ? String(pkg.price) : prev.fee,
-    }));
+    setAssignForm((prev) => {
+      const startDate = prev.startDate || getTodayDateInput();
+      const months = pkg ? inferPackageMonths(pkg, prev.sessionsTotal) : inferPackageMonths(null, prev.sessionsTotal);
+      return {
+        ...prev,
+        packageId: pkgId,
+        sessionsTotal: pkg ? String(pkg.numberOfSessions) : prev.sessionsTotal,
+        fee: pkg ? String(pkg.price) : prev.fee,
+        startDate,
+        expiryDate: calculateEndDate(startDate, months),
+      };
+    });
   };
 
   const handleAssignTrainer = async (e) => {
@@ -948,14 +954,12 @@ export default function PersonalTrainersHub() {
                 onChange={(e) => {
                   const tId = e.target.value;
                   const t = trainers.find((tr) => tr.id === tId);
+                  const comm = t?.ptCommissionPercentage ?? t?.payrollStructure?.ptCommissionPercentage;
                   setAssignForm({
                     ...assignForm,
                     trainerId: tId,
                     commissionPercentage:
-                      t?.payrollStructure?.ptCommissionPercentage !== undefined &&
-                      t?.payrollStructure?.ptCommissionPercentage !== null
-                        ? String(t.payrollStructure.ptCommissionPercentage)
-                        : assignForm.commissionPercentage,
+                      comm !== undefined && comm !== null ? String(comm) : assignForm.commissionPercentage,
                   });
                 }}
                 required
@@ -1025,10 +1029,24 @@ export default function PersonalTrainersHub() {
               </div>
               <div>
                 <Label>Start Date</Label>
-                <Input type="date" value={assignForm.startDate} onChange={(e) => setAssignForm({ ...assignForm, startDate: e.target.value })} required />
+                <Input
+                  type="date"
+                  value={assignForm.startDate}
+                  onChange={(e) => {
+                    const newStart = e.target.value;
+                    const pkg = packages.find((p) => p.id === assignForm.packageId);
+                    const months = inferPackageMonths(pkg, assignForm.sessionsTotal);
+                    setAssignForm({
+                      ...assignForm,
+                      startDate: newStart,
+                      expiryDate: calculateEndDate(newStart, months),
+                    });
+                  }}
+                  required
+                />
               </div>
               <div>
-                <Label>Expiry Date</Label>
+                <Label>Expiry Date (Auto)</Label>
                 <Input type="date" value={assignForm.expiryDate} onChange={(e) => setAssignForm({ ...assignForm, expiryDate: e.target.value })} required />
               </div>
             </div>

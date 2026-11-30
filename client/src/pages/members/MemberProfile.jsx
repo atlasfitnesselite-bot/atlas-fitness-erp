@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CustomSelect } from '@/components/ui/custom-select';
 import { useToast } from '@/hooks/use-toast';
+import { getTodayDateInput, inferPackageMonths, calculateEndDate } from '../../lib/ptSlots';
 
 // Import Tabs
 import ProfileOverview from './profile-tabs/ProfileOverview';
@@ -39,8 +40,8 @@ const MemberProfile = () => {
     packageId: '',
     sessionsTotal: '12',
     fee: '',
-    startDate: new Date().toISOString().split('T')[0],
-    expiryDate: new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0],
+    startDate: getTodayDateInput(),
+    expiryDate: calculateEndDate(getTodayDateInput(), 1),
   });
 
   const openAssignModal = async () => {
@@ -317,12 +318,18 @@ const MemberProfile = () => {
                 value={assignForm.packageId}
                 onChange={(e) => {
                   const pkg = ptPackages.find((p) => p.id === e.target.value);
-                  setAssignForm((prev) => ({
-                    ...prev,
-                    packageId: e.target.value,
-                    sessionsTotal: pkg ? String(pkg.numberOfSessions) : prev.sessionsTotal,
-                    fee: pkg ? String(pkg.price) : prev.fee,
-                  }));
+                  setAssignForm((prev) => {
+                    const startDate = prev.startDate || getTodayDateInput();
+                    const months = inferPackageMonths(pkg, prev.sessionsTotal);
+                    return {
+                      ...prev,
+                      packageId: e.target.value,
+                      sessionsTotal: pkg ? String(pkg.numberOfSessions) : prev.sessionsTotal,
+                      fee: pkg ? String(pkg.price) : prev.fee,
+                      startDate,
+                      expiryDate: calculateEndDate(startDate, months),
+                    };
+                  });
                 }}
               >
                 <option value="">Custom Sessions / Fee</option>
@@ -342,10 +349,24 @@ const MemberProfile = () => {
               </div>
               <div>
                 <Label>Start Date</Label>
-                <Input type="date" value={assignForm.startDate} onChange={(e) => setAssignForm({ ...assignForm, startDate: e.target.value })} required />
+                <Input
+                  type="date"
+                  value={assignForm.startDate}
+                  onChange={(e) => {
+                    const newStart = e.target.value;
+                    const pkg = ptPackages.find((p) => p.id === assignForm.packageId);
+                    const months = inferPackageMonths(pkg, assignForm.sessionsTotal);
+                    setAssignForm({
+                      ...assignForm,
+                      startDate: newStart,
+                      expiryDate: calculateEndDate(newStart, months),
+                    });
+                  }}
+                  required
+                />
               </div>
               <div>
-                <Label>Expiry Date</Label>
+                <Label>Expiry Date (Auto)</Label>
                 <Input type="date" value={assignForm.expiryDate} onChange={(e) => setAssignForm({ ...assignForm, expiryDate: e.target.value })} required />
               </div>
             </div>
