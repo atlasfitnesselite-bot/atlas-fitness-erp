@@ -33,17 +33,17 @@ export declare class PayrollService {
         standardDeductions: string | null;
     }>;
     generateSlips(dto: GenerateSalarySlipDto): Promise<{
+        month: number;
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
         status: string;
-        year: number;
         baseSalary: number;
         standardAllowances: number;
         standardDeductions: number;
         lateMinutes: number;
-        month: number;
         workingDays: number;
         overtimeHours: number;
         leaveDays: number;
@@ -85,17 +85,17 @@ export declare class PayrollService {
             hashedPin: string | null;
         };
     } & {
+        month: number;
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
         status: string;
-        year: number;
         baseSalary: number;
         standardAllowances: number;
         standardDeductions: number;
         lateMinutes: number;
-        month: number;
         workingDays: number;
         overtimeHours: number;
         leaveDays: number;
@@ -109,17 +109,17 @@ export declare class PayrollService {
         breakdown: string | null;
     })[]>;
     getSlips(employeeId: string, year?: number): Promise<{
+        month: number;
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
         status: string;
-        year: number;
         baseSalary: number;
         standardAllowances: number;
         standardDeductions: number;
         lateMinutes: number;
-        month: number;
         workingDays: number;
         overtimeHours: number;
         leaveDays: number;
@@ -133,17 +133,17 @@ export declare class PayrollService {
         breakdown: string | null;
     }[]>;
     getMySlips(userId: string, year?: number): Promise<{
+        month: number;
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
         status: string;
-        year: number;
         baseSalary: number;
         standardAllowances: number;
         standardDeductions: number;
         lateMinutes: number;
-        month: number;
         workingDays: number;
         overtimeHours: number;
         leaveDays: number;
@@ -157,17 +157,17 @@ export declare class PayrollService {
         breakdown: string | null;
     }[]>;
     markAsPaid(id: string): Promise<{
+        month: number;
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
         status: string;
-        year: number;
         baseSalary: number;
         standardAllowances: number;
         standardDeductions: number;
         lateMinutes: number;
-        month: number;
         workingDays: number;
         overtimeHours: number;
         leaveDays: number;
@@ -181,17 +181,17 @@ export declare class PayrollService {
         breakdown: string | null;
     }>;
     updateSlip(id: string, bonuses: number, otherPenalties: number): Promise<{
+        month: number;
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
         status: string;
-        year: number;
         baseSalary: number;
         standardAllowances: number;
         standardDeductions: number;
         lateMinutes: number;
-        month: number;
         workingDays: number;
         overtimeHours: number;
         leaveDays: number;

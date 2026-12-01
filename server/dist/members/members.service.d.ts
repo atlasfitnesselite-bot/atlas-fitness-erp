@@ -569,7 +569,74 @@ export declare class MembersService {
         frozenUntil: Date | null;
         agreementUrl: string | null;
     }>;
-    getInvoices(memberId: string): Promise<{
+    getInvoices(memberId: string): Promise<({
+        member: {
+            id: string;
+            gstNumber: string | null;
+            email: string | null;
+            createdAt: Date;
+            updatedAt: Date;
+            firstName: string;
+            lastName: string;
+            profilePicture: string | null;
+            gender: string | null;
+            dateOfBirth: Date | null;
+            bloodGroup: string | null;
+            maritalStatus: string | null;
+            nationality: string | null;
+            mobile: string;
+            joiningDate: Date;
+            status: string;
+            branch: string | null;
+            aadhaarNumber: string | null;
+            panNumber: string | null;
+            memberId: string;
+            accessCardId: string | null;
+            occupation: string | null;
+            altMobile: string | null;
+            passportNumber: string | null;
+            height: string | null;
+            weight: string | null;
+            workoutType: string | null;
+        };
+        plan: {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            name: string;
+            isActive: boolean;
+            description: string | null;
+            price: number;
+            gstRate: number;
+            durationInMonths: number;
+        } | null;
+        subscription: ({
+            plan: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                name: string;
+                isActive: boolean;
+                description: string | null;
+                price: number;
+                gstRate: number;
+                durationInMonths: number;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            status: string;
+            startDate: Date;
+            endDate: Date;
+            memberId: string;
+            planId: string;
+            isFrozen: boolean;
+            frozenDate: Date | null;
+            frozenUntil: Date | null;
+            agreementUrl: string | null;
+        }) | null;
+    } & {
         memberAddress: string | null;
         id: string;
         createdAt: Date;
@@ -598,7 +665,7 @@ export declare class MembersService {
         transactionReference: string | null;
         razorpayOrderId: string | null;
         razorpayPaymentId: string | null;
-    }[]>;
+    })[]>;
     getAttendance(memberId: string): Promise<{
         id: string;
         deviceId: string | null;

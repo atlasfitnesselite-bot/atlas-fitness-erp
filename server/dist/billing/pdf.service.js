@@ -47,155 +47,549 @@ const common_1 = require("@nestjs/common");
 const pdfkit_1 = __importDefault(require("pdfkit"));
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
+const atlas_branding_1 = require("./atlas-branding");
+const CRIMSON = '#c0001a';
+const CRIMSON_BRIGHT = '#e8002a';
+const DARK_TEXT = '#111111';
+const BODY_TEXT = '#444444';
+const MUTED_TEXT = '#777777';
 let PdfService = class PdfService {
+    resolveFontPaths() {
+        try {
+            const regular = require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans.ttf');
+            const bold = require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf');
+            return {
+                regular: fs.existsSync(regular) ? regular : undefined,
+                bold: fs.existsSync(bold) ? bold : undefined,
+            };
+        }
+        catch {
+            const candidates = [
+                path.join(process.cwd(), 'node_modules', 'dejavu-fonts-ttf', 'ttf'),
+                path.join(process.cwd(), 'server', 'node_modules', 'dejavu-fonts-ttf', 'ttf'),
+                path.join(__dirname, '..', '..', 'node_modules', 'dejavu-fonts-ttf', 'ttf'),
+            ];
+            for (const dir of candidates) {
+                const reg = path.join(dir, 'DejaVuSans.ttf');
+                const bld = path.join(dir, 'DejaVuSans-Bold.ttf');
+                if (fs.existsSync(reg) && fs.existsSync(bld)) {
+                    return { regular: reg, bold: bld };
+                }
+            }
+            return {};
+        }
+    }
+    computeAmounts(invoice) {
+        const rawAmount = Number(invoice.amount || 0);
+        const discount = Number(invoice.discount || 0);
+        const lateFee = Number(invoice.lateFee || 0);
+        const gstAmount = Number(invoice.gstAmount || 0);
+        const totalAmount = Number(invoice.totalAmount > 0 ? invoice.totalAmount : rawAmount);
+        let planPrice = rawAmount;
+        let discountVal = 0;
+        const isOldNetAmount = Math.abs(totalAmount - (rawAmount + gstAmount + lateFee)) < 0.1;
+        if (discount > 0) {
+            if (isOldNetAmount) {
+                if (invoice.discountType === 'PERCENTAGE' && discount < 100) {
+                    planPrice = rawAmount / (1 - discount / 100);
+                    discountVal = planPrice * (discount / 100);
+                }
+                else {
+                    discountVal = discount;
+                    planPrice = rawAmount + discount;
+                }
+            }
+            else {
+                discountVal =
+                    invoice.discountType === 'PERCENTAGE'
+                        ? (planPrice * discount) / 100
+                        : discount;
+            }
+        }
+        const taxableAmount = Math.max(0, planPrice - discountVal);
+        let gstPercentageLabel = '0%';
+        if (invoice.gstRate !== undefined && invoice.gstRate !== null) {
+            const r = Number(invoice.gstRate);
+            gstPercentageLabel = `${Number.isInteger(r) ? r : r.toFixed(1)}%`;
+        }
+        else if (gstAmount > 0 && taxableAmount > 0) {
+            gstPercentageLabel = `${Math.round((gstAmount / taxableAmount) * 100)}%`;
+        }
+        const paidAmount = Number(invoice.paidAmount || 0);
+        const balanceDue = Math.max(0, totalAmount - paidAmount);
+        return {
+            planPrice,
+            discountVal,
+            taxableAmount,
+            gstAmount,
+            gstPercentageLabel,
+            lateFee,
+            totalAmount,
+            paidAmount,
+            balanceDue,
+        };
+    }
+    resolveDescriptionAndPeriod(invoice) {
+        const activePlan = invoice.plan || invoice.subscription?.plan;
+        const planDuration = activePlan?.durationInMonths || activePlan?.duration || null;
+        let durationText = '-';
+        if (planDuration) {
+            durationText = `${planDuration} Month${planDuration > 1 ? 's' : ''}`;
+        }
+        else if (invoice.notes && /\d+\s*month/i.test(invoice.notes)) {
+            const mMatch = invoice.notes.match(/(\d+)\s*month/i);
+            if (mMatch) {
+                const m = parseInt(mMatch[1], 10);
+                durationText = `${m} Month${m > 1 ? 's' : ''}`;
+            }
+        }
+        else if (invoice.notes && /\d+\s*session/i.test(invoice.notes)) {
+            const sMatch = invoice.notes.match(/(\d+)\s*session/i);
+            if (sMatch)
+                durationText = `${sMatch[1]} Sessions`;
+        }
+        const title = activePlan?.name
+            ? `Gym Membership — ${activePlan.name}`
+            : invoice.notes || 'Fitness Membership / Services';
+        let periodStart = invoice.createdAt ? new Date(invoice.createdAt) : new Date();
+        if (invoice.subscription?.startDate) {
+            periodStart = new Date(invoice.subscription.startDate);
+        }
+        else if (planDuration && invoice.dueDate) {
+            const calcStart = new Date(invoice.dueDate);
+            calcStart.setMonth(calcStart.getMonth() - planDuration);
+            periodStart = calcStart;
+        }
+        const periodEnd = invoice.subscription?.endDate || invoice.dueDate;
+        const periodText = `Period: ${(0, atlas_branding_1.formatInvoiceDate)(periodStart)} → ${(0, atlas_branding_1.formatInvoiceDate)(periodEnd)}`;
+        return { title, durationText, periodText };
+    }
     async generateInvoicePdf(invoice, companySettings) {
         return new Promise((resolve, reject) => {
             try {
-                const doc = new pdfkit_1.default({ margin: 45, size: 'A4' });
+                const PAGE_W = 595.28;
+                const PAGE_H = 841.89;
+                const MARGIN_X = 36;
+                const CONTENT_W = PAGE_W - MARGIN_X * 2;
+                const doc = new pdfkit_1.default({
+                    margin: 0,
+                    size: [PAGE_W, PAGE_H],
+                    autoFirstPage: true,
+                });
                 const chunks = [];
                 doc.on('data', (chunk) => chunks.push(chunk));
                 doc.on('end', () => resolve(Buffer.concat(chunks)));
                 doc.on('error', reject);
-                const companyName = companySettings?.companyName || 'Atlas Fitness Elite';
-                const companyAddress = companySettings?.address || '123 Fitness Ave, Gym City';
-                const companyContact = companySettings?.companyContact || '9876543210';
-                const companyEmail = companySettings?.email || 'info@atlasfitness.com';
-                const companyGst = companySettings?.gstNumber || '29ABCDE1234F1Z5';
-                const candidatePaths = [
-                    companySettings?.companyLogo
-                        ? path.join(process.cwd(), companySettings.companyLogo.replace(/^\//, ''))
-                        : null,
-                    path.join(process.cwd(), 'assets', 'atlas-logo.png'),
-                ].filter(Boolean);
-                const logoPath = candidatePaths.find((p) => fs.existsSync(p));
-                const headerTop = 45;
-                const textX = logoPath ? 150 : 45;
+                const fonts = this.resolveFontPaths();
+                const REG = fonts.regular ? 'AtlasRegular' : 'Helvetica';
+                const BOLD = fonts.bold ? 'AtlasBold' : 'Helvetica-Bold';
+                if (fonts.regular)
+                    doc.registerFont(REG, fonts.regular);
+                if (fonts.bold)
+                    doc.registerFont(BOLD, fonts.bold);
+                const hasUnicodeFont = Boolean(fonts.regular);
+                const fmtMoney = (val) => {
+                    const formatted = (0, atlas_branding_1.formatInrCurrency)(val);
+                    return hasUnicodeFont ? formatted : formatted.replace('₹', 'Rs. ');
+                };
+                const branding = (0, atlas_branding_1.resolveCompanyBranding)(companySettings);
+                const logoPath = (0, atlas_branding_1.resolveAssetFile)('atlas-logo.png', companySettings?.companyLogo);
+                const stampPath = (0, atlas_branding_1.resolveAssetFile)('stamp.png');
+                const topGrad = doc.linearGradient(0, 0, PAGE_W, 0);
+                topGrad.stop(0, CRIMSON).stop(1, CRIMSON_BRIGHT);
+                doc.rect(0, 0, PAGE_W, 7).fill(topGrad);
+                let leftY = 20;
                 if (logoPath) {
                     try {
-                        doc.image(logoPath, 45, headerTop, { fit: [95, 38] });
+                        doc.image(logoPath, MARGIN_X, leftY, { fit: [100, 38] });
+                        leftY += 42;
                     }
                     catch {
                     }
                 }
-                doc.fontSize(18).fillColor('#DC2626').text(companyName, textX, headerTop, { width: 250 });
-                doc.fontSize(9).fillColor('#475569');
-                if (companyAddress)
-                    doc.text(companyAddress, textX, doc.y + 2, { width: 250 });
-                if (companyContact || companyEmail) {
-                    doc.text([companyContact, companyEmail].filter(Boolean).join(' | '), textX, doc.y + 1, {
-                        width: 250,
-                    });
-                }
-                if (companyGst)
-                    doc.text(`GSTIN: ${companyGst}`, textX, doc.y + 1, { width: 250 });
-                const leftBottomY = doc.y;
-                const isTaxInvoice = Number(invoice.gstRate ?? 0) > 0;
-                doc
-                    .fontSize(16)
-                    .fillColor('#0F172A')
-                    .text(isTaxInvoice ? 'TAX INVOICE' : 'PAYMENT RECEIPT', 320, headerTop, {
-                    width: 230,
-                    align: 'right',
-                });
-                doc
-                    .fontSize(9.5)
-                    .fillColor('#334155')
-                    .text(`Invoice #: ${invoice.invoiceNumber || invoice.id.slice(0, 8).toUpperCase()}`, 320, doc.y + 2, {
-                    width: 230,
-                    align: 'right',
-                })
-                    .text(`Date: ${new Date(invoice.createdAt).toLocaleDateString('en-IN')}`, 320, doc.y + 1, {
-                    width: 230,
-                    align: 'right',
-                })
-                    .text(`Due Date: ${new Date(invoice.dueDate).toLocaleDateString('en-IN')}`, 320, doc.y + 1, {
-                    width: 230,
-                    align: 'right',
-                })
-                    .text(`Status: ${invoice.status}`, 320, doc.y + 1, { width: 230, align: 'right' });
-                doc.y = Math.max(leftBottomY, doc.y, headerTop + 55) + 12;
-                doc.moveTo(45, doc.y).lineTo(550, doc.y).strokeColor('#CBD5E1').stroke();
-                doc.moveDown(1);
-                const memberName = invoice.member
-                    ? `${invoice.member.firstName} ${invoice.member.lastName}`.trim()
-                    : 'Member';
-                doc.fontSize(11).fillColor('#0F172A').text('Bill To:', { underline: true });
-                doc.fontSize(10).fillColor('#334155').text(memberName);
-                if (invoice.member?.memberId)
-                    doc.text(`Member ID: ${invoice.member.memberId}`);
-                if (invoice.member?.mobile)
-                    doc.text(`Phone: ${invoice.member.mobile}`);
-                if (invoice.member?.email)
-                    doc.text(`Email: ${invoice.member.email}`);
-                if (invoice.memberAddress)
-                    doc.text(`Address: ${invoice.memberAddress}`);
-                if (invoice.memberGstNumber)
-                    doc.text(`Member GSTIN: ${invoice.memberGstNumber}`);
-                if (invoice.memberPanNumber)
-                    doc.text(`PAN: ${invoice.memberPanNumber}`);
-                doc.moveDown(1.2);
-                const tableTop = doc.y;
-                doc.rect(45, tableTop, 505, 22).fill('#F1F5F9');
-                doc.fillColor('#0F172A').fontSize(9.5);
-                doc.text('Description', 55, tableTop + 6);
-                doc.text('Amount (INR)', 440, tableTop + 6, { width: 100, align: 'right' });
-                const itemY = tableTop + 30;
-                const planTitle = invoice.plan?.name
-                    ? `Membership Plan - ${invoice.plan.name}`
-                    : invoice.notes || 'Fitness Membership / Services';
-                doc.fillColor('#334155').fontSize(10).text(planTitle, 55, itemY);
-                doc.text(`₹${Number(invoice.amount || 0).toFixed(2)}`, 440, itemY, {
-                    width: 100,
-                    align: 'right',
-                });
-                doc.y = itemY + 28;
-                doc.moveTo(45, doc.y).lineTo(550, doc.y).strokeColor('#E2E8F0').stroke();
-                doc.moveDown(0.8);
-                const addSummaryRow = (label, value, bold = false) => {
-                    const y = doc.y;
-                    doc.fontSize(bold ? 11 : 9.5).fillColor(bold ? '#0F172A' : '#475569');
-                    doc.text(label, 310, y, { width: 130, align: 'right' });
-                    doc.text(value, 445, y, { width: 95, align: 'right' });
-                    doc.moveDown(0.5);
-                };
-                if (invoice.discount > 0) {
-                    const discountLabel = invoice.discountType === 'PERCENTAGE'
-                        ? `Discount (${invoice.discount}%):`
-                        : 'Discount:';
-                    const discountAmt = invoice.discountType === 'PERCENTAGE'
-                        ? (invoice.amount * invoice.discount) / 100
-                        : invoice.discount;
-                    addSummaryRow(discountLabel, `-₹${discountAmt.toFixed(2)}`);
-                }
-                const gstRate = invoice.gstRate ?? 5;
-                if (gstRate > 0) {
-                    addSummaryRow(`CGST (${(gstRate / 2).toFixed(1)}%):`, `₹${Number(invoice.cgst || 0).toFixed(2)}`);
-                    addSummaryRow(`SGST (${(gstRate / 2).toFixed(1)}%):`, `₹${Number(invoice.sgst || 0).toFixed(2)}`);
+                doc.font(BOLD).fontSize(17);
+                if (branding.companyName.toUpperCase() === 'ATLAS FITNESS') {
+                    doc.fillColor(DARK_TEXT).text('ATLAS ', MARGIN_X, leftY, { continued: true });
+                    doc.fillColor(CRIMSON).text('FITNESS');
                 }
                 else {
-                    addSummaryRow('GST:', '0% (No GST)');
+                    doc.fillColor(CRIMSON).text(branding.companyName, MARGIN_X, leftY);
                 }
-                if (invoice.lateFee > 0) {
-                    addSummaryRow('Late Fee:', `₹${Number(invoice.lateFee).toFixed(2)}`);
+                leftY = doc.y + 3;
+                doc.font(REG).fontSize(8).fillColor(MUTED_TEXT);
+                if (branding.address === atlas_branding_1.ATLAS_DEFAULT_BRANDING.address) {
+                    doc.text(atlas_branding_1.ATLAS_DEFAULT_BRANDING.addressLine1, MARGIN_X, leftY, { width: 280 });
+                    doc.text(atlas_branding_1.ATLAS_DEFAULT_BRANDING.addressLine2, MARGIN_X, doc.y + 1, { width: 280 });
                 }
-                const total = invoice.totalAmount > 0 ? invoice.totalAmount : invoice.amount;
-                const paid = invoice.paidAmount || 0;
-                const balance = Math.max(0, total - paid);
-                doc.moveDown(0.3);
-                addSummaryRow('Total Amount:', `₹${Number(total).toFixed(2)}`, true);
-                addSummaryRow('Paid Amount:', `₹${Number(paid).toFixed(2)}`);
-                addSummaryRow('Balance Due:', `₹${balance.toFixed(2)}`, true);
-                if (invoice.paymentMethod) {
-                    doc.moveDown(1);
-                    doc.fontSize(9).fillColor('#475569').text(`Payment Method: ${invoice.paymentMethod}`);
-                    if (invoice.transactionReference || invoice.razorpayPaymentId) {
-                        doc.text(`Transaction Ref: ${invoice.razorpayPaymentId || invoice.transactionReference}`);
-                    }
+                else {
+                    doc.text(branding.address, MARGIN_X, leftY, { width: 280 });
                 }
-                doc.moveDown(2);
-                doc.fontSize(8.5).fillColor('#94A3B8').text('Thank you for training with us!', {
+                doc.text(`Phone: ${branding.companyContact}`, MARGIN_X, doc.y + 2, { width: 280 });
+                doc.text(`Email: ${branding.email}`, MARGIN_X, doc.y + 1, { width: 280 });
+                doc
+                    .font(BOLD)
+                    .fontSize(8)
+                    .fillColor(BODY_TEXT)
+                    .text(`GSTIN: ${branding.gstNumber}   |   HSN: ${branding.hsnCode}`, MARGIN_X, doc.y + 3, {
+                    width: 280,
+                });
+                const leftBottomY = doc.y;
+                const rightBoxX = 345;
+                const rightBoxW = PAGE_W - MARGIN_X - rightBoxX;
+                doc
+                    .font(BOLD)
+                    .fontSize(24)
+                    .fillColor(CRIMSON)
+                    .text('INVOICE', rightBoxX, 20, { width: rightBoxW, align: 'right' });
+                const invNo = invoice.invoiceNumber || invoice.id.slice(0, 8).toUpperCase();
+                doc
+                    .font(BOLD)
+                    .fontSize(10.5)
+                    .fillColor('#555555')
+                    .text(`# ${invNo}`, rightBoxX, 50, { width: rightBoxW, align: 'right' });
+                let metaY = 72;
+                const labelX = 390;
+                const labelW = 75;
+                const valX = 470;
+                const valW = PAGE_W - MARGIN_X - valX;
+                const addMetaRow = (lbl, val) => {
+                    doc.font(REG).fontSize(8.5).fillColor('#888888').text(lbl, labelX, metaY, {
+                        width: labelW,
+                        align: 'right',
+                    });
+                    doc.font(BOLD).fontSize(8.5).fillColor('#222222').text(val, valX, metaY, {
+                        width: valW,
+                        align: 'right',
+                    });
+                    metaY += 15;
+                };
+                addMetaRow('Invoice Date', (0, atlas_branding_1.formatInvoiceDate)(invoice.createdAt));
+                addMetaRow('Valid Upto', (0, atlas_branding_1.formatInvoiceDate)(invoice.dueDate));
+                const normalizedStatus = String(invoice.status || invoice.paymentStatus || 'PENDING').toUpperCase();
+                const statusPalette = {
+                    PAID: { bg: '#dcfce7', text: '#166534' },
+                    PENDING: { bg: '#fef9c3', text: '#854d0e' },
+                    PARTIAL: { bg: '#ffedd5', text: '#9a3412' },
+                    OVERDUE: { bg: '#fee2e2', text: '#991b1b' },
+                };
+                const badgeStyle = statusPalette[normalizedStatus] || statusPalette.PENDING;
+                doc.font(REG).fontSize(8.5).fillColor('#888888').text('Status', labelX, metaY + 2, {
+                    width: labelW,
+                    align: 'right',
+                });
+                const badgeW = Math.max(52, doc.font(BOLD).fontSize(8).widthOfString(normalizedStatus) + 18);
+                const badgeX = PAGE_W - MARGIN_X - badgeW;
+                doc.roundedRect(badgeX, metaY - 1, badgeW, 15, 7).fill(badgeStyle.bg);
+                doc
+                    .font(BOLD)
+                    .fontSize(7.5)
+                    .fillColor(badgeStyle.text)
+                    .text(normalizedStatus, badgeX, metaY + 2.5, { width: badgeW, align: 'center' });
+                const rightBottomY = metaY + 18;
+                let cursorY = Math.max(leftBottomY, rightBottomY) + 10;
+                doc.moveTo(MARGIN_X, cursorY).lineTo(PAGE_W - MARGIN_X, cursorY).lineWidth(1.2).strokeColor('#efefef').stroke();
+                cursorY += 10;
+                doc.font(BOLD).fontSize(8).fillColor(CRIMSON).text('BILL TO', MARGIN_X, cursorY);
+                cursorY += 12;
+                const memberName = invoice.member
+                    ? `${invoice.member.firstName || ''} ${invoice.member.lastName && invoice.member.lastName !== '-' ? invoice.member.lastName : ''}`.trim() ||
+                        'Unknown Member'
+                    : 'Unknown Member';
+                const memberCode = invoice.member?.memberId || invoice.memberId || '—';
+                const memberPhone = invoice.member?.mobile || invoice.member?.phone || '';
+                const memberEmail = invoice.member?.email || '';
+                const line2Parts = [`Member ID: ${memberCode}`];
+                if (memberPhone)
+                    line2Parts.push(`Phone: ${memberPhone}`);
+                if (memberEmail)
+                    line2Parts.push(`Email: ${memberEmail}`);
+                const taxParts = [];
+                if (invoice.memberGstNumber)
+                    taxParts.push(`GSTIN: ${invoice.memberGstNumber}`);
+                if (invoice.memberPanNumber)
+                    taxParts.push(`PAN: ${invoice.memberPanNumber}`);
+                const hasTaxLine = taxParts.length > 0;
+                const hasAddrLine = Boolean(invoice.memberAddress);
+                const billCardH = 44 + (hasTaxLine ? 13 : 0) + (hasAddrLine ? 13 : 0);
+                doc.roundedRect(MARGIN_X, cursorY, CONTENT_W, billCardH, 4).fillAndStroke('#fafafa', '#eeeeee');
+                doc.rect(MARGIN_X, cursorY, 3.5, billCardH).fill(CRIMSON);
+                let billY = cursorY + 8;
+                doc.font(BOLD).fontSize(12.5).fillColor(DARK_TEXT).text(memberName, MARGIN_X + 14, billY, {
+                    width: CONTENT_W - 24,
+                });
+                billY += 17;
+                doc.font(REG).fontSize(8.5).fillColor('#555555').text(line2Parts.join('     |     '), MARGIN_X + 14, billY, {
+                    width: CONTENT_W - 24,
+                });
+                billY += 13;
+                if (hasTaxLine) {
+                    doc.font(REG).fontSize(8.5).fillColor('#555555').text(taxParts.join('     |     '), MARGIN_X + 14, billY, {
+                        width: CONTENT_W - 24,
+                    });
+                    billY += 13;
+                }
+                if (hasAddrLine) {
+                    doc.font(REG).fontSize(8.5).fillColor('#555555').text(`Address: ${invoice.memberAddress}`, MARGIN_X + 14, billY, {
+                        width: CONTENT_W - 24,
+                    });
+                }
+                cursorY += billCardH + 12;
+                const { title, durationText, periodText } = this.resolveDescriptionAndPeriod(invoice);
+                doc.roundedRect(MARGIN_X, cursorY, CONTENT_W, 24, 3).fill('#1a1a1a');
+                doc.font(BOLD).fontSize(9).fillColor('#ffffff');
+                doc.text('Description', MARGIN_X + 12, cursorY + 7, { width: 270 });
+                doc.text('Duration', MARGIN_X + 290, cursorY + 7, { width: 100, align: 'center' });
+                doc.text('Amount', MARGIN_X + 400, cursorY + 7, { width: CONTENT_W - 412, align: 'right' });
+                cursorY += 24;
+                const rowH = 38;
+                doc.rect(MARGIN_X, cursorY, CONTENT_W, rowH).fill('#ffffff');
+                doc.moveTo(MARGIN_X, cursorY + rowH).lineTo(PAGE_W - MARGIN_X, cursorY + rowH).lineWidth(0.8).strokeColor('#eeeeee').stroke();
+                doc.font(BOLD).fontSize(9.5).fillColor(DARK_TEXT).text(title, MARGIN_X + 12, cursorY + 7, {
+                    width: 270,
+                });
+                doc.font(REG).fontSize(8).fillColor('#888888').text(periodText, MARGIN_X + 12, cursorY + 21, {
+                    width: 270,
+                });
+                doc.font(REG).fontSize(9).fillColor('#555555').text(durationText, MARGIN_X + 290, cursorY + 13, {
+                    width: 100,
                     align: 'center',
                 });
+                const { planPrice, discountVal, taxableAmount, gstAmount, gstPercentageLabel, lateFee, totalAmount, paidAmount, balanceDue, } = this.computeAmounts(invoice);
+                doc.font(BOLD).fontSize(9.5).fillColor(DARK_TEXT).text(fmtMoney(Number(invoice.amount || 0)), MARGIN_X + 400, cursorY + 13, {
+                    width: CONTENT_W - 412,
+                    align: 'right',
+                });
+                cursorY += rowH + 12;
+                const wordsW = 268;
+                const wordsText = (0, atlas_branding_1.numberToWords)(Math.round(totalAmount));
+                doc.font(BOLD).fontSize(9.5);
+                const wordsTextH = doc.heightOfString(wordsText, { width: wordsW - 22 });
+                const wordsBoxH = Math.max(46, wordsTextH + 26);
+                const summaryRows = [
+                    { label: 'Plan Price', value: fmtMoney(planPrice) },
+                ];
+                if (discountVal > 0) {
+                    summaryRows.push({
+                        label: invoice.discountType === 'PERCENTAGE' ? `Discount (${invoice.discount}%)` : 'Discount (Fixed)',
+                        value: `- ${fmtMoney(discountVal)}`,
+                        color: '#16a34a',
+                    });
+                }
+                summaryRows.push({
+                    label: 'Taxable Value',
+                    value: fmtMoney(taxableAmount),
+                    bold: true,
+                    dividerBefore: 'dashed',
+                });
+                if (gstAmount > 0) {
+                    summaryRows.push({
+                        label: `GST (${gstPercentageLabel})`,
+                        value: fmtMoney(gstAmount),
+                    });
+                }
+                if (lateFee > 0) {
+                    summaryRows.push({
+                        label: 'Late Fee',
+                        value: fmtMoney(lateFee),
+                        color: '#dc2626',
+                    });
+                }
+                summaryRows.push({
+                    label: 'Total Payable',
+                    value: fmtMoney(totalAmount),
+                    color: CRIMSON,
+                    bold: true,
+                    dividerBefore: 'solid',
+                });
+                if (normalizedStatus === 'PAID' || paidAmount > 0) {
+                    const checkMark = hasUnicodeFont ? '✔ ' : '';
+                    summaryRows.push({
+                        label: `${checkMark}Amount Paid`,
+                        value: fmtMoney(paidAmount > 0 ? paidAmount : totalAmount),
+                        color: '#16a34a',
+                        bold: true,
+                    });
+                }
+                if (balanceDue > 0.01 && normalizedStatus !== 'PAID') {
+                    summaryRows.push({
+                        label: 'Balance Due',
+                        value: fmtMoney(balanceDue),
+                        color: '#b45309',
+                        bold: true,
+                    });
+                }
+                const sumX = MARGIN_X + wordsW + 16;
+                const sumW = CONTENT_W - wordsW - 16;
+                const sumRowH = 16;
+                const sumBoxH = 16 +
+                    summaryRows.reduce((acc, r) => acc + sumRowH + (r.dividerBefore ? 7 : 0), 0);
+                const totalsBottomY = cursorY + Math.max(wordsBoxH, sumBoxH);
+                const wordsTopY = totalsBottomY - wordsBoxH;
+                doc.roundedRect(MARGIN_X, wordsTopY, wordsW, wordsBoxH, 4).fillAndStroke('#f8fafc', '#e2e8f0');
+                doc.rect(MARGIN_X, wordsTopY, 3.5, wordsBoxH).fill('#334155');
+                doc.font(BOLD).fontSize(7.5).fillColor('#64748b').text('TOTAL AMOUNT (IN WORDS)', MARGIN_X + 12, wordsTopY + 8);
+                doc.font(BOLD).fontSize(9.5).fillColor('#1e293b').text(wordsText, MARGIN_X + 12, wordsTopY + 21, {
+                    width: wordsW - 22,
+                });
+                doc.roundedRect(sumX, cursorY, sumW, sumBoxH, 5).fillAndStroke('#fafafa', '#ebebeb');
+                let sy = cursorY + 10;
+                for (const row of summaryRows) {
+                    if (row.dividerBefore === 'dashed') {
+                        doc
+                            .save()
+                            .moveTo(sumX + 12, sy)
+                            .lineTo(sumX + sumW - 12, sy)
+                            .lineWidth(0.7)
+                            .dash(3, { space: 2 })
+                            .strokeColor('#dddddd')
+                            .stroke()
+                            .restore();
+                        sy += 6;
+                    }
+                    else if (row.dividerBefore === 'solid') {
+                        doc
+                            .moveTo(sumX + 12, sy)
+                            .lineTo(sumX + sumW - 12, sy)
+                            .lineWidth(1.5)
+                            .strokeColor('#1a1a1a')
+                            .stroke();
+                        sy += 6;
+                    }
+                    const isTotalRow = row.label === 'Total Payable';
+                    doc
+                        .font(row.bold ? BOLD : REG)
+                        .fontSize(isTotalRow ? 10 : 8.5)
+                        .fillColor(isTotalRow ? DARK_TEXT : row.color || '#555555')
+                        .text(row.label, sumX + 12, sy, { width: 120 });
+                    doc
+                        .font(row.bold ? BOLD : BOLD)
+                        .fontSize(isTotalRow ? 10.5 : 8.5)
+                        .fillColor(row.color || '#222222')
+                        .text(row.value, sumX + 128, sy, { width: sumW - 140, align: 'right' });
+                    sy += sumRowH;
+                }
+                cursorY = totalsBottomY + 14;
+                doc.moveTo(MARGIN_X, cursorY).lineTo(PAGE_W - MARGIN_X, cursorY).lineWidth(1.8).strokeColor('#1a1a1a').stroke();
+                cursorY += 9;
+                doc
+                    .font(BOLD)
+                    .fontSize(10.5)
+                    .fillColor(DARK_TEXT)
+                    .text('ATLAS FITNESS', MARGIN_X, cursorY, { width: CONTENT_W, align: 'center', characterSpacing: 2 });
+                cursorY += 13;
+                doc
+                    .font(BOLD)
+                    .fontSize(8)
+                    .fillColor(CRIMSON)
+                    .text('MEMBERSHIP TERMS & GYM RULES', MARGIN_X, cursorY, {
+                    width: CONTENT_W,
+                    align: 'center',
+                    characterSpacing: 1.5,
+                });
+                cursorY += 14;
+                const colGap = 18;
+                const colW = (CONTENT_W - colGap) / 2;
+                const textOffsetX = 20;
+                const ruleTextW = colW - textOffsetX;
+                for (let i = 0; i < atlas_branding_1.ATLAS_GYM_RULES.length; i += 2) {
+                    const leftRule = atlas_branding_1.ATLAS_GYM_RULES[i];
+                    const rightRule = atlas_branding_1.ATLAS_GYM_RULES[i + 1];
+                    doc.font(REG).fontSize(7.1);
+                    const leftH = leftRule
+                        ? doc.heightOfString(`${leftRule.label}: ${leftRule.text}`, { width: ruleTextW, lineGap: 1.2 })
+                        : 0;
+                    const rightH = rightRule
+                        ? doc.heightOfString(`${rightRule.label}: ${rightRule.text}`, { width: ruleTextW, lineGap: 1.2 })
+                        : 0;
+                    const rowHeight = Math.max(leftH, rightH, 18) + 8;
+                    const drawRule = (rule, rx) => {
+                        doc.circle(rx + 7, cursorY + 7, 7).fill(CRIMSON);
+                        doc.font(BOLD).fontSize(7).fillColor('#ffffff').text(rule.n, rx + 2, cursorY + 4, {
+                            width: 10,
+                            align: 'center',
+                        });
+                        doc
+                            .font(BOLD)
+                            .fontSize(7.1)
+                            .fillColor(DARK_TEXT)
+                            .text(`${rule.label}: `, rx + textOffsetX, cursorY, {
+                            width: ruleTextW,
+                            continued: true,
+                            lineGap: 1.2,
+                        });
+                        doc.font(REG).fillColor(BODY_TEXT).text(rule.text, {
+                            width: ruleTextW,
+                            lineGap: 1.2,
+                        });
+                    };
+                    if (leftRule)
+                        drawRule(leftRule, MARGIN_X);
+                    if (rightRule)
+                        drawRule(rightRule, MARGIN_X + colW + colGap);
+                    cursorY += rowHeight;
+                }
+                const footerY = Math.max(cursorY + 6, PAGE_H - 94);
+                doc.moveTo(MARGIN_X, footerY).lineTo(PAGE_W - MARGIN_X, footerY).lineWidth(0.8).strokeColor('#eeeeee').stroke();
+                const noteY = footerY + 12;
+                doc.font(BOLD).fontSize(8.5).fillColor('#333333').text('Note:', MARGIN_X, noteY);
+                doc
+                    .font(REG)
+                    .fontSize(8.5)
+                    .fillColor('#555555')
+                    .text('Thank you for choosing ', MARGIN_X, noteY + 13, { continued: true })
+                    .font(BOLD)
+                    .fillColor(DARK_TEXT)
+                    .text('Atlas Fitness', { continued: true })
+                    .font(REG)
+                    .fillColor('#555555')
+                    .text('! Stay strong and keep pushing!');
+                let extraInfoY = noteY + 26;
+                if (invoice.paymentMethod) {
+                    doc
+                        .font(REG)
+                        .fontSize(7.8)
+                        .fillColor('#666666')
+                        .text(`Payment Method: ${invoice.paymentMethod}`, MARGIN_X, extraInfoY);
+                    extraInfoY += 11;
+                }
+                if (invoice.razorpayPaymentId || invoice.transactionReference) {
+                    doc
+                        .font(REG)
+                        .fontSize(7.8)
+                        .fillColor('#888888')
+                        .text(`Transaction ID: ${invoice.razorpayPaymentId || invoice.transactionReference}`, MARGIN_X, extraInfoY);
+                }
+                const sigBlockW = 135;
+                const sigBlockX = PAGE_W - MARGIN_X - sigBlockW;
+                const sigLineY = footerY + 58;
+                if (stampPath) {
+                    try {
+                        doc.save();
+                        doc.opacity(0.85);
+                        doc.image(stampPath, sigBlockX + (sigBlockW - 60) / 2, footerY + 4, { fit: [60, 60] });
+                        doc.restore();
+                    }
+                    catch {
+                    }
+                }
+                doc
+                    .moveTo(sigBlockX, sigLineY)
+                    .lineTo(sigBlockX + sigBlockW, sigLineY)
+                    .lineWidth(1.2)
+                    .strokeColor('#555555')
+                    .stroke();
+                doc
+                    .font(BOLD)
+                    .fontSize(7.5)
+                    .fillColor('#888888')
+                    .text('AUTHORIZED SIGNATORY', sigBlockX, sigLineY + 6, {
+                    width: sigBlockW,
+                    align: 'center',
+                    characterSpacing: 1,
+                });
+                const botGrad = doc.linearGradient(0, PAGE_H - 5, PAGE_W, PAGE_H - 5);
+                botGrad.stop(0, CRIMSON).stop(1, CRIMSON_BRIGHT);
+                doc.rect(0, PAGE_H - 5, PAGE_W, 5).fill(botGrad);
                 doc.end();
             }
             catch (err) {

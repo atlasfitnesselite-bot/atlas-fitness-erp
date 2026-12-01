@@ -144,7 +144,7 @@ export class BillingService {
     return this.prisma.invoice.findMany({
       include: {
         member: true,
-        subscription: true,
+        subscription: { include: { plan: true } },
         plan: true,
       },
       orderBy: { createdAt: 'desc' },
@@ -154,7 +154,11 @@ export class BillingService {
   async getInvoiceById(id: string) {
     const invoice = await this.prisma.invoice.findUnique({
       where: { id },
-      include: { member: true, subscription: true, plan: true },
+      include: {
+        member: true,
+        subscription: { include: { plan: true } },
+        plan: true,
+      },
     });
     if (!invoice) throw new NotFoundException('Invoice not found');
     return invoice;

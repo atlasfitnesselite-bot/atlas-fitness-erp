@@ -476,6 +476,11 @@ export class MembersService {
   async getInvoices(memberId: string) {
     return this.prisma.invoice.findMany({
       where: { memberId },
+      include: {
+        member: true,
+        plan: true,
+        subscription: { include: { plan: true } },
+      },
       orderBy: { createdAt: 'desc' },
     });
   }

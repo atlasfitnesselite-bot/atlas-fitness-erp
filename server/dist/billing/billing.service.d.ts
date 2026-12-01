@@ -136,7 +136,19 @@ export declare class BillingService {
             gstRate: number;
             durationInMonths: number;
         } | null;
-        subscription: {
+        subscription: ({
+            plan: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                name: string;
+                isActive: boolean;
+                description: string | null;
+                price: number;
+                gstRate: number;
+                durationInMonths: number;
+            };
+        } & {
             id: string;
             createdAt: Date;
             updatedAt: Date;
@@ -149,7 +161,7 @@ export declare class BillingService {
             frozenDate: Date | null;
             frozenUntil: Date | null;
             agreementUrl: string | null;
-        } | null;
+        }) | null;
     } & {
         memberAddress: string | null;
         id: string;
@@ -221,7 +233,19 @@ export declare class BillingService {
             gstRate: number;
             durationInMonths: number;
         } | null;
-        subscription: {
+        subscription: ({
+            plan: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                name: string;
+                isActive: boolean;
+                description: string | null;
+                price: number;
+                gstRate: number;
+                durationInMonths: number;
+            };
+        } & {
             id: string;
             createdAt: Date;
             updatedAt: Date;
@@ -234,7 +258,7 @@ export declare class BillingService {
             frozenDate: Date | null;
             frozenUntil: Date | null;
             agreementUrl: string | null;
-        } | null;
+        }) | null;
     } & {
         memberAddress: string | null;
         id: string;

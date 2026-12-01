@@ -12,6 +12,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.SettingsService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
+const atlas_branding_1 = require("../billing/atlas-branding");
 let SettingsService = class SettingsService {
     prisma;
     constructor(prisma) {
@@ -19,16 +20,24 @@ let SettingsService = class SettingsService {
     }
     async getCompanySettings() {
         const settings = await this.prisma.companySettings.findFirst();
+        const branding = (0, atlas_branding_1.resolveCompanyBranding)(settings);
         if (!settings) {
             return {
-                companyName: 'Atlas Fitness',
-                timezone: 'UTC',
+                companyName: branding.companyName,
+                timezone: 'Asia/Kolkata',
                 dateFormat: 'YYYY-MM-DD',
                 companyLogo: null,
-                companyContact: null,
+                companyContact: branding.companyContact,
+                address: branding.address,
+                gstNumber: branding.gstNumber,
+                email: branding.email,
+                hsnCode: branding.hsnCode,
             };
         }
-        return settings;
+        return {
+            ...settings,
+            ...branding,
+        };
     }
     async updateCompanySettings(userId, dto) {
         const existing = await this.prisma.companySettings.findFirst();

@@ -29,17 +29,17 @@ export declare class PayrollController {
         standardDeductions: string | null;
     }>;
     generateSlips(dto: GenerateSalarySlipDto): Promise<{
+        month: number;
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
         status: string;
-        year: number;
         baseSalary: number;
         standardAllowances: number;
         standardDeductions: number;
         lateMinutes: number;
-        month: number;
         workingDays: number;
         overtimeHours: number;
         leaveDays: number;
@@ -88,17 +88,17 @@ export declare class PayrollController {
             hashedPin: string | null;
         };
     } & {
+        month: number;
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
         status: string;
-        year: number;
         baseSalary: number;
         standardAllowances: number;
         standardDeductions: number;
         lateMinutes: number;
-        month: number;
         workingDays: number;
         overtimeHours: number;
         leaveDays: number;
@@ -112,17 +112,17 @@ export declare class PayrollController {
         breakdown: string | null;
     })[]>;
     markAsPaid(id: string): Promise<{
+        month: number;
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
         status: string;
-        year: number;
         baseSalary: number;
         standardAllowances: number;
         standardDeductions: number;
         lateMinutes: number;
-        month: number;
         workingDays: number;
         overtimeHours: number;
         leaveDays: number;
@@ -139,17 +139,17 @@ export declare class PayrollController {
         bonuses?: number;
         otherPenalties?: number;
     }): Promise<{
+        month: number;
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
         status: string;
-        year: number;
         baseSalary: number;
         standardAllowances: number;
         standardDeductions: number;
         lateMinutes: number;
-        month: number;
         workingDays: number;
         overtimeHours: number;
         leaveDays: number;
@@ -167,17 +167,17 @@ export declare class PayrollController {
             id: string;
         };
     }, year?: string): Promise<{
+        month: number;
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
         status: string;
-        year: number;
         baseSalary: number;
         standardAllowances: number;
         standardDeductions: number;
         lateMinutes: number;
-        month: number;
         workingDays: number;
         overtimeHours: number;
         leaveDays: number;
@@ -191,17 +191,17 @@ export declare class PayrollController {
         breakdown: string | null;
     }[]>;
     getSlips(employeeId: string, year?: string): Promise<{
+        month: number;
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
         status: string;
-        year: number;
         baseSalary: number;
         standardAllowances: number;
         standardDeductions: number;
         lateMinutes: number;
-        month: number;
         workingDays: number;
         overtimeHours: number;
         leaveDays: number;

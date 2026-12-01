@@ -162,7 +162,7 @@ let BillingService = class BillingService {
         return this.prisma.invoice.findMany({
             include: {
                 member: true,
-                subscription: true,
+                subscription: { include: { plan: true } },
                 plan: true,
             },
             orderBy: { createdAt: 'desc' },
@@ -171,7 +171,11 @@ let BillingService = class BillingService {
     async getInvoiceById(id) {
         const invoice = await this.prisma.invoice.findUnique({
             where: { id },
-            include: { member: true, subscription: true, plan: true },
+            include: {
+                member: true,
+                subscription: { include: { plan: true } },
+                plan: true,
+            },
         });
         if (!invoice)
             throw new common_1.NotFoundException('Invoice not found');

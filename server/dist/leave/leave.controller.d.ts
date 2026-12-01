@@ -116,11 +116,11 @@ export declare class LeaveController {
             requiresApproval: boolean;
         };
     } & {
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
-        year: number;
         leaveTypeId: string;
         allocated: number;
         used: number;
@@ -128,11 +128,11 @@ export declare class LeaveController {
         balance: number;
     })[]>;
     adjustLeaveBalance(dto: AdjustLeaveBalanceDto): Promise<{
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
-        year: number;
         leaveTypeId: string;
         allocated: number;
         used: number;

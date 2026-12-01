@@ -5,22 +5,32 @@ import {
   UpdateThemeSettingsDto,
 } from './dto/settings.dto';
 
+import { resolveCompanyBranding } from '../billing/atlas-branding';
+
 @Injectable()
 export class SettingsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getCompanySettings() {
     const settings = await this.prisma.companySettings.findFirst();
+    const branding = resolveCompanyBranding(settings);
     if (!settings) {
       return {
-        companyName: 'Atlas Fitness',
-        timezone: 'UTC',
+        companyName: branding.companyName,
+        timezone: 'Asia/Kolkata',
         dateFormat: 'YYYY-MM-DD',
         companyLogo: null,
-        companyContact: null,
+        companyContact: branding.companyContact,
+        address: branding.address,
+        gstNumber: branding.gstNumber,
+        email: branding.email,
+        hsnCode: branding.hsnCode,
       };
     }
-    return settings;
+    return {
+      ...settings,
+      ...branding,
+    };
   }
 
   async updateCompanySettings(userId: string, dto: UpdateCompanySettingsDto) {

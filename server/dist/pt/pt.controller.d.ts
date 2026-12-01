@@ -713,12 +713,12 @@ export declare class PtController {
     }>;
     getMyCommission(req: any): Promise<{
         commissions: {
+            month: number | null;
+            year: number | null;
             id: string;
             createdAt: Date;
             updatedAt: Date;
             status: string;
-            year: number | null;
-            month: number | null;
             trainerId: string;
             amount: number;
             sourceId: string;
@@ -731,12 +731,12 @@ export declare class PtController {
     }>;
     getCommission(trainerId: string): Promise<{
         commissions: {
+            month: number | null;
+            year: number | null;
             id: string;
             createdAt: Date;
             updatedAt: Date;
             status: string;
-            year: number | null;
-            month: number | null;
             trainerId: string;
             amount: number;
             sourceId: string;
@@ -748,12 +748,12 @@ export declare class PtController {
         };
     }>;
     createCommission(dto: CreateCommissionDto): Promise<{
+        month: number | null;
+        year: number | null;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         status: string;
-        year: number | null;
-        month: number | null;
         trainerId: string;
         amount: number;
         sourceId: string;

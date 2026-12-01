@@ -126,13 +126,13 @@ export declare class AttendanceController {
             hashedPin: string | null;
         };
     } & {
+        month: number;
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
-        year: number;
         lateMinutes: number;
-        month: number;
         workingDays: number;
         presentDays: number;
         absentDays: number;

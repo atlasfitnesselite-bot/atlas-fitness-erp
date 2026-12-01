@@ -1,9 +1,13 @@
 import api from '../../../lib/api';
 import React, { useEffect, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
-import { Receipt, AlertCircle } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { format } from 'date-fns';
+import { Receipt, Eye, Download, Printer, Mail } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import InvoiceLivePreview, { printInvoiceElement } from '../../../components/InvoiceLivePreview';
 import {
   Table,
   TableBody,
@@ -11,23 +15,30 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from '@/components/ui/table';
 
 const BillingTab = ({ member }) => {
+  const { toast } = useToast();
   const [invoices, setInvoices] = useState([]);
+  const [companySettings, setCompanySettings] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [viewInvoice, setViewInvoice] = useState(null);
 
   useEffect(() => {
     const fetchInvoices = async () => {
       try {
-        const token = localStorage.getItem("token") || '';
-        const res = await api.get(`/api/members/${member.id}/invoices`);
-        if (res.data) {
-          const data = res.data;
-          setInvoices(data || []);
+        const [invRes, compRes] = await Promise.allSettled([
+          api.get(`/api/members/${member.id}/invoices`),
+          api.get('/api/settings/company'),
+        ]);
+        if (invRes.status === 'fulfilled' && invRes.value.data) {
+          setInvoices(Array.isArray(invRes.value.data) ? invRes.value.data : []);
+        }
+        if (compRes.status === 'fulfilled' && compRes.value.data) {
+          setCompanySettings(compRes.value.data);
         }
       } catch (error) {
-        console.error("Error fetching invoices:", error);
+        console.error('Error fetching invoices:', error);
       } finally {
         setIsLoading(false);
       }
@@ -36,6 +47,37 @@ const BillingTab = ({ member }) => {
       fetchInvoices();
     }
   }, [member?.id]);
+
+  const handleDownloadPdf = async (invoice) => {
+    try {
+      const res = await api.get(`/api/billing/invoices/${invoice.id}/download`, {
+        responseType: 'blob',
+      });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `Invoice_${invoice.invoiceNumber || invoice.id.slice(0, 8)}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      toast({ title: 'Error', description: 'Failed to download PDF', variant: 'destructive' });
+    }
+  };
+
+  const handleSendEmail = async (invoice) => {
+    try {
+      const res = await api.post(`/api/billing/invoices/${invoice.id}/send-email`);
+      toast({ title: 'Email Sent', description: res.data?.message || 'Invoice emailed to member' });
+    } catch (error) {
+      toast({
+        title: 'Email Failed',
+        description: error.response?.data?.message || 'Could not send invoice email',
+        variant: 'destructive',
+      });
+    }
+  };
 
   if (isLoading) {
     return <div className="p-8 text-center text-muted-foreground animate-pulse">Loading billing history...</div>;
@@ -56,49 +98,115 @@ const BillingTab = ({ member }) => {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Payment History</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Invoice ID</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Amount</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Payment Method</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {invoices.map((invoice) => (
-              <TableRow key={invoice.id}>
-                <TableCell className="font-medium">
-                  {invoice.id.substring(0, 8).toUpperCase()}
-                </TableCell>
-                <TableCell>
-                  {format(new Date(invoice.createdAt), "MMM dd, yyyy")}
-                </TableCell>
-                <TableCell>₹{invoice.amount.toLocaleString()}</TableCell>
-                <TableCell>
-                  {invoice.status === 'PAID' ? (
-                    <Badge className="bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20">PAID</Badge>
-                  ) : invoice.status === 'PENDING' ? (
-                    <Badge className="bg-amber-500/10 text-amber-500 hover:bg-amber-500/20">PENDING</Badge>
-                  ) : (
-                    <Badge variant="outline" className="text-destructive border-destructive/30">{invoice.status}</Badge>
-                  )}
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {invoice.paymentMethod || '-'}
-                </TableCell>
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>Payment History</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Invoice #</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Total Amount</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Payment Method</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+            </TableHeader>
+            <TableBody>
+              {invoices.map((invoice) => {
+                const effectiveTotal = invoice.totalAmount > 0 ? invoice.totalAmount : invoice.amount;
+                return (
+                  <TableRow key={invoice.id}>
+                    <TableCell className="font-medium">
+                      {invoice.invoiceNumber || invoice.id.substring(0, 8).toUpperCase()}
+                    </TableCell>
+                    <TableCell>
+                      {format(new Date(invoice.createdAt), 'MMM dd, yyyy')}
+                    </TableCell>
+                    <TableCell>₹{Number(effectiveTotal || 0).toLocaleString('en-IN')}</TableCell>
+                    <TableCell>
+                      {invoice.status === 'PAID' ? (
+                        <Badge className="bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20">PAID</Badge>
+                      ) : invoice.status === 'PENDING' ? (
+                        <Badge className="bg-amber-500/10 text-amber-500 hover:bg-amber-500/20">PENDING</Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-destructive border-destructive/30">{invoice.status}</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {invoice.paymentMethod || '-'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="View Invoice"
+                          onClick={() => setViewInvoice({ ...invoice, member: invoice.member || member })}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Download PDF"
+                          onClick={() => handleDownloadPdf(invoice)}
+                        >
+                          <Download className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Send Email"
+                          onClick={() => handleSendEmail(invoice)}
+                        >
+                          <Mail className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Dialog open={Boolean(viewInvoice)} onOpenChange={() => setViewInvoice(null)}>
+        <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto">
+          <DialogHeader>
+            <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+              <DialogTitle>
+                Invoice {viewInvoice?.invoiceNumber || viewInvoice?.id?.slice(0, 8)}
+              </DialogTitle>
+              {viewInvoice && (
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" className="gap-1.5" onClick={() => handleDownloadPdf(viewInvoice)}>
+                    <Download className="h-4 w-4" /> Download PDF
+                  </Button>
+                  <Button variant="outline" size="sm" className="gap-1.5" onClick={() => printInvoiceElement('member-invoice-paper')}>
+                    <Printer className="h-4 w-4" /> Print
+                  </Button>
+                  <Button variant="outline" size="sm" className="gap-1.5" onClick={() => handleSendEmail(viewInvoice)}>
+                    <Mail className="h-4 w-4" /> Email
+                  </Button>
+                </div>
+              )}
+            </div>
+          </DialogHeader>
+          {viewInvoice && (
+            <InvoiceLivePreview
+              elementId="member-invoice-paper"
+              invoice={viewInvoice}
+              companySettings={companySettings}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 

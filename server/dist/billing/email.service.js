@@ -46,16 +46,15 @@ exports.EmailService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
 const nodemailer = __importStar(require("nodemailer"));
-const fs = __importStar(require("fs"));
-const path = __importStar(require("path"));
+const atlas_branding_1 = require("./atlas-branding");
 let EmailService = class EmailService {
     prisma;
     constructor(prisma) {
         this.prisma = prisma;
     }
     resolveLogoAttachment() {
-        const logoPath = path.join(process.cwd(), 'assets', 'atlas-logo.png');
-        if (fs.existsSync(logoPath)) {
+        const logoPath = (0, atlas_branding_1.resolveAssetFile)('atlas-logo.png');
+        if (logoPath) {
             return {
                 filename: 'atlas-logo.png',
                 path: logoPath,
@@ -138,13 +137,14 @@ let EmailService = class EmailService {
             secure: port === 465,
             auth: { user, pass },
         });
+        const branding = (0, atlas_branding_1.resolveCompanyBranding)(settings);
         return {
             transporter,
-            from: settings?.email || user,
-            companyName: settings?.companyName || 'Atlas Fitness Elite',
-            address: settings?.address || '123 Fitness Ave, Gym City',
-            companyContact: settings?.companyContact || '9876543210',
-            gstNumber: settings?.gstNumber || '29ABCDE1234F1Z5',
+            from: branding.email || user,
+            companyName: branding.companyName,
+            address: branding.address,
+            companyContact: branding.companyContact,
+            gstNumber: branding.gstNumber,
             emailNotifications: settings?.emailNotifications ?? true,
         };
     }

@@ -4,13 +4,15 @@ import * as nodemailer from 'nodemailer';
 import * as fs from 'fs';
 import * as path from 'path';
 
+import { resolveAssetFile, resolveCompanyBranding } from './atlas-branding';
+
 @Injectable()
 export class EmailService {
   constructor(private readonly prisma: PrismaService) {}
 
   private resolveLogoAttachment() {
-    const logoPath = path.join(process.cwd(), 'assets', 'atlas-logo.png');
-    if (fs.existsSync(logoPath)) {
+    const logoPath = resolveAssetFile('atlas-logo.png');
+    if (logoPath) {
       return {
         filename: 'atlas-logo.png',
         path: logoPath,
@@ -110,13 +112,15 @@ export class EmailService {
       auth: { user, pass },
     });
 
+    const branding = resolveCompanyBranding(settings);
+
     return {
       transporter,
-      from: settings?.email || user,
-      companyName: settings?.companyName || 'Atlas Fitness Elite',
-      address: settings?.address || '123 Fitness Ave, Gym City',
-      companyContact: settings?.companyContact || '9876543210',
-      gstNumber: settings?.gstNumber || '29ABCDE1234F1Z5',
+      from: branding.email || user,
+      companyName: branding.companyName,
+      address: branding.address,
+      companyContact: branding.companyContact,
+      gstNumber: branding.gstNumber,
       emailNotifications: settings?.emailNotifications ?? true,
     };
   }

@@ -1,7 +1,7 @@
 import { CustomSelect } from '@/components/ui/custom-select';
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../lib/api';
-import InvoiceLivePreview from '../../components/InvoiceLivePreview';
+import InvoiceLivePreview, { printInvoiceElement } from '../../components/InvoiceLivePreview';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -31,7 +31,7 @@ import {
 
 const getMemberFullName = (inv) => {
   if (inv?.member) {
-    return `${inv.member.firstName || ''} ${inv.member.lastName || ''}`.trim() || 'Unknown';
+    return `${inv.member.firstName || ''} ${inv.member.lastName && inv.member.lastName !== '-' ? inv.member.lastName : ''}`.trim() || 'Unknown';
   }
   return inv?.memberName || 'Unknown';
 };
@@ -247,12 +247,21 @@ export default function BillingDashboard() {
 
   const handlePlanChange = (planId) => {
     const plan = plans.find((p) => p.id === planId);
-    setForm((prev) => ({
-      ...prev,
-      planId,
-      amount: plan ? String(plan.price) : prev.amount,
-      gstRate: '5',
-    }));
+    setForm((prev) => {
+      let nextDueDate = prev.dueDate;
+      if (plan?.durationInMonths) {
+        const end = new Date();
+        end.setMonth(end.getMonth() + Number(plan.durationInMonths));
+        nextDueDate = end.toISOString().split('T')[0];
+      }
+      return {
+        ...prev,
+        planId,
+        amount: plan ? String(plan.price) : prev.amount,
+        gstRate: '5',
+        dueDate: nextDueDate,
+      };
+    });
   };
 
   const handleCreateInvoice = async (e) => {
@@ -919,13 +928,13 @@ export default function BillingDashboard() {
                     onChange={(e) => {
                       const tId = e.target.value;
                       const t = trainers.find((tr) => tr.id === tId);
+                      const pct = t?.ptCommissionPercentage ?? t?.payrollStructure?.ptCommissionPercentage;
                       setForm({
                         ...form,
                         trainerId: tId,
                         commissionPercentage:
-                          t?.payrollStructure?.ptCommissionPercentage !== undefined &&
-                          t?.payrollStructure?.ptCommissionPercentage !== null
-                            ? String(t.payrollStructure.ptCommissionPercentage)
+                          pct !== undefined && pct !== null
+                            ? String(pct)
                             : form.commissionPercentage,
                       });
                     }}
@@ -1076,10 +1085,13 @@ export default function BillingDashboard() {
                 Live PDF Preview
               </p>
               <InvoiceLivePreview
+                compact
+                elementId="create-invoice-preview"
                 companySettings={companySettings}
                 billType={form.billType}
                 member={members.find((m) => m.id === form.memberId) || null}
                 planName={plans.find((p) => p.id === form.planId)?.name || ''}
+                planDuration={plans.find((p) => p.id === form.planId)?.durationInMonths || null}
                 ptPackageName={ptPackages.find((p) => p.id === form.ptPackageId)?.name || ''}
                 trainerName={
                   trainers.find((t) => t.id === form.trainerId)
@@ -1089,7 +1101,7 @@ export default function BillingDashboard() {
                 amount={form.amount}
                 discount={form.discount}
                 discountType={form.discountType}
-                gstRate={form.gstRate}
+                gstRate={form.gstRate === '' ? (form.billType === 'PT' ? 0 : 5) : form.gstRate}
                 lateFee={form.lateFee}
                 dueDate={form.dueDate}
                 status={form.status}
@@ -1104,59 +1116,38 @@ export default function BillingDashboard() {
         </DialogContent>
       </Dialog>
 
-      {/* Invoice Details Dialog */}
+      {/* Invoice Details Dialog (Full Atlas Fitness Invoice Paper) */}
       <Dialog open={Boolean(detailsInvoice)} onOpenChange={() => setDetailsInvoice(null)}>
-        <DialogContent>
+        <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>
-              Invoice {detailsInvoice?.invoiceNumber || detailsInvoice?.id?.slice(0, 8)}
-            </DialogTitle>
+            <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+              <DialogTitle>
+                Invoice {detailsInvoice?.invoiceNumber || detailsInvoice?.id?.slice(0, 8)}
+              </DialogTitle>
+              {detailsInvoice && (
+                <div className="flex gap-2 flex-wrap">
+                  <Button variant="outline" size="sm" className="gap-1.5" onClick={() => handleDownloadPdf(detailsInvoice)}>
+                    <Download className="h-4 w-4" /> Download PDF
+                  </Button>
+                  <Button variant="outline" size="sm" className="gap-1.5" onClick={() => printInvoiceElement('billing-invoice-paper')}>
+                    <Printer className="h-4 w-4" /> Print
+                  </Button>
+                  <Button variant="outline" size="sm" className="gap-1.5" onClick={() => handleSendEmail(detailsInvoice)}>
+                    <Mail className="h-4 w-4" /> Email
+                  </Button>
+                  <Button variant="outline" size="sm" className="gap-1.5" onClick={() => handleShareInvoice(detailsInvoice)}>
+                    <Share2 className="h-4 w-4" /> Share
+                  </Button>
+                </div>
+              )}
+            </div>
           </DialogHeader>
           {detailsInvoice && (
-            <div className="space-y-3 text-sm pt-2">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Member:</span>
-                <span className="font-medium">{getMemberFullName(detailsInvoice)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Base Amount:</span>
-                <span>₹{Number(detailsInvoice.amount || 0).toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">CGST / SGST ({detailsInvoice.gstRate ?? 5}%):</span>
-                <span>
-                  ₹{Number(detailsInvoice.cgst || 0).toFixed(2)} + ₹{Number(detailsInvoice.sgst || 0).toFixed(2)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Discount:</span>
-                <span>
-                  {detailsInvoice.discount || 0} {detailsInvoice.discountType === 'PERCENTAGE' ? '%' : '₹'}
-                </span>
-              </div>
-              <div className="flex justify-between font-bold text-base border-t pt-2">
-                <span>Total Amount:</span>
-                <span>₹{getEffectiveTotal(detailsInvoice).toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between text-green-600 font-medium">
-                <span>Paid Amount:</span>
-                <span>₹{Number(detailsInvoice.paidAmount || 0).toFixed(2)}</span>
-              </div>
-              <div className="flex gap-2 pt-3 flex-wrap">
-                <Button variant="outline" className="flex-1 gap-2" onClick={() => handleDownloadPdf(detailsInvoice)}>
-                  <Download className="h-4 w-4" /> PDF
-                </Button>
-                <Button variant="outline" className="flex-1 gap-2" onClick={() => window.print()}>
-                  <Printer className="h-4 w-4" /> Print
-                </Button>
-                <Button variant="outline" className="flex-1 gap-2" onClick={() => handleSendEmail(detailsInvoice)}>
-                  <Mail className="h-4 w-4" /> Email
-                </Button>
-                <Button variant="outline" className="flex-1 gap-2" onClick={() => handleShareInvoice(detailsInvoice)}>
-                  <Share2 className="h-4 w-4" /> Share
-                </Button>
-              </div>
-            </div>
+            <InvoiceLivePreview
+              elementId="billing-invoice-paper"
+              invoice={detailsInvoice}
+              companySettings={companySettings}
+            />
           )}
         </DialogContent>
       </Dialog>

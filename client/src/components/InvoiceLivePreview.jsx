@@ -1,65 +1,321 @@
 import React from 'react';
 
+const DEFAULT_BRANDING = {
+  companyName: 'Atlas Fitness',
+  addressLine1: '3-4-98/4/204, New Narsina Nagar, Mallapur,',
+  addressLine2: 'Hyderabad, Telangana – 500076',
+  address: '3-4-98/4/204, New Narsina Nagar, Mallapur, Hyderabad, Telangana – 500076',
+  companyContact: '+91 99882 29441 | +91 83175 29757',
+  email: 'atlasfitnesselite@gmail.com',
+  gstNumber: '36BNEPV0615C1ZA',
+  hsnCode: '999723',
+};
+
+const PLACEHOLDERS = new Set([
+  '123 fitness ave, gym city',
+  '29abcde1234f1z5',
+  'info@atlasfitness.com',
+  '9876543210',
+]);
+
+const pickReal = (val, fallback) => {
+  const s = (val || '').trim();
+  if (!s || PLACEHOLDERS.has(s.toLowerCase())) return fallback;
+  return s;
+};
+
+export const GYM_RULES = [
+  {
+    n: '1',
+    label: 'General',
+    text: 'Members must follow all gym policies, maintain discipline, and use equipment responsibly at all times. Entry is allowed only with a valid membership. Proper gym attire and shoes are mandatory.',
+  },
+  {
+    n: '2',
+    label: 'Equipment',
+    text: 'All members are required to re-rack weights, dumbbells, and plates after use and avoid dropping equipment. Machines must be used correctly, and any damage must be reported immediately. Sharing equipment during peak hours is expected.',
+  },
+  {
+    n: '3',
+    label: 'Hygiene',
+    text: 'Maintain strict hygiene. Carry a personal towel, wipe machines after use, and keep the gym clean. Dispose of waste properly and avoid leaving sweat on benches or machines.',
+  },
+  {
+    n: '4',
+    label: 'Safety',
+    text: 'Always warm up and cool down. Use proper techniques and seek trainer guidance when needed. Avoid lifting beyond your capacity without assistance. The gym is not responsible for injuries caused by negligence.',
+  },
+  {
+    n: '5',
+    label: 'Conduct',
+    text: 'Respect all members and staff. No fighting, arguments, abusive language, or misconduct will be tolerated. Any violation may result in immediate termination of membership without refund.',
+  },
+  {
+    n: '6',
+    label: 'Belongings & Fees',
+    text: 'Personal belongings must be stored in lockers. Management is not responsible for any loss or damage. Lockers must be cleared after each session. Membership fees are non-refundable and non-transferable. No extensions or pauses unless approved by management.',
+  },
+];
+
+export function formatInr(amount) {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(amount) || 0);
+}
+
+export function formatDisplayDate(dateStr) {
+  if (!dateStr) return '—';
+  const parsed = new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) return String(dateStr);
+  return parsed.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+export function numberToWords(rawNum) {
+  const num = Math.max(0, Number(rawNum) || 0);
+  if (num === 0) return 'Zero Rupees Only';
+
+  const a = [
+    '', 'One ', 'Two ', 'Three ', 'Four ', 'Five ', 'Six ', 'Seven ', 'Eight ', 'Nine ', 'Ten ',
+    'Eleven ', 'Twelve ', 'Thirteen ', 'Fourteen ', 'Fifteen ', 'Sixteen ', 'Seventeen ', 'Eighteen ', 'Nineteen ',
+  ];
+  const b = ['', '', 'Twenty ', 'Thirty ', 'Forty ', 'Fifty ', 'Sixty ', 'Seventy ', 'Eighty ', 'Ninety '];
+
+  const twoDigits = (d) => {
+    const n = Number(d);
+    if (n === 0) return '';
+    return n < 20 ? a[n] : b[Number(d[0])] + a[Number(d[1])];
+  };
+
+  const inWords = (nVal) => {
+    const strVal = Math.floor(nVal).toString();
+    if (strVal.length > 9) return strVal;
+    const nArray = ('000000000' + strVal).slice(-9).match(/^(\d{2})(\d{2})(\d{2})(\d{1})(\d{2})$/);
+    if (!nArray) return '';
+    let str = '';
+    if (Number(nArray[1]) !== 0) str += `${twoDigits(nArray[1])}Crore `;
+    if (Number(nArray[2]) !== 0) str += `${twoDigits(nArray[2])}Lakh `;
+    if (Number(nArray[3]) !== 0) str += `${twoDigits(nArray[3])}Thousand `;
+    if (Number(nArray[4]) !== 0) str += `${a[Number(nArray[4])]}Hundred `;
+    if (Number(nArray[5]) !== 0) str += `${str !== '' ? 'and ' : ''}${twoDigits(nArray[5])}`;
+    return str.trim();
+  };
+
+  const [whole, dec] = num.toString().split('.');
+  const rupees = inWords(parseInt(whole || '0', 10)) || 'Zero';
+  let paise = '';
+  if (dec && parseInt(dec, 10) > 0) {
+    const twoDec = dec.padEnd(2, '0').substring(0, 2);
+    const paiseWords = inWords(parseInt(twoDec, 10));
+    if (paiseWords) paise = ` and ${paiseWords} Paise`;
+  }
+  return `${rupees} Rupees${paise} Only`;
+}
+
+export function printInvoiceElement(elementId = 'atlas-invoice-paper') {
+  const source = document.getElementById(elementId);
+  if (!source) {
+    window.print();
+    return;
+  }
+  const printWindow = window.open('', '_blank', 'width=900,height=1120');
+  if (!printWindow) {
+    window.print();
+    return;
+  }
+  const origin = window.location.origin;
+  const htmlContent = source.outerHTML.replace(/src="\/(?!\/)/g, `src="${origin}/`);
+  printWindow.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Atlas Fitness Invoice</title>
+  <style>
+    @page { size: A4; margin: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; color: #1a1a1a; }
+    #${elementId} { width: 100% !important; max-width: 100% !important; box-shadow: none !important; border: none !important; border-radius: 0 !important; margin: 0 !important; }
+  </style>
+</head>
+<body>${htmlContent}</body>
+</html>`);
+  printWindow.document.close();
+  printWindow.focus();
+  setTimeout(() => {
+    printWindow.print();
+    printWindow.close();
+  }, 350);
+}
+
 export default function InvoiceLivePreview({
+  invoice = null,
   companySettings = null,
   invoiceNumber = 'INV-PREVIEW',
   billType = 'MEMBERSHIP',
   member = null,
   planName = '',
+  planDuration = null,
   ptPackageName = '',
   trainerName = '',
   amount = 0,
   discount = 0,
   discountType = 'AMOUNT',
   gstRate = 5,
+  gstAmount: passedGstAmount = null,
+  totalAmount: passedTotalAmount = null,
   lateFee = 0,
   paidAmount = 0,
   dueDate = '',
   createdAt = '',
+  periodStartDate = '',
   status = 'PENDING',
   paymentMethod = '',
+  transactionReference = '',
   memberGstNumber = '',
   memberPanNumber = '',
   memberAddress = '',
   notes = '',
+  elementId = 'atlas-invoice-paper',
+  compact = false,
 }) {
-  const base = parseFloat(amount) || 0;
-  const discInput = parseFloat(discount) || 0;
-  const discVal = discountType === 'PERCENTAGE' ? (base * discInput) / 100 : discInput;
-  const taxable = Math.max(0, base - discVal);
-  const rate = parseFloat(gstRate) || 0;
-  const gstAmount = (taxable * rate) / 100;
-  const cgst = gstAmount / 2;
-  const sgst = gstAmount / 2;
-  const late = parseFloat(lateFee) || 0;
-  const grandTotal = taxable + gstAmount + late;
-  const paid = status === 'PAID' && !paidAmount ? grandTotal : parseFloat(paidAmount) || 0;
+  // Support passing a full `invoice` object directly (View Modal / BillingTab) or individual props (Create Invoice Live Preview)
+  const srcMember = invoice?.member ?? member;
+  const srcPlan = invoice?.plan ?? invoice?.subscription?.plan ?? null;
+  const resolvedInvoiceNumber =
+    invoice?.invoiceNumber || (invoice?.id ? invoice.id.slice(0, 8).toUpperCase() : invoiceNumber);
+  const resolvedCreatedAt = invoice?.createdAt || createdAt || new Date().toISOString();
+  const resolvedDueDate = invoice?.dueDate || dueDate || resolvedCreatedAt;
+  const resolvedStatus = String(invoice?.status || invoice?.paymentStatus || status || 'PENDING').toUpperCase();
+  const resolvedDiscountType = invoice?.discountType || discountType || 'AMOUNT';
+  const resolvedDiscount = parseFloat(invoice?.discount ?? discount) || 0;
+  const resolvedLate = parseFloat(invoice?.lateFee ?? lateFee) || 0;
+  const rawBase = parseFloat(invoice?.amount ?? amount) || 0;
+  const resolvedNotes = invoice?.notes ?? notes ?? '';
+  const resolvedPaymentMethod = invoice?.paymentMethod ?? paymentMethod;
+  const resolvedTxnRef =
+    invoice?.razorpayPaymentId || invoice?.transactionReference || transactionReference;
+  const resolvedMemberGst = invoice?.memberGstNumber ?? memberGstNumber;
+  const resolvedMemberPan = invoice?.memberPanNumber ?? memberPanNumber;
+  const resolvedMemberAddress = invoice?.memberAddress ?? memberAddress;
+
+  const explicitGstAmt = invoice?.gstAmount ?? passedGstAmount;
+  const explicitTotalAmt = invoice?.totalAmount ?? passedTotalAmount;
+
+  let planPrice = rawBase;
+  let discountVal = 0;
+  let rate = parseFloat(invoice?.gstRate ?? gstRate) || 0;
+
+  // Backward compatibility check for synced old-DB invoices where `amount` already subtracted discount
+  const isOldNetLogic =
+    explicitTotalAmt > 0 &&
+    explicitGstAmt !== null &&
+    Math.abs(Number(explicitTotalAmt) - (rawBase + Number(explicitGstAmt) + resolvedLate)) < 0.1;
+
+  if (resolvedDiscount > 0) {
+    if (isOldNetLogic) {
+      if (resolvedDiscountType === 'PERCENTAGE' && resolvedDiscount < 100) {
+        planPrice = rawBase / (1 - resolvedDiscount / 100);
+        discountVal = planPrice * (resolvedDiscount / 100);
+      } else {
+        discountVal = resolvedDiscount;
+        planPrice = rawBase + resolvedDiscount;
+      }
+    } else {
+      discountVal =
+        resolvedDiscountType === 'PERCENTAGE'
+          ? (planPrice * resolvedDiscount) / 100
+          : resolvedDiscount;
+    }
+  }
+
+  const taxable = Math.max(0, planPrice - discountVal);
+  const gstAmount =
+    explicitGstAmt !== null && explicitGstAmt !== undefined
+      ? Number(explicitGstAmt)
+      : (taxable * rate) / 100;
+
+  if (invoice?.gstRate === undefined && gstAmount > 0 && taxable > 0) {
+    rate = Math.round((gstAmount / taxable) * 100);
+  }
+
+  const grandTotal =
+    explicitTotalAmt && Number(explicitTotalAmt) > 0
+      ? Number(explicitTotalAmt)
+      : taxable + gstAmount + resolvedLate;
+
+  const rawPaid = parseFloat(invoice?.paidAmount ?? paidAmount) || 0;
+  const paid = resolvedStatus === 'PAID' && rawPaid === 0 ? grandTotal : rawPaid;
   const balance = Math.max(0, grandTotal - paid);
 
-  const memberFullName = member
-    ? `${member.firstName || ''} ${member.lastName && member.lastName !== '-' ? member.lastName : ''}`.trim() || 'Select Member'
+  const memberFullName = srcMember
+    ? `${srcMember.firstName || ''} ${srcMember.lastName && srcMember.lastName !== '-' ? srcMember.lastName : ''}`.trim() ||
+      'Select Member'
     : 'Select Member';
 
+  const resolvedPlanName = srcPlan?.name || planName;
+  const durationMonths =
+    srcPlan?.durationInMonths || srcPlan?.duration || planDuration || null;
+
+  let durationLabel = '-';
+  if (durationMonths) {
+    durationLabel = `${durationMonths} Month${durationMonths > 1 ? 's' : ''}`;
+  } else if (resolvedNotes && /\d+\s*month/i.test(resolvedNotes)) {
+    const mMatch = resolvedNotes.match(/(\d+)\s*month/i);
+    if (mMatch) {
+      const m = parseInt(mMatch[1], 10);
+      durationLabel = `${m} Month${m > 1 ? 's' : ''}`;
+    }
+  } else if (resolvedNotes && /\d+\s*session/i.test(resolvedNotes)) {
+    const sMatch = resolvedNotes.match(/(\d+)\s*session/i);
+    if (sMatch) durationLabel = `${sMatch[1]} Sessions`;
+  } else if (!invoice && billType === 'MEMBERSHIP' && !resolvedPlanName) {
+    durationLabel = '1 Month';
+  }
+
   const itemTitle =
-    billType === 'PT'
+    billType === 'PT' && !invoice
       ? ptPackageName
-        ? `Personal Training - ${ptPackageName}${trainerName ? ` (${trainerName})` : ''}`
-        : notes || `Personal Training Fee${trainerName ? ` (${trainerName})` : ''}`
-      : planName
-        ? `Membership Plan - ${planName}`
-        : notes || 'Fitness Membership / Services';
+        ? `Personal Training — ${ptPackageName}${trainerName ? ` (${trainerName})` : ''}`
+        : resolvedNotes || `Personal Training Fee${trainerName ? ` (${trainerName})` : ''}`
+      : resolvedPlanName
+        ? `Gym Membership — ${resolvedPlanName}`
+        : resolvedNotes || 'Fitness Membership / Services';
 
-  const formatDate = (d) => {
-    if (!d) return new Date().toLocaleDateString('en-IN');
-    const parsed = new Date(d);
-    return Number.isNaN(parsed.getTime()) ? d : parsed.toLocaleDateString('en-IN');
+  let computedStart = invoice?.subscription?.startDate || periodStartDate;
+  if (!computedStart) {
+    if (durationMonths && resolvedDueDate) {
+      const s = new Date(resolvedDueDate);
+      if (!Number.isNaN(s.getTime())) {
+        s.setMonth(s.getMonth() - durationMonths);
+        computedStart = s;
+      }
+    } else {
+      computedStart = resolvedCreatedAt;
+    }
+  }
+  const computedEnd = invoice?.subscription?.endDate || resolvedDueDate;
+
+  const statusStyles = {
+    PAID: { bg: '#dcfce7', color: '#166534' },
+    PENDING: { bg: '#fef9c3', color: '#854d0e' },
+    PARTIAL: { bg: '#ffedd5', color: '#9a3412' },
+    OVERDUE: { bg: '#fee2e2', color: '#991b1b' },
   };
+  const sc = statusStyles[resolvedStatus] || statusStyles.PENDING;
 
-  const companyName = companySettings?.companyName || 'Atlas Fitness Elite';
-  const companyAddress = companySettings?.address || '123 Fitness Ave, Gym City';
-  const companyContact = companySettings?.companyContact || '9876543210';
-  const companyEmail = companySettings?.email || 'info@atlasfitness.com';
-  const companyGst = companySettings?.gstNumber || '29ABCDE1234F1Z5';
+  const companyName = pickReal(companySettings?.companyName, DEFAULT_BRANDING.companyName);
+  const companyAddress = pickReal(companySettings?.address, DEFAULT_BRANDING.address);
+  const companyContact = pickReal(companySettings?.companyContact, DEFAULT_BRANDING.companyContact);
+  const companyEmail = pickReal(companySettings?.email, DEFAULT_BRANDING.email);
+  const companyGst = pickReal(companySettings?.gstNumber, DEFAULT_BRANDING.gstNumber);
+  const hsnCode = companySettings?.hsnCode || DEFAULT_BRANDING.hsnCode;
+
   const apiBase = import.meta.env.VITE_API_URL || '';
   const logoSrc = companySettings?.companyLogo
     ? companySettings.companyLogo.startsWith('http')
@@ -67,149 +323,383 @@ export default function InvoiceLivePreview({
       : `${apiBase}${companySettings.companyLogo}`
     : '/atlas-logo.png';
 
+  const padClass = compact ? 'p-4 text-[11px]' : 'p-6 sm:p-9 text-xs';
+
   return (
-    <div className="bg-white text-slate-900 rounded-md border border-slate-200 shadow-sm p-5 text-xs leading-relaxed">
-      {/* Header */}
-      <div className="flex justify-between items-start border-b border-slate-200 pb-3 gap-3">
-        <div className="flex items-start gap-2.5">
-          <img
-            src={logoSrc}
-            alt={companyName}
-            className="h-10 w-auto max-w-[120px] object-contain shrink-0"
-            onError={(e) => {
-              e.currentTarget.style.display = 'none';
-            }}
-          />
+    <div
+      id={elementId}
+      style={{
+        background: '#fff',
+        color: '#1a1a1a',
+        borderRadius: '8px',
+        overflow: 'hidden',
+        border: '1px solid #e2e8f0',
+        boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+        fontFamily: "'Segoe UI', Arial, sans-serif",
+      }}
+    >
+      {/* Top Crimson Accent Bar */}
+      <div style={{ height: '7px', background: 'linear-gradient(90deg, #c0001a, #e8002a)' }} />
+
+      <div className={padClass}>
+        {/* Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', marginBottom: compact ? '12px' : '18px' }}>
           <div>
-            <h3 className="text-base font-bold text-red-600 tracking-tight">{companyName}</h3>
-            {companyAddress && <p className="text-[11px] text-slate-600">{companyAddress}</p>}
-            {(companyContact || companyEmail) && (
-              <p className="text-[10.5px] text-slate-500">
-                {[companyContact, companyEmail].filter(Boolean).join(' | ')}
-              </p>
+            <img
+              src={logoSrc}
+              alt={companyName}
+              style={{ width: compact ? '76px' : '95px', height: 'auto', objectFit: 'contain', display: 'block', marginBottom: '6px' }}
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+            />
+            <div style={{ fontSize: compact ? '17px' : '22px', fontWeight: '900', letterSpacing: '-0.5px', lineHeight: 1.1 }}>
+              {companyName.toUpperCase() === 'ATLAS FITNESS' ? (
+                <>
+                  <span style={{ color: '#111' }}>ATLAS </span>
+                  <span style={{ color: '#c0001a' }}>FITNESS</span>
+                </>
+              ) : (
+                <span style={{ color: '#c0001a' }}>{companyName}</span>
+              )}
+            </div>
+            <div style={{ fontSize: compact ? '9.5px' : '10.5px', color: '#777', marginTop: '5px', lineHeight: 1.6 }}>
+              {companyAddress === DEFAULT_BRANDING.address ? (
+                <>
+                  <div>{DEFAULT_BRANDING.addressLine1}</div>
+                  <div>{DEFAULT_BRANDING.addressLine2}</div>
+                </>
+              ) : (
+                <div>{companyAddress}</div>
+              )}
+              <div>Phone: {companyContact}</div>
+              <div>Email: {companyEmail}</div>
+              <div style={{ fontWeight: '700', color: '#444', marginTop: '3px' }}>
+                GSTIN: {companyGst} &nbsp;|&nbsp; HSN: {hsnCode}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ textAlign: 'right', flexShrink: 0 }}>
+            <div style={{ fontSize: compact ? '22px' : '30px', fontWeight: '900', color: '#c0001a', letterSpacing: '1.5px', lineHeight: 1 }}>
+              INVOICE
+            </div>
+            <div style={{ fontSize: compact ? '11px' : '13px', color: '#555', fontWeight: '700', marginTop: '4px' }}>
+              # {resolvedInvoiceNumber}
+            </div>
+            <table style={{ marginLeft: 'auto', marginTop: '10px', fontSize: compact ? '10px' : '11.5px', borderCollapse: 'collapse' }}>
+              <tbody>
+                <tr>
+                  <td style={{ padding: '2px 10px 2px 0', color: '#888' }}>Invoice Date</td>
+                  <td style={{ fontWeight: '700', color: '#222', textAlign: 'right' }}>{formatDisplayDate(resolvedCreatedAt)}</td>
+                </tr>
+                <tr>
+                  <td style={{ padding: '2px 10px 2px 0', color: '#888' }}>Valid Upto</td>
+                  <td style={{ fontWeight: '700', color: '#222', textAlign: 'right' }}>{formatDisplayDate(resolvedDueDate)}</td>
+                </tr>
+                <tr>
+                  <td style={{ padding: '3px 10px 0 0', color: '#888' }}>Status</td>
+                  <td style={{ paddingTop: '3px', textAlign: 'right' }}>
+                    <span
+                      style={{
+                        background: sc.bg,
+                        color: sc.color,
+                        padding: '2px 9px',
+                        borderRadius: '20px',
+                        fontWeight: '700',
+                        fontSize: '9.5px',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.5px',
+                        display: 'inline-block',
+                      }}
+                    >
+                      {resolvedStatus}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Divider */}
+        <div style={{ borderTop: '2px solid #f0f0f0', marginBottom: compact ? '10px' : '14px' }} />
+
+        {/* Bill To Card */}
+        <div style={{ marginBottom: compact ? '12px' : '16px' }}>
+          <div style={{ fontSize: '9px', fontWeight: '800', color: '#c0001a', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '6px' }}>
+            BILL TO
+          </div>
+          <div style={{ background: '#fafafa', border: '1px solid #f0f0f0', borderLeft: '4px solid #c0001a', borderRadius: '6px', padding: compact ? '9px 12px' : '12px 16px' }}>
+            <div style={{ fontSize: compact ? '14px' : '16px', fontWeight: '800', color: '#111', marginBottom: '4px' }}>
+              {memberFullName}
+            </div>
+            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: compact ? '10px' : '11.5px', color: '#555' }}>
+              <span><b style={{ color: '#333' }}>Member ID:</b> {srcMember?.memberId || '—'}</span>
+              {srcMember?.mobile && <span><b style={{ color: '#333' }}>Phone:</b> {srcMember.mobile}</span>}
+              {srcMember?.email && <span><b style={{ color: '#333' }}>Email:</b> {srcMember.email}</span>}
+            </div>
+            {(resolvedMemberGst || resolvedMemberPan) && (
+              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: compact ? '10px' : '11.5px', color: '#555', marginTop: '4px' }}>
+                {resolvedMemberGst && <span><b style={{ color: '#333' }}>GSTIN:</b> {resolvedMemberGst}</span>}
+                {resolvedMemberPan && <span><b style={{ color: '#333' }}>PAN:</b> {resolvedMemberPan}</span>}
+              </div>
             )}
-            {companyGst && (
-              <p className="text-[10.5px] text-slate-600 font-mono">GSTIN: {companyGst}</p>
+            {resolvedMemberAddress && (
+              <div style={{ fontSize: compact ? '10px' : '11.5px', color: '#555', marginTop: '4px' }}>
+                <b style={{ color: '#333' }}>Address:</b> {resolvedMemberAddress}
+              </div>
             )}
           </div>
         </div>
-        <div className="text-right">
-          <p className="text-sm font-bold text-slate-900">
-            {rate > 0 ? 'TAX INVOICE' : 'PAYMENT RECEIPT'}
-          </p>
-          <p className="text-[11px] text-slate-600 font-mono">{invoiceNumber}</p>
-          <p className="text-[11px] text-slate-500">Date: {formatDate(createdAt)}</p>
-          <p className="text-[11px] text-slate-500">Due: {formatDate(dueDate)}</p>
-          <span
-            className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold ${
-              status === 'PAID'
-                ? 'bg-emerald-100 text-emerald-700'
-                : status === 'OVERDUE'
-                  ? 'bg-red-100 text-red-700'
-                  : 'bg-amber-100 text-amber-700'
-            }`}
+
+        {/* Line Items Table */}
+        <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: compact ? '10px' : '14px', fontSize: compact ? '11px' : '12.5px' }}>
+          <thead>
+            <tr style={{ background: '#1a1a1a', color: '#fff' }}>
+              <th style={{ textAlign: 'left', padding: compact ? '7px 10px' : '10px 14px', fontWeight: '700', borderRadius: '4px 0 0 4px' }}>
+                Description
+              </th>
+              <th style={{ textAlign: 'center', padding: compact ? '7px 8px' : '10px 12px', fontWeight: '700', width: compact ? '80px' : '110px' }}>
+                Duration
+              </th>
+              <th style={{ textAlign: 'right', padding: compact ? '7px 10px' : '10px 14px', fontWeight: '700', width: compact ? '95px' : '130px', borderRadius: '0 4px 4px 0' }}>
+                Amount
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style={{ background: '#fff', borderBottom: '1px solid #f0f0f0' }}>
+              <td style={{ padding: compact ? '9px 10px' : '12px 14px' }}>
+                <div style={{ fontWeight: '700', color: '#111', marginBottom: '2px' }}>{itemTitle}</div>
+                <div style={{ fontSize: compact ? '9.5px' : '10.5px', color: '#888' }}>
+                  Period: {formatDisplayDate(computedStart)} → {formatDisplayDate(computedEnd)}
+                </div>
+              </td>
+              <td style={{ padding: compact ? '9px 8px' : '12px', textAlign: 'center', color: '#555' }}>
+                {durationLabel}
+              </td>
+              <td style={{ padding: compact ? '9px 10px' : '12px 14px', textAlign: 'right', fontWeight: '700', color: '#111' }}>
+                {formatInr(rawBase)}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* Totals Section */}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: compact ? 'column-reverse' : 'row',
+            justifyContent: 'space-between',
+            alignItems: compact ? 'stretch' : 'flex-end',
+            gap: '14px',
+            marginBottom: compact ? '14px' : '22px',
+          }}
+        >
+          {/* Total Amount in Words */}
+          <div
+            style={{
+              flex: 1,
+              background: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderLeft: '4px solid #334155',
+              borderRadius: '6px',
+              padding: compact ? '9px 12px' : '12px 16px',
+            }}
           >
-            {status}
-          </span>
-        </div>
-      </div>
-
-      {/* Bill To */}
-      <div className="py-3 border-b border-slate-200">
-        <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-400 mb-1">
-          Bill To
-        </p>
-        <p className="font-semibold text-slate-900 text-sm">{memberFullName}</p>
-        {member?.memberId && (
-          <p className="text-[11px] text-slate-600 font-mono">Member ID: {member.memberId}</p>
-        )}
-        {member?.mobile && <p className="text-[11px] text-slate-600">Phone: {member.mobile}</p>}
-        {member?.email && <p className="text-[11px] text-slate-600">Email: {member.email}</p>}
-        {memberAddress && <p className="text-[11px] text-slate-600">Address: {memberAddress}</p>}
-        {memberGstNumber && (
-          <p className="text-[11px] text-slate-600 font-mono">GSTIN: {memberGstNumber}</p>
-        )}
-        {memberPanNumber && (
-          <p className="text-[11px] text-slate-600 font-mono">PAN: {memberPanNumber}</p>
-        )}
-      </div>
-
-      {/* Line Items Table */}
-      <div className="py-3">
-        <div className="grid grid-cols-12 bg-slate-100 px-2.5 py-1.5 rounded font-semibold text-slate-700 text-[11px]">
-          <div className="col-span-8">Description</div>
-          <div className="col-span-4 text-right">Amount (INR)</div>
-        </div>
-        <div className="grid grid-cols-12 px-2.5 py-2.5 border-b border-slate-100 items-center">
-          <div className="col-span-8 font-medium text-slate-800">{itemTitle}</div>
-          <div className="col-span-4 text-right font-semibold text-slate-900">
-            ₹{base.toFixed(2)}
-          </div>
-        </div>
-      </div>
-
-      {/* Totals */}
-      <div className="flex justify-end pt-1">
-        <div className="w-60 space-y-1 text-[11px]">
-          {discVal > 0 && (
-            <div className="flex justify-between text-slate-600">
-              <span>
-                Discount{discountType === 'PERCENTAGE' ? ` (${discInput}%)` : ''}:
-              </span>
-              <span>-₹{discVal.toFixed(2)}</span>
+            <div style={{ fontSize: '8.5px', fontWeight: '800', color: '#64748b', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '4px' }}>
+              TOTAL AMOUNT (IN WORDS)
             </div>
-          )}
-          <div className="flex justify-between text-slate-600">
-            <span>Taxable Amount:</span>
-            <span>₹{taxable.toFixed(2)}</span>
+            <div style={{ fontSize: compact ? '11px' : '13px', fontWeight: '700', color: '#1e293b', textTransform: 'capitalize' }}>
+              {numberToWords(Math.round(grandTotal))}
+            </div>
           </div>
-          {rate > 0 ? (
-            <>
-              <div className="flex justify-between text-slate-600">
-                <span>CGST ({(rate / 2).toFixed(1)}%):</span>
-                <span>₹{cgst.toFixed(2)}</span>
+
+          {/* Numeric Summary Card */}
+          <div
+            style={{
+              width: compact ? '100%' : '270px',
+              background: '#fafafa',
+              border: '1px solid #ebebeb',
+              borderRadius: '8px',
+              padding: compact ? '10px 12px' : '14px 16px',
+              fontSize: compact ? '11px' : '12px',
+              flexShrink: 0,
+            }}
+          >
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <tbody>
+                <tr>
+                  <td style={{ padding: '4px 0', color: '#555' }}>Plan Price</td>
+                  <td style={{ padding: '4px 0', color: '#222', textAlign: 'right', fontWeight: '600' }}>
+                    {formatInr(planPrice)}
+                  </td>
+                </tr>
+                {discountVal > 0 && (
+                  <tr>
+                    <td style={{ padding: '4px 0', color: '#16a34a' }}>
+                      Discount {resolvedDiscountType === 'PERCENTAGE' ? `(${resolvedDiscount}%)` : '(Fixed)'}
+                    </td>
+                    <td style={{ padding: '4px 0', color: '#16a34a', textAlign: 'right', fontWeight: '600' }}>
+                      − {formatInr(discountVal)}
+                    </td>
+                  </tr>
+                )}
+                <tr>
+                  <td colSpan={2}><div style={{ borderTop: '1px dashed #ddd', margin: '4px 0' }} /></td>
+                </tr>
+                <tr>
+                  <td style={{ padding: '4px 0', color: '#555', fontWeight: '600' }}>Taxable Value</td>
+                  <td style={{ padding: '4px 0', color: '#222', textAlign: 'right', fontWeight: '600' }}>
+                    {formatInr(taxable)}
+                  </td>
+                </tr>
+                {gstAmount > 0 && (
+                  <tr>
+                    <td style={{ padding: '4px 0', color: '#555' }}>
+                      GST ({Number.isInteger(rate) ? rate : rate.toFixed(1)}%)
+                    </td>
+                    <td style={{ padding: '4px 0', color: '#222', textAlign: 'right', fontWeight: '600' }}>
+                      {formatInr(gstAmount)}
+                    </td>
+                  </tr>
+                )}
+                {resolvedLate > 0 && (
+                  <tr>
+                    <td style={{ padding: '4px 0', color: '#dc2626' }}>Late Fee</td>
+                    <td style={{ padding: '4px 0', color: '#dc2626', textAlign: 'right', fontWeight: '600' }}>
+                      {formatInr(resolvedLate)}
+                    </td>
+                  </tr>
+                )}
+                <tr>
+                  <td colSpan={2}><div style={{ borderTop: '2px solid #1a1a1a', margin: '6px 0 4px' }} /></td>
+                </tr>
+                <tr>
+                  <td style={{ padding: '4px 0', fontSize: compact ? '13px' : '14.5px', fontWeight: '800', color: '#111' }}>
+                    Total Payable
+                  </td>
+                  <td style={{ padding: '4px 0', fontSize: compact ? '13px' : '14.5px', fontWeight: '800', color: '#c0001a', textAlign: 'right' }}>
+                    {formatInr(grandTotal)}
+                  </td>
+                </tr>
+                {(resolvedStatus === 'PAID' || paid > 0) && (
+                  <tr>
+                    <td style={{ padding: '4px 0 0', color: '#16a34a', fontWeight: '700' }}>✔ Amount Paid</td>
+                    <td style={{ padding: '4px 0 0', color: '#16a34a', textAlign: 'right', fontWeight: '700' }}>
+                      {formatInr(paid)}
+                    </td>
+                  </tr>
+                )}
+                {balance > 0.01 && resolvedStatus !== 'PAID' && (
+                  <tr>
+                    <td style={{ padding: '3px 0 0', color: '#b45309', fontWeight: '700' }}>Balance Due</td>
+                    <td style={{ padding: '3px 0 0', color: '#b45309', textAlign: 'right', fontWeight: '700' }}>
+                      {formatInr(balance)}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Membership Terms & Gym Rules */}
+        <div style={{ borderTop: '2px solid #1a1a1a', paddingTop: compact ? '10px' : '14px', marginBottom: compact ? '12px' : '16px' }}>
+          <div style={{ textAlign: 'center', marginBottom: compact ? '8px' : '10px' }}>
+            <div style={{ fontSize: compact ? '11px' : '13.5px', fontWeight: '900', letterSpacing: '3px', color: '#111', textTransform: 'uppercase' }}>
+              ATLAS FITNESS
+            </div>
+            <div style={{ fontSize: compact ? '9px' : '10.5px', fontWeight: '700', letterSpacing: '2px', color: '#c0001a', textTransform: 'uppercase', marginTop: '2px' }}>
+              Membership Terms &amp; Gym Rules
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: compact ? '1fr' : '1fr 1fr',
+              gap: compact ? '7px' : '9px 22px',
+            }}
+          >
+            {GYM_RULES.map((r) => (
+              <div key={r.n} style={{ display: 'flex', gap: '7px', alignItems: 'flex-start' }}>
+                <div
+                  style={{
+                    minWidth: '18px',
+                    height: '18px',
+                    background: '#c0001a',
+                    color: '#fff',
+                    borderRadius: '50%',
+                    fontSize: '8.5px',
+                    fontWeight: '800',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    marginTop: '1px',
+                  }}
+                >
+                  {r.n}
+                </div>
+                <div style={{ fontSize: compact ? '9px' : '10px', color: '#444', lineHeight: 1.5 }}>
+                  <span style={{ fontWeight: '800', color: '#111' }}>{r.label}: </span>
+                  {r.text}
+                </div>
               </div>
-              <div className="flex justify-between text-slate-600">
-                <span>SGST ({(rate / 2).toFixed(1)}%):</span>
-                <span>₹{sgst.toFixed(2)}</span>
+            ))}
+          </div>
+        </div>
+
+        {/* Footer & Authorized Signatory + Stamp */}
+        <div style={{ borderTop: '1px solid #eee', paddingTop: compact ? '12px' : '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px' }}>
+          <div style={{ fontSize: compact ? '10px' : '11px', color: '#555', maxWidth: '320px' }}>
+            <div style={{ fontWeight: '700', color: '#333', marginBottom: '3px' }}>Note:</div>
+            <div>
+              Thank you for choosing <b>Atlas Fitness</b>! Stay strong and keep pushing!
+            </div>
+            {resolvedPaymentMethod && (
+              <div style={{ marginTop: '4px', fontSize: '9.5px', color: '#666' }}>
+                Payment Method: <b>{resolvedPaymentMethod}</b>
               </div>
-            </>
-          ) : (
-            <div className="flex justify-between text-slate-500">
-              <span>GST:</span>
-              <span>0% (Exempt / No GST)</span>
-            </div>
-          )}
-          {late > 0 && (
-            <div className="flex justify-between text-slate-600">
-              <span>Late Fee:</span>
-              <span>₹{late.toFixed(2)}</span>
-            </div>
-          )}
-          <div className="flex justify-between font-bold text-slate-900 text-sm border-t border-slate-200 pt-1.5 mt-1">
-            <span>Grand Total:</span>
-            <span>₹{grandTotal.toFixed(2)}</span>
+            )}
+            {resolvedTxnRef && (
+              <div style={{ marginTop: '2px', fontSize: '9.5px', color: '#888' }}>
+                Transaction ID: <span style={{ fontFamily: 'monospace' }}>{resolvedTxnRef}</span>
+              </div>
+            )}
           </div>
-          <div className="flex justify-between text-emerald-700 font-medium">
-            <span>Paid Amount:</span>
-            <span>₹{paid.toFixed(2)}</span>
-          </div>
-          <div className="flex justify-between font-semibold text-slate-800">
-            <span>Balance Due:</span>
-            <span>₹{balance.toFixed(2)}</span>
+
+          <div style={{ textAlign: 'center', flexShrink: 0 }}>
+            <div style={{ height: '56px', width: '125px', borderBottom: '1.5px solid #555', marginBottom: '5px', position: 'relative' }}>
+              <img
+                src="/stamp.png"
+                alt="Atlas Fitness Stamp"
+                style={{
+                  width: '70px',
+                  height: '70px',
+                  position: 'absolute',
+                  bottom: '-8px',
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  opacity: 0.85,
+                  objectFit: 'contain',
+                }}
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+              />
+            </div>
+            <div style={{ fontSize: '9px', fontWeight: '700', color: '#888', textTransform: 'uppercase', letterSpacing: '1.5px' }}>
+              Authorized Signatory
+            </div>
           </div>
         </div>
       </div>
 
-      {paymentMethod && status === 'PAID' && (
-        <div className="mt-3 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
-          Payment Method: <span className="font-medium text-slate-700">{paymentMethod}</span>
-        </div>
-      )}
-
-      <p className="text-center text-[10px] text-slate-400 mt-5 pt-2 border-t border-slate-100">
-        Thank you for training with Atlas Fitness!
-      </p>
+      {/* Bottom Crimson Accent Bar */}
+      <div style={{ height: '5px', background: 'linear-gradient(90deg, #c0001a, #e8002a)' }} />
     </div>
   );
 }

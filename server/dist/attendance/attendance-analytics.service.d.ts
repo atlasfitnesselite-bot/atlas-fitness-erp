@@ -88,13 +88,13 @@ export declare class AttendanceAnalyticsService {
         absent: number;
     }[]>;
     syncPayrollSummary(employeeId: string, month: number, year: number): Promise<{
+        month: number;
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
-        year: number;
         lateMinutes: number;
-        month: number;
         workingDays: number;
         presentDays: number;
         absentDays: number;
@@ -137,13 +137,13 @@ export declare class AttendanceAnalyticsService {
             hashedPin: string | null;
         };
     } & {
+        month: number;
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
-        year: number;
         lateMinutes: number;
-        month: number;
         workingDays: number;
         presentDays: number;
         absentDays: number;

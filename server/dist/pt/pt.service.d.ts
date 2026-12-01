@@ -861,12 +861,12 @@ export declare class PtService {
     }>;
     getCommission(trainerId: string): Promise<{
         commissions: {
+            month: number | null;
+            year: number | null;
             id: string;
             createdAt: Date;
             updatedAt: Date;
             status: string;
-            year: number | null;
-            month: number | null;
             trainerId: string;
             amount: number;
             sourceId: string;
@@ -879,12 +879,12 @@ export declare class PtService {
     }>;
     getMyCommission(userId: string): Promise<{
         commissions: {
+            month: number | null;
+            year: number | null;
             id: string;
             createdAt: Date;
             updatedAt: Date;
             status: string;
-            year: number | null;
-            month: number | null;
             trainerId: string;
             amount: number;
             sourceId: string;
@@ -896,12 +896,12 @@ export declare class PtService {
         };
     }>;
     createCommission(dto: CreateCommissionDto): Promise<{
+        month: number | null;
+        year: number | null;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         status: string;
-        year: number | null;
-        month: number | null;
         trainerId: string;
         amount: number;
         sourceId: string;

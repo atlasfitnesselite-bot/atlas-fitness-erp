@@ -4,13 +4,24 @@ export declare class SettingsService {
     private readonly prisma;
     constructor(prisma: PrismaService);
     getCompanySettings(): Promise<{
-        id: string;
         companyName: string;
+        timezone: string;
+        dateFormat: string;
+        companyLogo: null;
+        companyContact: string;
+        address: string;
+        gstNumber: string;
+        email: string;
+        hsnCode: string;
+    } | {
+        companyName: string;
+        address: string;
+        companyContact: string;
+        email: string;
+        gstNumber: string;
+        hsnCode: string;
+        id: string;
         companyLogo: string | null;
-        companyContact: string | null;
-        gstNumber: string | null;
-        address: string | null;
-        email: string | null;
         emailNotifications: boolean;
         razorpayKeyId: string | null;
         razorpayKeySecret: string | null;
@@ -23,12 +34,6 @@ export declare class SettingsService {
         userId: string;
         createdAt: Date;
         updatedAt: Date;
-    } | {
-        companyName: string;
-        timezone: string;
-        dateFormat: string;
-        companyLogo: null;
-        companyContact: null;
     }>;
     updateCompanySettings(userId: string, dto: UpdateCompanySettingsDto): Promise<{
         id: string;

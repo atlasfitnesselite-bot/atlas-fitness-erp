@@ -231,11 +231,11 @@ export declare class EmployeesController {
             requiresApproval: boolean;
         };
     } & {
+        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
-        year: number;
         leaveTypeId: string;
         allocated: number;
         used: number;
