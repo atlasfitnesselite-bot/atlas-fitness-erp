@@ -167,9 +167,9 @@ export declare class AttendanceService {
                     createdAt: Date;
                     updatedAt: Date;
                     name: string;
+                    description: string | null;
                     managerId: string | null;
                     status: string;
-                    description: string | null;
                     code: string;
                 } | null;
                 designation: {
@@ -177,8 +177,8 @@ export declare class AttendanceService {
                     createdAt: Date;
                     updatedAt: Date;
                     name: string;
-                    status: string;
                     description: string | null;
+                    status: string;
                     level: string | null;
                 } | null;
             } & {
@@ -303,9 +303,9 @@ export declare class AttendanceService {
                     createdAt: Date;
                     updatedAt: Date;
                     name: string;
+                    description: string | null;
                     managerId: string | null;
                     status: string;
-                    description: string | null;
                     code: string;
                 } | null;
                 designation: {
@@ -313,8 +313,8 @@ export declare class AttendanceService {
                     createdAt: Date;
                     updatedAt: Date;
                     name: string;
-                    status: string;
                     description: string | null;
+                    status: string;
                     level: string | null;
                 } | null;
             } & {
@@ -369,9 +369,9 @@ export declare class AttendanceService {
                 createdAt: Date;
                 updatedAt: Date;
                 name: string;
+                description: string | null;
                 managerId: string | null;
                 status: string;
-                description: string | null;
                 code: string;
             } | null;
         } & {
@@ -425,9 +425,9 @@ export declare class AttendanceService {
                 createdAt: Date;
                 updatedAt: Date;
                 name: string;
+                description: string | null;
                 managerId: string | null;
                 status: string;
-                description: string | null;
                 code: string;
             } | null;
             designation: {
@@ -435,8 +435,8 @@ export declare class AttendanceService {
                 createdAt: Date;
                 updatedAt: Date;
                 name: string;
-                status: string;
                 description: string | null;
+                status: string;
                 level: string | null;
             } | null;
         } & {
@@ -542,9 +542,9 @@ export declare class AttendanceService {
                 createdAt: Date;
                 updatedAt: Date;
                 name: string;
+                description: string | null;
                 managerId: string | null;
                 status: string;
-                description: string | null;
                 code: string;
             } | null;
             designation: {
@@ -552,8 +552,8 @@ export declare class AttendanceService {
                 createdAt: Date;
                 updatedAt: Date;
                 name: string;
-                status: string;
                 description: string | null;
+                status: string;
                 level: string | null;
             } | null;
         } & {

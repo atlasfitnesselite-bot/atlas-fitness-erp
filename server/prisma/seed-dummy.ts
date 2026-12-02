@@ -9,7 +9,7 @@ async function main() {
   // ============================================
   // 1. GET EXISTING USERS & EMPLOYEES
   // ============================================
-  const ownerUser = await prisma.user.findUnique({ where: { email: 'owner@atlasfitness.com' } });
+  const ownerUser = await prisma.user.findUnique({ where: { email: 'atlasfitnesselite@gmail.com' } });
   const managerUser = await prisma.user.findUnique({ where: { email: 'manager@atlasfitness.com' } });
   const trainerUser = await prisma.user.findUnique({ where: { email: 'trainer@atlasfitness.com' } });
 
@@ -721,7 +721,7 @@ Summary of seeded data:
   • Trainer Commissions:  3
 
 Login credentials:
-  • Owner:     owner@atlasfitness.com    / Password123
+  • Owner:     atlasfitnesselite@gmail.com / Akhil@7890
   • Manager:   manager@atlasfitness.com  / Password123
   • Trainer:   trainer@atlasfitness.com  / Password123
   • Reception: reception@atlasfitness.com / Password123

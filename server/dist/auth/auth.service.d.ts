@@ -1,3 +1,4 @@
+import { OnModuleInit } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../billing/email.service';
@@ -20,11 +21,15 @@ interface RegisterDto {
     name?: string;
     role?: string;
 }
-export declare class AuthService {
+export declare class AuthService implements OnModuleInit {
     private prisma;
     private jwtService;
     private emailService;
+    private readonly otpAttempts;
     constructor(prisma: PrismaService, jwtService: JwtService, emailService: EmailService);
+    onModuleInit(): Promise<void>;
+    private hashOtp;
+    ensureOwnerAccount(): Promise<void>;
     validateUser(email: string, pass: string): Promise<any>;
     findUserByEmail(email: string): Promise<{
         id: string;
@@ -37,6 +42,7 @@ export declare class AuthService {
         resetToken: string | null;
         resetTokenExpiry: Date | null;
     } | null>;
+    private findUserWithRelations;
     login(user: LoginUser): {
         access_token: string;
         user: {
@@ -78,7 +84,12 @@ export declare class AuthService {
         success: boolean;
         access_token: string;
     }>;
-    forgotPassword(email: string, requestOrigin?: string): Promise<{
+    forgotPassword(email: string): Promise<{
+        success: boolean;
+        message: string;
+    }>;
+    private assertValidOtp;
+    verifyResetOtp(email: string, otp: string): Promise<{
         success: boolean;
         message: string;
     }>;

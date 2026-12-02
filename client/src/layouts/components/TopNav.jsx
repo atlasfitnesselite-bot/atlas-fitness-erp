@@ -304,7 +304,7 @@ export default function TopNav() {
               <div className="flex flex-col space-y-1">
                 <p className="text-sm font-medium leading-none">{user?.name || 'Admin User'}</p>
                 <p className="text-xs leading-none text-muted-foreground">
-                  {user?.email || 'admin@atlasfitness.com'}
+                  {user?.email || 'atlasfitnesselite@gmail.com'}
                 </p>
                 <Badge variant="secondary" className="mt-2 w-fit">{user?.roles?.join(', ') || 'Owner'}</Badge>
               </div>

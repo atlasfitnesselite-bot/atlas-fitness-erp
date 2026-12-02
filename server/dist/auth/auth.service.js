@@ -47,20 +47,133 @@ const common_1 = require("@nestjs/common");
 const jwt_1 = require("@nestjs/jwt");
 const prisma_service_1 = require("../prisma/prisma.service");
 const email_service_1 = require("../billing/email.service");
-const cors_1 = require("../common/cors");
 const bcrypt = __importStar(require("bcrypt"));
+const crypto = __importStar(require("crypto"));
+const DEFAULT_OWNER_EMAIL = 'atlasfitnesselite@gmail.com';
+const DEFAULT_OWNER_PASSWORD = process.env.DEFAULT_OWNER_PASSWORD || 'Akhil@7890';
+const LEGACY_OWNER_EMAIL = 'owner@atlasfitness.com';
+const OTP_EXPIRY_MS = 10 * 60 * 1000;
+const MAX_OTP_ATTEMPTS = 5;
 let AuthService = class AuthService {
     prisma;
     jwtService;
     emailService;
+    otpAttempts = new Map();
     constructor(prisma, jwtService, emailService) {
         this.prisma = prisma;
         this.jwtService = jwtService;
         this.emailService = emailService;
     }
+    async onModuleInit() {
+        await this.ensureOwnerAccount();
+    }
+    hashOtp(otp) {
+        return `otp:${crypto.createHash('sha256').update(otp.trim()).digest('hex')}`;
+    }
+    async ensureOwnerAccount() {
+        try {
+            if (!this.prisma?.user || !this.prisma?.role)
+                return;
+            let ownerRole = await this.prisma.role.findUnique({
+                where: { name: 'OWNER' },
+            });
+            if (!ownerRole) {
+                ownerRole = await this.prisma.role.create({
+                    data: { name: 'OWNER', description: 'Default role for OWNER' },
+                });
+            }
+            const existingTarget = await this.findUserWithRelations(DEFAULT_OWNER_EMAIL);
+            if (existingTarget) {
+                if (!existingTarget.isActive) {
+                    await this.prisma.user.update({
+                        where: { id: existingTarget.id },
+                        data: { isActive: true },
+                    });
+                }
+                const hasOwnerRole = existingTarget.userRoles?.some((ur) => ur.role?.name === 'OWNER' || ur.roleId === ownerRole.id);
+                if (!hasOwnerRole) {
+                    await this.prisma.userRole.upsert({
+                        where: {
+                            userId_roleId: { userId: existingTarget.id, roleId: ownerRole.id },
+                        },
+                        update: {},
+                        create: { userId: existingTarget.id, roleId: ownerRole.id },
+                    });
+                }
+                return;
+            }
+            const hashedPassword = await bcrypt.hash(DEFAULT_OWNER_PASSWORD, 10);
+            const legacyOwner = await this.findUserWithRelations(LEGACY_OWNER_EMAIL);
+            if (legacyOwner) {
+                await this.prisma.user.update({
+                    where: { id: legacyOwner.id },
+                    data: {
+                        email: DEFAULT_OWNER_EMAIL,
+                        password: hashedPassword,
+                        isActive: true,
+                    },
+                });
+                await this.prisma.userRole.upsert({
+                    where: {
+                        userId_roleId: { userId: legacyOwner.id, roleId: ownerRole.id },
+                    },
+                    update: {},
+                    create: { userId: legacyOwner.id, roleId: ownerRole.id },
+                });
+                if (legacyOwner.employee) {
+                    const emailTakenByEmp = await this.prisma.employee.findUnique({
+                        where: { email: DEFAULT_OWNER_EMAIL },
+                    });
+                    if (!emailTakenByEmp || emailTakenByEmp.id === legacyOwner.employee.id) {
+                        await this.prisma.employee.update({
+                            where: { id: legacyOwner.employee.id },
+                            data: { email: DEFAULT_OWNER_EMAIL },
+                        });
+                    }
+                }
+                return;
+            }
+            const createdUser = await this.prisma.user.create({
+                data: {
+                    name: 'Owner User',
+                    email: DEFAULT_OWNER_EMAIL,
+                    password: hashedPassword,
+                    isActive: true,
+                    userRoles: {
+                        create: { roleId: ownerRole.id },
+                    },
+                },
+            });
+            const empConflict = await this.prisma.employee.findFirst({
+                where: {
+                    OR: [{ email: DEFAULT_OWNER_EMAIL }, { employeeId: 'EMP-001' }],
+                },
+            });
+            if (!empConflict) {
+                await this.prisma.employee.create({
+                    data: {
+                        employeeId: 'EMP-001',
+                        firstName: 'Owner',
+                        lastName: 'User',
+                        email: DEFAULT_OWNER_EMAIL,
+                        hashedPin: await bcrypt.hash('0000', 10),
+                        joiningDate: new Date(),
+                        userId: createdUser.id,
+                        status: 'ACTIVE',
+                    },
+                });
+            }
+        }
+        catch (err) {
+            console.error('Owner account initialization check failed:', err);
+        }
+    }
     async validateUser(email, pass) {
-        const user = await this.prisma.user.findUnique({
-            where: { email },
+        const cleanEmail = (email || '').trim();
+        if (!cleanEmail)
+            return null;
+        const user = await this.prisma.user.findFirst({
+            where: { email: { equals: cleanEmail, mode: 'insensitive' } },
             include: {
                 employee: { select: { profilePicture: true } },
                 userRoles: {
@@ -70,14 +183,31 @@ let AuthService = class AuthService {
                 },
             },
         });
-        if (user && (await bcrypt.compare(pass, user.password))) {
+        if (user && user.isActive && (await bcrypt.compare(pass, user.password))) {
             const { password, ...result } = user;
             return result;
         }
         return null;
     }
     async findUserByEmail(email) {
-        return this.prisma.user.findUnique({ where: { email } });
+        const cleanEmail = (email || '').trim();
+        if (!cleanEmail)
+            return null;
+        return this.prisma.user.findFirst({
+            where: { email: { equals: cleanEmail, mode: 'insensitive' } },
+        });
+    }
+    async findUserWithRelations(email) {
+        const cleanEmail = (email || '').trim();
+        if (!cleanEmail)
+            return null;
+        return this.prisma.user.findFirst({
+            where: { email: { equals: cleanEmail, mode: 'insensitive' } },
+            include: {
+                employee: true,
+                userRoles: { include: { role: true } },
+            },
+        });
     }
     login(user) {
         const roles = user.userRoles
@@ -196,38 +326,88 @@ let AuthService = class AuthService {
         const access_token = this.jwtService.sign(payload);
         return { success: true, access_token };
     }
-    async forgotPassword(email, requestOrigin) {
-        const user = await this.prisma.user.findUnique({ where: { email } });
-        if (!user) {
-            return { success: true, message: 'Reset link sent' };
+    async forgotPassword(email) {
+        const cleanEmail = (email || '').trim();
+        const user = await this.findUserByEmail(cleanEmail);
+        if (!user || !user.isActive) {
+            throw new common_1.BadRequestException('No active account found with that email address');
         }
-        const resetToken = require('crypto').randomBytes(32).toString('hex');
-        const resetTokenExpiry = new Date(Date.now() + 3600000);
+        const otp = crypto.randomInt(100000, 1000000).toString();
+        const resetToken = this.hashOtp(otp);
+        const resetTokenExpiry = new Date(Date.now() + OTP_EXPIRY_MS);
         await this.prisma.user.update({
             where: { id: user.id },
             data: { resetToken, resetTokenExpiry },
         });
-        const baseUrl = (0, cors_1.resolveFrontendBaseUrl)(requestOrigin);
-        const resetUrl = `${baseUrl}/reset-password?token=${resetToken}`;
-        await this.emailService.sendPasswordResetEmail(user.email, user.name, resetUrl);
-        return { success: true, message: 'Reset link sent' };
+        this.otpAttempts.delete(user.id);
+        const emailResult = await this.emailService.sendPasswordResetOtpEmail(user.email, user.name, otp);
+        if (!emailResult?.sent) {
+            throw new common_1.BadRequestException(emailResult?.reason ||
+                'Unable to send OTP email. Please verify SMTP settings.');
+        }
+        return {
+            success: true,
+            message: 'A 6-digit OTP has been sent to your email address.',
+        };
+    }
+    async assertValidOtp(email, otp) {
+        const cleanOtp = (otp || '').trim();
+        if (!/^\d{6}$/.test(cleanOtp)) {
+            throw new common_1.BadRequestException('Please enter a valid 6-digit OTP');
+        }
+        const user = await this.findUserByEmail(email);
+        if (!user ||
+            !user.isActive ||
+            !user.resetToken ||
+            !user.resetToken.startsWith('otp:') ||
+            !user.resetTokenExpiry ||
+            user.resetTokenExpiry < new Date()) {
+            throw new common_1.UnauthorizedException('OTP is invalid or has expired. Please request a new OTP.');
+        }
+        const expectedHash = this.hashOtp(cleanOtp);
+        if (user.resetToken !== expectedHash) {
+            const nextAttempts = (this.otpAttempts.get(user.id) || 0) + 1;
+            if (nextAttempts >= MAX_OTP_ATTEMPTS) {
+                this.otpAttempts.delete(user.id);
+                await this.prisma.user.update({
+                    where: { id: user.id },
+                    data: { resetToken: null, resetTokenExpiry: null },
+                });
+                throw new common_1.UnauthorizedException('Too many incorrect OTP attempts. Please request a new OTP.');
+            }
+            this.otpAttempts.set(user.id, nextAttempts);
+            throw new common_1.UnauthorizedException('Incorrect OTP. Please try again.');
+        }
+        return user;
+    }
+    async verifyResetOtp(email, otp) {
+        await this.assertValidOtp(email, otp);
+        return { success: true, message: 'OTP verified successfully' };
     }
     async resetPassword(data) {
-        const token = data?.token;
         const newPassword = data?.newPassword || data?.password;
-        if (!token || !newPassword) {
-            throw new common_1.ConflictException('Token and new password are required');
+        if (!newPassword || String(newPassword).length < 6) {
+            throw new common_1.BadRequestException('New password must be at least 6 characters long');
         }
-        const user = await this.prisma.user.findFirst({
-            where: {
-                resetToken: token,
-                resetTokenExpiry: { gt: new Date() },
-            },
-        });
-        if (!user) {
-            throw new common_1.UnauthorizedException('Invalid or expired reset token');
+        let user = null;
+        if (data?.email && data?.otp) {
+            user = await this.assertValidOtp(data.email, data.otp);
         }
-        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        else if (data?.token) {
+            user = await this.prisma.user.findFirst({
+                where: {
+                    resetToken: data.token,
+                    resetTokenExpiry: { gt: new Date() },
+                },
+            });
+            if (!user) {
+                throw new common_1.UnauthorizedException('Invalid or expired reset token');
+            }
+        }
+        else {
+            throw new common_1.BadRequestException('Email and OTP are required');
+        }
+        const hashedPassword = await bcrypt.hash(String(newPassword), 10);
         await this.prisma.user.update({
             where: { id: user.id },
             data: {
@@ -236,6 +416,7 @@ let AuthService = class AuthService {
                 resetTokenExpiry: null,
             },
         });
+        this.otpAttempts.delete(user.id);
         return { success: true, message: 'Password reset successful' };
     }
 };

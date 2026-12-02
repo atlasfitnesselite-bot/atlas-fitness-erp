@@ -18,9 +18,9 @@ export declare class DepartmentsService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
+        description: string | null;
         managerId: string | null;
         status: string;
-        description: string | null;
         code: string;
     }[]>;
     getDepartmentById(id: string): Promise<{
@@ -32,9 +32,9 @@ export declare class DepartmentsService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
+        description: string | null;
         managerId: string | null;
         status: string;
-        description: string | null;
         code: string;
     }>;
     createDepartment(data: CreateDepartmentDto): Promise<{
@@ -42,9 +42,9 @@ export declare class DepartmentsService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
+        description: string | null;
         managerId: string | null;
         status: string;
-        description: string | null;
         code: string;
     }>;
     updateDepartment(id: string, data: CreateDepartmentDto): Promise<{
@@ -52,9 +52,9 @@ export declare class DepartmentsService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
+        description: string | null;
         managerId: string | null;
         status: string;
-        description: string | null;
         code: string;
     }>;
     deleteDepartment(id: string): Promise<{
@@ -62,9 +62,9 @@ export declare class DepartmentsService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
+        description: string | null;
         managerId: string | null;
         status: string;
-        description: string | null;
         code: string;
     }>;
 }

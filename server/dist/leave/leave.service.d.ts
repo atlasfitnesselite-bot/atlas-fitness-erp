@@ -10,8 +10,8 @@ export declare class LeaveService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        status: string;
         description: string | null;
+        status: string;
         code: string;
         isPaid: boolean;
         maxDaysPerYear: number;
@@ -24,8 +24,8 @@ export declare class LeaveService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        status: string;
         description: string | null;
+        status: string;
         code: string;
         isPaid: boolean;
         maxDaysPerYear: number;
@@ -38,8 +38,8 @@ export declare class LeaveService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        status: string;
         description: string | null;
+        status: string;
         code: string;
         isPaid: boolean;
         maxDaysPerYear: number;
@@ -52,8 +52,8 @@ export declare class LeaveService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        status: string;
         description: string | null;
+        status: string;
         code: string;
         isPaid: boolean;
         maxDaysPerYear: number;
@@ -66,8 +66,8 @@ export declare class LeaveService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        status: string;
         description: string | null;
+        status: string;
         code: string;
         isPaid: boolean;
         maxDaysPerYear: number;
@@ -89,8 +89,8 @@ export declare class LeaveService {
             createdAt: Date;
             updatedAt: Date;
             name: string;
-            status: string;
             description: string | null;
+            status: string;
             code: string;
             isPaid: boolean;
             maxDaysPerYear: number;
@@ -155,8 +155,8 @@ export declare class LeaveService {
             createdAt: Date;
             updatedAt: Date;
             name: string;
-            status: string;
             description: string | null;
+            status: string;
             code: string;
             isPaid: boolean;
             maxDaysPerYear: number;
@@ -238,9 +238,9 @@ export declare class LeaveService {
             createdAt: Date;
             updatedAt: Date;
             name: string;
+            description: string | null;
             managerId: string | null;
             status: string;
-            description: string | null;
             code: string;
         } | null;
     } & {
@@ -248,9 +248,9 @@ export declare class LeaveService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
+        description: string | null;
         departmentId: string | null;
         status: string;
-        description: string | null;
         date: Date;
     })[]>;
     createHoliday(dto: CreateHolidayDto): Promise<{
@@ -258,9 +258,9 @@ export declare class LeaveService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
+        description: string | null;
         departmentId: string | null;
         status: string;
-        description: string | null;
         date: Date;
     }>;
     updateHoliday(id: string, dto: UpdateHolidayDto): Promise<{
@@ -268,9 +268,9 @@ export declare class LeaveService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
+        description: string | null;
         departmentId: string | null;
         status: string;
-        description: string | null;
         date: Date;
     }>;
     deleteHoliday(id: string): Promise<{
@@ -278,9 +278,9 @@ export declare class LeaveService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
+        description: string | null;
         departmentId: string | null;
         status: string;
-        description: string | null;
         date: Date;
     }>;
     getLeaveDashboardStats(): Promise<{

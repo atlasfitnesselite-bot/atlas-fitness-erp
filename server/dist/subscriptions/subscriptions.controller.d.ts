@@ -9,8 +9,8 @@ export declare class SubscriptionsController {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        isActive: boolean;
         description: string | null;
+        isActive: boolean;
         price: number;
         gstRate: number;
         durationInMonths: number;
@@ -20,8 +20,8 @@ export declare class SubscriptionsController {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        isActive: boolean;
         description: string | null;
+        isActive: boolean;
         price: number;
         gstRate: number;
         durationInMonths: number;
@@ -31,8 +31,8 @@ export declare class SubscriptionsController {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        isActive: boolean;
         description: string | null;
+        isActive: boolean;
         price: number;
         gstRate: number;
         durationInMonths: number;
@@ -42,8 +42,8 @@ export declare class SubscriptionsController {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        isActive: boolean;
         description: string | null;
+        isActive: boolean;
         price: number;
         gstRate: number;
         durationInMonths: number;
@@ -53,8 +53,8 @@ export declare class SubscriptionsController {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        isActive: boolean;
         description: string | null;
+        isActive: boolean;
         price: number;
         gstRate: number;
         durationInMonths: number;
@@ -89,8 +89,8 @@ export declare class SubscriptionsController {
             createdAt: Date;
             updatedAt: Date;
             name: string;
-            isActive: boolean;
             description: string | null;
+            isActive: boolean;
             price: number;
             gstRate: number;
             durationInMonths: number;

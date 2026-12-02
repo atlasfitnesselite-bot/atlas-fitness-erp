@@ -19,8 +19,8 @@ export declare class ShiftService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        status: string;
         description: string | null;
+        status: string;
         code: string;
         type: string;
         breakDuration: number;
@@ -56,8 +56,8 @@ export declare class ShiftService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        status: string;
         description: string | null;
+        status: string;
         code: string;
         type: string;
         breakDuration: number;
@@ -76,8 +76,8 @@ export declare class ShiftService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        status: string;
         description: string | null;
+        status: string;
         code: string;
         type: string;
         breakDuration: number;
@@ -96,8 +96,8 @@ export declare class ShiftService {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        status: string;
         description: string | null;
+        status: string;
         code: string;
         type: string;
         breakDuration: number;
@@ -153,8 +153,8 @@ export declare class ShiftService {
             createdAt: Date;
             updatedAt: Date;
             name: string;
-            status: string;
             description: string | null;
+            status: string;
             code: string;
             type: string;
             breakDuration: number;
@@ -186,8 +186,8 @@ export declare class ShiftService {
             createdAt: Date;
             updatedAt: Date;
             name: string;
-            status: string;
             description: string | null;
+            status: string;
             code: string;
             type: string;
             breakDuration: number;

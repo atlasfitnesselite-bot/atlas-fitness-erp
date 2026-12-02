@@ -52,10 +52,27 @@ class ForgotPasswordDto {
   email: string;
 }
 
-class ResetPasswordDto {
+class VerifyResetOtpDto {
+  @IsEmail()
+  email: string;
+
   @IsString()
   @IsNotEmpty()
-  token: string;
+  otp: string;
+}
+
+class ResetPasswordDto {
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  otp?: string;
+
+  @IsOptional()
+  @IsString()
+  token?: string;
 
   @IsOptional()
   @IsString()
@@ -124,12 +141,19 @@ export class AuthController {
     return this.authService.refreshToken(body.token);
   }
 
+  @HttpCode(HttpStatus.OK)
   @Post('forgot-password')
-  forgotPassword(@Body() body: ForgotPasswordDto, @Req() req: any) {
-    const origin = typeof req?.headers?.origin === 'string' ? req.headers.origin : undefined;
-    return this.authService.forgotPassword(body.email, origin);
+  forgotPassword(@Body() body: ForgotPasswordDto) {
+    return this.authService.forgotPassword(body.email);
   }
 
+  @HttpCode(HttpStatus.OK)
+  @Post('verify-reset-otp')
+  verifyResetOtp(@Body() body: VerifyResetOtpDto) {
+    return this.authService.verifyResetOtp(body.email, body.otp);
+  }
+
+  @HttpCode(HttpStatus.OK)
   @Post('reset-password')
   resetPassword(@Body() body: ResetPasswordDto) {
     return this.authService.resetPassword(body);

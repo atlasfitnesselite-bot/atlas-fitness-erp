@@ -15,8 +15,14 @@ declare class RefreshDto {
 declare class ForgotPasswordDto {
     email: string;
 }
+declare class VerifyResetOtpDto {
+    email: string;
+    otp: string;
+}
 declare class ResetPasswordDto {
-    token: string;
+    email?: string;
+    otp?: string;
+    token?: string;
     newPassword?: string;
     password?: string;
 }
@@ -69,7 +75,11 @@ export declare class AuthController {
         success: boolean;
         access_token: string;
     }>;
-    forgotPassword(body: ForgotPasswordDto, req: any): Promise<{
+    forgotPassword(body: ForgotPasswordDto): Promise<{
+        success: boolean;
+        message: string;
+    }>;
+    verifyResetOtp(body: VerifyResetOtpDto): Promise<{
         success: boolean;
         message: string;
     }>;

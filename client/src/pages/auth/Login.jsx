@@ -94,7 +94,7 @@ export default function Login() {
           <Input 
             id="email" 
             type="email" 
-            placeholder="admin@atlasfitness.com" 
+            placeholder="atlasfitnesselite@gmail.com" 
             {...register("email")}
             className={errors.email ? "border-red-500 focus-visible:ring-red-500" : ""}
           />

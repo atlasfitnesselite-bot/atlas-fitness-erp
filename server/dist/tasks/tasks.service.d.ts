@@ -51,8 +51,8 @@ export declare class TasksService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        status: string;
         description: string | null;
+        status: string;
         category: string;
         title: string;
         assignedTo: string | null;
@@ -67,8 +67,8 @@ export declare class TasksService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        status: string;
         description: string | null;
+        status: string;
         category: string;
         title: string;
         assignedTo: string | null;
@@ -83,8 +83,8 @@ export declare class TasksService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        status: string;
         description: string | null;
+        status: string;
         category: string;
         title: string;
         assignedTo: string | null;
@@ -102,8 +102,8 @@ export declare class TasksService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        status: string;
         description: string | null;
+        status: string;
         category: string;
         title: string;
         assignedTo: string | null;
@@ -118,8 +118,8 @@ export declare class TasksService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        status: string;
         description: string | null;
+        status: string;
         category: string;
         title: string;
         assignedTo: string | null;

@@ -66,9 +66,9 @@ export declare class PayrollController {
                 createdAt: Date;
                 updatedAt: Date;
                 name: string;
+                description: string | null;
                 managerId: string | null;
                 status: string;
-                description: string | null;
                 code: string;
             } | null;
             designation: {
@@ -76,8 +76,8 @@ export declare class PayrollController {
                 createdAt: Date;
                 updatedAt: Date;
                 name: string;
-                status: string;
                 description: string | null;
+                status: string;
                 level: string | null;
             } | null;
             id: string;

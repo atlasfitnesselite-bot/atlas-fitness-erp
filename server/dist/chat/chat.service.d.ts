@@ -65,8 +65,8 @@ export declare class ChatService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        status: string;
         description: string | null;
+        status: string;
         category: string;
         title: string;
         assignedTo: string | null;

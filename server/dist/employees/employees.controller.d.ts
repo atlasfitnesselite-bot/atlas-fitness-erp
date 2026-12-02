@@ -14,9 +14,9 @@ export declare class EmployeesController {
                 createdAt: Date;
                 updatedAt: Date;
                 name: string;
+                description: string | null;
                 managerId: string | null;
                 status: string;
-                description: string | null;
                 code: string;
             } | null;
             designation: {
@@ -24,8 +24,8 @@ export declare class EmployeesController {
                 createdAt: Date;
                 updatedAt: Date;
                 name: string;
-                status: string;
                 description: string | null;
+                status: string;
                 level: string | null;
             } | null;
             employmentType: {
@@ -33,8 +33,8 @@ export declare class EmployeesController {
                 createdAt: Date;
                 updatedAt: Date;
                 name: string;
-                status: string;
                 description: string | null;
+                status: string;
             } | null;
             id: string;
             email: string;
@@ -211,8 +211,8 @@ export declare class EmployeesController {
             createdAt: Date;
             updatedAt: Date;
             name: string;
-            status: string;
             description: string | null;
+            status: string;
             code: string;
             isPaid: boolean;
             maxDaysPerYear: number;
@@ -238,8 +238,8 @@ export declare class EmployeesController {
             createdAt: Date;
             updatedAt: Date;
             name: string;
-            status: string;
             description: string | null;
+            status: string;
             code: string;
             type: string;
             breakDuration: number;
@@ -328,9 +328,9 @@ export declare class EmployeesController {
             createdAt: Date;
             updatedAt: Date;
             name: string;
+            description: string | null;
             managerId: string | null;
             status: string;
-            description: string | null;
             code: string;
         } | null;
         designation: {
@@ -338,8 +338,8 @@ export declare class EmployeesController {
             createdAt: Date;
             updatedAt: Date;
             name: string;
-            status: string;
             description: string | null;
+            status: string;
             level: string | null;
         } | null;
         employmentType: {
@@ -347,8 +347,8 @@ export declare class EmployeesController {
             createdAt: Date;
             updatedAt: Date;
             name: string;
-            status: string;
             description: string | null;
+            status: string;
         } | null;
         payrollStructure: {
             id: string;
@@ -423,8 +423,8 @@ export declare class EmployeesController {
         timeline: {
             id: string;
             createdAt: Date;
-            employeeId: string;
             description: string;
+            employeeId: string;
             event: string;
         }[];
         govDocs: {

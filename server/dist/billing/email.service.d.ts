@@ -38,6 +38,13 @@ export declare class EmailService {
         sent: boolean;
         reason?: string;
     }>;
+    sendPasswordResetOtpEmail(toEmail: string, name: string, otp: string): Promise<{
+        sent: boolean;
+        reason?: undefined;
+    } | {
+        sent: boolean;
+        reason: any;
+    }>;
     sendPasswordResetEmail(toEmail: string, name: string, resetUrl: string): Promise<{
         sent: boolean;
         reason?: undefined;

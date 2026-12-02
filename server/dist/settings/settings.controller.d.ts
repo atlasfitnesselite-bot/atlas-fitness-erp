@@ -73,9 +73,9 @@ export declare class SettingsController {
         userId: string;
         createdAt: Date;
         updatedAt: Date;
+        mode: string;
         primaryColor: string;
         secondaryColor: string;
-        mode: string;
     }>;
     updateThemeSettings(req: {
         user: {
@@ -88,9 +88,9 @@ export declare class SettingsController {
         userId: string;
         createdAt: Date;
         updatedAt: Date;
+        mode: string;
         primaryColor: string;
         secondaryColor: string;
-        mode: string;
     }>;
     getAllRoles(): Promise<({
         permissions: ({

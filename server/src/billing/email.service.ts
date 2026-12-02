@@ -460,6 +460,52 @@ export class EmailService {
     }
   }
 
+  async sendPasswordResetOtpEmail(toEmail: string, name: string, otp: string) {
+    const config = await this.getTransporterAndSender();
+    if (!config) {
+      return { sent: false, reason: 'SMTP settings are not configured' };
+    }
+
+    const bodyHtml = `
+      <p style="margin:0 0 14px 0;font-size:15px;">Hello <strong>${name || 'User'}</strong>,</p>
+      <p style="margin:0 0 18px 0;font-size:14px;color:#475569;line-height:1.6;">
+        Use the 6-digit One-Time Password (OTP) below to reset your <strong>${config.companyName}</strong> account password. This OTP is valid for <strong>10 minutes</strong>:
+      </p>
+      <div style="text-align:center;margin:24px 0;">
+        <div style="display:inline-block;background-color:#0f172a;border:2px solid #dc2626;border-radius:10px;padding:16px 32px;">
+          <span style="font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:800;letter-spacing:10px;color:#ffffff;padding-left:10px;">
+            ${otp}
+          </span>
+        </div>
+      </div>
+      <p style="margin:0;font-size:12px;color:#64748b;line-height:1.5;">
+        Do not share this code with anyone. If you did not request a password reset, you can safely ignore this email.
+      </p>
+    `;
+
+    const logo = this.resolveLogoAttachment();
+    try {
+      await config.transporter.sendMail({
+        from: `"${config.companyName}" <${config.from}>`,
+        to: toEmail,
+        subject: `Password Reset OTP (${otp}) - ${config.companyName}`,
+        text: `Hello ${name || 'User'},\n\nYour ${config.companyName} password reset OTP is: ${otp}\n\nThis OTP is valid for 10 minutes. Do not share it with anyone.\nIf you did not request this, please ignore this email.`,
+        html: this.wrapHtmlLayout(
+          'Password Reset OTP',
+          'One-Time Verification Code',
+          bodyHtml,
+          config,
+          Boolean(logo),
+        ),
+        attachments: logo ? [logo] : [],
+      });
+      return { sent: true };
+    } catch (err: any) {
+      console.error('Password reset OTP email failed:', err);
+      return { sent: false, reason: err?.message || 'Failed to send OTP email' };
+    }
+  }
+
   async sendPasswordResetEmail(toEmail: string, name: string, resetUrl: string) {
     const config = await this.getTransporterAndSender();
     if (!config) {

@@ -9,9 +9,9 @@ export declare class ProfileService {
             userId: string;
             createdAt: Date;
             updatedAt: Date;
+            mode: string;
             primaryColor: string;
             secondaryColor: string;
-            mode: string;
         } | null;
         userPreferences: {
             id: string;
@@ -28,9 +28,9 @@ export declare class ProfileService {
                 createdAt: Date;
                 updatedAt: Date;
                 name: string;
+                description: string | null;
                 managerId: string | null;
                 status: string;
-                description: string | null;
                 code: string;
             } | null;
             designation: {
@@ -38,8 +38,8 @@ export declare class ProfileService {
                 createdAt: Date;
                 updatedAt: Date;
                 name: string;
-                status: string;
                 description: string | null;
+                status: string;
                 level: string | null;
             } | null;
             profilePicture: string | null;

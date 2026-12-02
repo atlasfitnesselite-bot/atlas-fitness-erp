@@ -33,8 +33,8 @@ async function main() {
   const defaultUsers = [
     {
       name: 'Owner User',
-      email: 'owner@atlasfitness.com',
-      password: 'Password123',
+      email: 'atlasfitnesselite@gmail.com',
+      password: 'Akhil@7890',
       role: 'OWNER',
     },
     {

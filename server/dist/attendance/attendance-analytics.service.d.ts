@@ -32,9 +32,9 @@ export declare class AttendanceAnalyticsService {
                     createdAt: Date;
                     updatedAt: Date;
                     name: string;
+                    description: string | null;
                     managerId: string | null;
                     status: string;
-                    description: string | null;
                     code: string;
                 } | null;
             } & {

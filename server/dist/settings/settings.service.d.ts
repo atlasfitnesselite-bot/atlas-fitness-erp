@@ -61,18 +61,18 @@ export declare class SettingsService {
         userId: string;
         createdAt: Date;
         updatedAt: Date;
+        mode: string;
         primaryColor: string;
         secondaryColor: string;
-        mode: string;
     }>;
     updateThemeSettings(userId: string, dto: UpdateThemeSettingsDto): Promise<{
         id: string;
         userId: string;
         createdAt: Date;
         updatedAt: Date;
+        mode: string;
         primaryColor: string;
         secondaryColor: string;
-        mode: string;
     }>;
     getAllRoles(): Promise<({
         permissions: ({

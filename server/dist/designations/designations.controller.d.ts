@@ -11,8 +11,8 @@ export declare class DesignationsController {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        status: string;
         description: string | null;
+        status: string;
         level: string | null;
     }[]>;
     getDesignationById(id: string): Promise<{
@@ -24,8 +24,8 @@ export declare class DesignationsController {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        status: string;
         description: string | null;
+        status: string;
         level: string | null;
     }>;
     createDesignation(data: CreateDesignationDto): Promise<{
@@ -33,8 +33,8 @@ export declare class DesignationsController {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        status: string;
         description: string | null;
+        status: string;
         level: string | null;
     }>;
     updateDesignation(id: string, data: CreateDesignationDto): Promise<{
@@ -42,8 +42,8 @@ export declare class DesignationsController {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        status: string;
         description: string | null;
+        status: string;
         level: string | null;
     }>;
     deleteDesignation(id: string): Promise<{
@@ -51,8 +51,8 @@ export declare class DesignationsController {
         createdAt: Date;
         updatedAt: Date;
         name: string;
-        status: string;
         description: string | null;
+        status: string;
         level: string | null;
     }>;
 }

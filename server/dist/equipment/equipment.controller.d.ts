@@ -63,8 +63,8 @@ export declare class EquipmentController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        status: string;
         description: string;
+        status: string;
         equipmentId: string;
         resolvedAt: Date | null;
         reportedBy: string;
@@ -79,8 +79,8 @@ export declare class EquipmentController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        status: string;
         description: string;
+        status: string;
         equipmentId: string;
         resolvedAt: Date | null;
         reportedBy: string;
@@ -91,8 +91,8 @@ export declare class EquipmentController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        status: string;
         description: string;
+        status: string;
         equipmentId: string;
         resolvedAt: Date | null;
         reportedBy: string;

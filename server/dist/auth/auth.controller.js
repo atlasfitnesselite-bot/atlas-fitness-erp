@@ -72,14 +72,39 @@ __decorate([
     (0, class_validator_1.IsEmail)(),
     __metadata("design:type", String)
 ], ForgotPasswordDto.prototype, "email", void 0);
+class VerifyResetOtpDto {
+    email;
+    otp;
+}
+__decorate([
+    (0, class_validator_1.IsEmail)(),
+    __metadata("design:type", String)
+], VerifyResetOtpDto.prototype, "email", void 0);
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsNotEmpty)(),
+    __metadata("design:type", String)
+], VerifyResetOtpDto.prototype, "otp", void 0);
 class ResetPasswordDto {
+    email;
+    otp;
     token;
     newPassword;
     password;
 }
 __decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsEmail)(),
+    __metadata("design:type", String)
+], ResetPasswordDto.prototype, "email", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsString)(),
-    (0, class_validator_1.IsNotEmpty)(),
+    __metadata("design:type", String)
+], ResetPasswordDto.prototype, "otp", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], ResetPasswordDto.prototype, "token", void 0);
 __decorate([
@@ -128,9 +153,11 @@ let AuthController = class AuthController {
     refresh(body) {
         return this.authService.refreshToken(body.token);
     }
-    forgotPassword(body, req) {
-        const origin = typeof req?.headers?.origin === 'string' ? req.headers.origin : undefined;
-        return this.authService.forgotPassword(body.email, origin);
+    forgotPassword(body) {
+        return this.authService.forgotPassword(body.email);
+    }
+    verifyResetOtp(body) {
+        return this.authService.verifyResetOtp(body.email, body.otp);
     }
     resetPassword(body) {
         return this.authService.resetPassword(body);
@@ -180,14 +207,23 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], AuthController.prototype, "refresh", null);
 __decorate([
+    (0, common_1.HttpCode)(common_1.HttpStatus.OK),
     (0, common_1.Post)('forgot-password'),
     __param(0, (0, common_1.Body)()),
-    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [ForgotPasswordDto, Object]),
+    __metadata("design:paramtypes", [ForgotPasswordDto]),
     __metadata("design:returntype", void 0)
 ], AuthController.prototype, "forgotPassword", null);
 __decorate([
+    (0, common_1.HttpCode)(common_1.HttpStatus.OK),
+    (0, common_1.Post)('verify-reset-otp'),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [VerifyResetOtpDto]),
+    __metadata("design:returntype", void 0)
+], AuthController.prototype, "verifyResetOtp", null);
+__decorate([
+    (0, common_1.HttpCode)(common_1.HttpStatus.OK),
     (0, common_1.Post)('reset-password'),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
