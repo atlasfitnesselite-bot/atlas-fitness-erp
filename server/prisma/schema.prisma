@@ -1394,13 +1394,17 @@ model CleaningTask {
 }
 
 model VisitorEntry {
-  id        String    @id @default(uuid())
-  name      String
-  phone     String
-  purpose   String?
-  checkIn   DateTime  @default(now())
-  checkOut  DateTime?
-  handledBy String? // Employee ID who handled the visitor
+  id            String    @id @default(uuid())
+  name          String
+  phone         String
+  purpose       String?
+  checkIn       DateTime  @default(now())
+  checkOut      DateTime?
+  handledBy     String? // Employee ID who handled the visitor
+  preferredDate DateTime?
+  callStatus    String    @default("PENDING")
+  callNotes     String?
+  lastCalledAt  DateTime?
 }
 
 model GroupClass {

@@ -37,7 +37,8 @@ import {
   TrendingUp,
   Image,
   Activity,
-  Star
+  Star,
+  PhoneCall
 } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 import { useAuthStore } from "@/store/useAuthStore"
@@ -52,7 +53,7 @@ export default function Sidebar() {
     'Attendance': false,
     'Shifts': false,
     'Leaves': false,
-    'Members': false,
+    'Members': true,
     'Billing': false,
     'Operations': false,
     'Training': false,
@@ -79,6 +80,7 @@ export default function Sidebar() {
       name: "Members",
       items: [
         { name: "Directory", href: "/members", icon: Users, roles: ['OWNER', 'MANAGER', 'RECEPTION', 'TRAINER'] },
+        { name: "Enquiries", href: "/enquiries", icon: PhoneCall, roles: ['OWNER', 'MANAGER', 'RECEPTION'] },
         { name: "Registration", href: "/members/new", icon: User, roles: ['OWNER', 'MANAGER', 'RECEPTION'] },
         { name: "Subscriptions", href: "/subscriptions", icon: CreditCard, roles: ['OWNER', 'MANAGER'] },
       ]

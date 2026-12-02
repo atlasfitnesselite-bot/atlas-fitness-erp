@@ -5,7 +5,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useSocketStore } from '@/store/useSocketStore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Users, IndianRupee, UserCheck, Dumbbell, Coffee, UserPlus, AlertTriangle, Fingerprint, PenTool, Package, Sparkles, Clock, Bell, Cake, Activity } from 'lucide-react';
+import { Loader2, Users, IndianRupee, UserCheck, Dumbbell, Coffee, UserPlus, AlertTriangle, Fingerprint, PenTool, Package, Sparkles, Clock, Bell, Cake, Activity, PhoneCall } from 'lucide-react';
 import Chart from 'react-apexcharts';
 
 export default function OwnerDashboard() {
@@ -184,7 +184,13 @@ export default function OwnerDashboard() {
       </Card>
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <button onClick={() => navigate('/enquiries')} className="flex flex-col items-center justify-center p-4 bg-card border border-border rounded-xl hover:bg-muted hover:border-primary/50 transition-all group">
+          <div className="p-3 bg-primary/10 text-primary rounded-full mb-3 group-hover:scale-110 transition-transform">
+            <PhoneCall className="w-5 h-5" />
+          </div>
+          <span className="text-sm font-medium">Enquiries</span>
+        </button>
         <button onClick={() => navigate('/members/new')} className="flex flex-col items-center justify-center p-4 bg-card border border-border rounded-xl hover:bg-muted hover:border-primary/50 transition-all group">
           <div className="p-3 bg-primary/10 text-primary rounded-full mb-3 group-hover:scale-110 transition-transform">
             <UserPlus className="w-5 h-5" />

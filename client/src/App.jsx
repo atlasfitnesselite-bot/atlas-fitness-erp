@@ -77,6 +77,7 @@ const DocumentCenter = lazy(() => import('./pages/documents/DocumentCenter'))
 const TransformationTimeline = lazy(() => import('./pages/pt/TransformationTimeline'))
 const ClientPhotos = lazy(() => import('./pages/pt/ClientPhotos'))
 const PersonalTrainersHub = lazy(() => import('./pages/pt/PersonalTrainersHub'))
+const EnquiriesPage = lazy(() => import('./pages/enquiries/EnquiriesPage'))
 
 // A simple protected route wrapper
 function ProtectedRoute({ children }) {
@@ -285,6 +286,16 @@ function App() {
           <Route path="shifts/assignments/list" element={<RoleProtectedRoute allowedRoles={['OWNER', 'MANAGER']}><ShiftAssignmentsList /></RoleProtectedRoute>} />
           <Route path="shifts/requests" element={<RoleProtectedRoute allowedRoles={['OWNER', 'MANAGER', 'TRAINER', 'RECEPTION', 'CAFE', 'CLEANING']}><ShiftRequests /></RoleProtectedRoute>} />
           
+          {/* Enquiries Route */}
+          <Route
+            path="enquiries"
+            element={
+              <RoleProtectedRoute allowedRoles={['OWNER', 'MANAGER', 'RECEPTION']}>
+                <EnquiriesPage />
+              </RoleProtectedRoute>
+            }
+          />
+
           {/* Members Routes */}
           <Route path="members">
             <Route index element={

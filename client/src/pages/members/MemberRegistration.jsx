@@ -1,7 +1,7 @@
 import { useAuthStore } from '@/store/useAuthStore';
 import api from '../../lib/api';
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,19 +14,26 @@ import PhotoUploader from '@/components/PhotoUploader';
 const MemberRegistration = () => {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
 
+  const prefillFullName = (!id ? searchParams.get('name') || '' : '').trim();
+  const nameParts = prefillFullName ? prefillFullName.split(/\s+/) : [];
+  const prefillFirstName = nameParts[0] || '';
+  const prefillLastName = nameParts.slice(1).join(' ');
+  const prefillPhone = (!id ? searchParams.get('phone') || '' : '').trim();
+
   const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
+    firstName: prefillFirstName,
+    lastName: prefillLastName,
     profilePicture: '',
     gender: '',
     dateOfBirth: '',
     bloodGroup: '',
     nationality: '',
     occupation: '',
-    mobile: '',
+    mobile: prefillPhone,
     altMobile: '',
     email: '',
     branch: 'Main Branch',

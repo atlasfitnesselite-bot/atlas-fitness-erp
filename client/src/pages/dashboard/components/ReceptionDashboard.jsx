@@ -8,14 +8,23 @@ import { toast } from "sonner"
 import api from '../../../lib/api';
 import { useAuthStore } from "@/store/useAuthStore"
 import { format } from 'date-fns'
+import { useNavigate } from 'react-router-dom'
 import {
-  Users, UserPlus, CreditCard, Clock, Activity, AlertCircle, Calendar, MessageSquare, LogIn, LogOut, Check, Fingerprint, IndianRupee, Loader2
+  Users, UserPlus, CreditCard, Clock, Activity, AlertCircle, Calendar, MessageSquare, LogIn, LogOut, Check, Fingerprint, IndianRupee, Loader2, PhoneCall
 } from "lucide-react"
+import {
+  CALL_STATUS_META,
+  ENQUIRY_PURPOSE_OPTIONS,
+  formatDisplayDate,
+  toLocalDateInput,
+  toTelHref,
+} from '@/lib/enquiries'
 import MyUpcomingShifts from "./MyUpcomingShifts"
 import EmployeeSelfServiceWidget from "@/components/EmployeeSelfServiceWidget"
 import { Badge } from "@/components/ui/badge"
 
 export default function ReceptionDashboard() {
+  const navigate = useNavigate()
   const { user, token } = useAuthStore()
   const [activeTab, setActiveTab] = useState('checkin')
   const [receptionStats, setReceptionStats] = useState(null)
@@ -27,7 +36,13 @@ export default function ReceptionDashboard() {
 
   // Visitor state
   const [visitors, setVisitors] = useState([])
-  const [visitorForm, setVisitorForm] = useState({ name: '', phone: '', purpose: '' })
+  const [visitorForm, setVisitorForm] = useState({
+    name: '',
+    phone: '',
+    purpose: '',
+    entryDate: toLocalDateInput(),
+    preferredDate: '',
+  })
 
   // Classes state
   const [classes, setClasses] = useState([])
@@ -83,12 +98,28 @@ export default function ReceptionDashboard() {
   const handleLogVisitor = async () => {
     if(!visitorForm.name || !visitorForm.phone) return toast.error("Name and Phone are required")
     try {
-      await api.post('/api/visitors', visitorForm, config)
-      toast.success("Visitor logged")
-      setVisitorForm({ name: '', phone: '', purpose: '' })
+      await api.post('/api/visitors', {
+        name: visitorForm.name,
+        phone: visitorForm.phone,
+        purpose: visitorForm.purpose && visitorForm.purpose !== 'NONE' ? visitorForm.purpose : null,
+        entryDate: visitorForm.entryDate || toLocalDateInput(),
+        preferredDate: visitorForm.preferredDate || null,
+      }, config)
+      toast.success("Enquiry logged")
+      setVisitorForm({ name: '', phone: '', purpose: '', entryDate: toLocalDateInput(), preferredDate: '' })
       fetchData()
     } catch (err) {
-      toast.error("Failed to log visitor")
+      toast.error("Failed to log enquiry")
+    }
+  }
+
+  const handleVisitorCallStatus = async (id, callStatus) => {
+    try {
+      await api.patch(`/api/visitors/${id}`, { callStatus }, config)
+      toast.success(`Marked as ${CALL_STATUS_META[callStatus]?.label || callStatus}`)
+      fetchData()
+    } catch (err) {
+      toast.error("Failed to update call status")
     }
   }
 
@@ -262,34 +293,66 @@ export default function ReceptionDashboard() {
 
         <TabsContent value="visitors" className="mt-4 space-y-4">
           <Card>
-            <CardHeader>
-              <CardTitle>Log New Visitor</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <CardTitle>Log Walk-In Enquiry / Visitor</CardTitle>
+              <Button variant="outline" size="sm" onClick={() => navigate('/enquiries')}>
+                Open Full Enquiries Window →
+              </Button>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <Input placeholder="Visitor Name" value={visitorForm.name} onChange={e => setVisitorForm({...visitorForm, name: e.target.value})} />
-                <Input placeholder="Phone Number" value={visitorForm.phone} onChange={e => setVisitorForm({...visitorForm, phone: e.target.value})} />
-                <Input placeholder="Purpose" value={visitorForm.purpose} onChange={e => setVisitorForm({...visitorForm, purpose: e.target.value})} />
-                <Button onClick={handleLogVisitor}>Log Visit</Button>
+              <div className="grid grid-cols-1 md:grid-cols-6 gap-3">
+                <Input placeholder="Visitor Name *" value={visitorForm.name} onChange={e => setVisitorForm({...visitorForm, name: e.target.value})} />
+                <Input placeholder="Phone Number *" type="tel" value={visitorForm.phone} onChange={e => setVisitorForm({...visitorForm, phone: e.target.value})} />
+                <CustomSelect placeholder="Purpose (Optional)" value={visitorForm.purpose || 'NONE'} onChange={e => setVisitorForm({...visitorForm, purpose: e.target.value === 'NONE' ? '' : e.target.value})}>
+                  <option value="NONE">Purpose (Optional)</option>
+                  {ENQUIRY_PURPOSE_OPTIONS.map(opt => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </CustomSelect>
+                <Input type="date" title="Date Entered in Gym" value={visitorForm.entryDate} onChange={e => setVisitorForm({...visitorForm, entryDate: e.target.value})} />
+                <Input type="date" title="Referring Come Date (Optional)" value={visitorForm.preferredDate} onChange={e => setVisitorForm({...visitorForm, preferredDate: e.target.value})} />
+                <Button onClick={handleLogVisitor}>Save Enquiry</Button>
               </div>
             </CardContent>
           </Card>
 
-          <h3 className="font-semibold text-lg mt-6">Today's Visitors</h3>
-          <div className="grid gap-4">
-            {visitors.map(v => (
-              <div key={v.id} className="p-4 border rounded flex justify-between items-center">
-                <div>
-                  <p className="font-semibold">{v.name} <span className="text-sm font-normal text-muted-foreground">({v.phone})</span></p>
-                  <p className="text-sm text-slate-600">In: {format(new Date(v.checkIn), 'HH:mm')} | Purpose: {v.purpose}</p>
+          <h3 className="font-semibold text-lg mt-6">Today's Enquiries / Visitors</h3>
+          <div className="grid gap-3">
+            {visitors.map(v => {
+              const telHref = toTelHref(v.phone);
+              const meta = CALL_STATUS_META[v.callStatus || 'PENDING'] || CALL_STATUS_META.PENDING;
+              return (
+                <div key={v.id} className="p-4 border rounded flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold">{v.name}</p>
+                      <Badge variant="outline" className={meta.badgeClass}>{meta.label}</Badge>
+                      {v.purpose && <Badge variant="secondary">{v.purpose}</Badge>}
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      Phone: {telHref ? <a href={telHref} className="text-emerald-500 font-medium hover:underline">{v.phone}</a> : v.phone}
+                      {' | '}Entered: {format(new Date(v.checkIn), 'dd MMM HH:mm')}
+                      {v.preferredDate ? ` | Coming: ${formatDisplayDate(v.preferredDate)}` : ''}
+                    </p>
+                    {v.callNotes && <p className="text-xs text-muted-foreground">Note: {v.callNotes}</p>}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {telHref && (
+                      <a href={telHref} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700">
+                        <PhoneCall className="w-3.5 h-3.5" /> Call
+                      </a>
+                    )}
+                    <Button size="sm" variant="outline" onClick={() => handleVisitorCallStatus(v.id, 'ANSWERING')}>Answering</Button>
+                    <Button size="sm" variant="outline" onClick={() => handleVisitorCallStatus(v.id, 'NOT_INTERESTED')}>Not Interested</Button>
+                    {!v.checkOut ? (
+                      <Button size="sm" variant="outline" onClick={() => handleVisitorCheckout(v.id)}>Check Out</Button>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Out: {format(new Date(v.checkOut), 'HH:mm')}</span>
+                    )}
+                  </div>
                 </div>
-                {!v.checkOut ? (
-                  <Button variant="outline" onClick={() => handleVisitorCheckout(v.id)}>Check Out</Button>
-                ) : (
-                  <span className="text-sm text-muted-foreground">Out: {format(new Date(v.checkOut), 'HH:mm')}</span>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </TabsContent>
 
