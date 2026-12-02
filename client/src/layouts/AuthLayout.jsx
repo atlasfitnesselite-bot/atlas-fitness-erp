@@ -16,14 +16,14 @@ export default function AuthLayout() {
       {/* Continuous falling metallic dumbbells along outer left & right flanks */}
       <FallingDumbbells />
 
-      {/* Centered Equal-Size Split Container (Left Poster = Right Form Panel) */}
-      <div className="relative z-10 w-full max-w-[440px] md:w-auto md:max-w-none md:h-[min(92vh,66vw,780px)] md:aspect-[1446/1024] md:grid md:grid-cols-2 md:grid-rows-[100%] rounded-2xl overflow-hidden border border-white/10 shadow-[0_28px_90px_rgba(0,0,0,0.88)] bg-card">
-        {/* Left Side Poster Panel — edge-to-edge exact 723:1024 fit, zero empty space */}
-        <div className="hidden md:block w-full h-full min-w-0 min-h-0 bg-black overflow-hidden">
+      {/* Centered Equal-Size Split Container (Left Image = Right Form Panel) */}
+      <div className="relative z-10 w-full max-w-[440px] md:w-auto md:max-w-none md:h-[min(88vh,55vw,740px)] md:aspect-[1700/1024] md:grid md:grid-cols-2 md:grid-rows-[100%] rounded-2xl overflow-hidden border border-white/10 shadow-[0_28px_90px_rgba(0,0,0,0.88)] bg-card">
+        {/* Left Side Image Panel — full image visible with zero cropping on seamless black backdrop */}
+        <div className="hidden md:flex w-full h-full min-w-0 min-h-0 bg-black p-3 items-center justify-center overflow-hidden">
           <img
             src="/atlas-login-poster.jpg"
-            alt="Atlas Fitness - Your Fitness Journey Starts Here"
-            className="w-full h-full object-cover block"
+            alt="Atlas Fitness"
+            className="w-full h-full object-contain block"
           />
         </div>
 
