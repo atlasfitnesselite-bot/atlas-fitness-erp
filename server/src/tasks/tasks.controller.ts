@@ -1,4 +1,19 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Req, UnauthorizedException, UseInterceptors, UploadedFile, BadRequestException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Req,
+  UnauthorizedException,
+  UseInterceptors,
+  UploadedFile,
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { taskStorage } from './multer.config';
 import { TasksService } from './tasks.service';
@@ -14,11 +29,51 @@ export class TasksController {
   @Get('my')
   async getMyTasks(@Req() req: { user?: { id?: string } }) {
     if (!req.user || !req.user.id) throw new UnauthorizedException();
-    // Find employee ID for this user
     const employee = await this.tasksService.getEmployeeByUserId(req.user.id);
     if (!employee) return [];
     return this.tasksService.getTasks({ assignedTo: employee.id });
   }
+
+  // ── Drinking Water Cans Weekly Order Routes (placed before :id params) ────
+  @Get('water-cans')
+  async getWaterCanOrders() {
+    return this.tasksService.getWaterCanOrders();
+  }
+
+  @Post('water-cans')
+  async createWaterCanOrder(
+    @Body() data: any,
+    @Req() req: { user?: { id?: string; name?: string; email?: string } },
+  ) {
+    if (!req.user || !req.user.id) throw new UnauthorizedException();
+    return this.tasksService.createWaterCanOrder(data, req.user);
+  }
+
+  @Put('water-cans/:id')
+  async updateWaterCanOrderPut(
+    @Param('id') id: string,
+    @Body() data: any,
+    @Req() req: { user?: { id?: string; name?: string; email?: string } },
+  ) {
+    return this.tasksService.updateWaterCanOrder(id, data, req.user);
+  }
+
+  @Patch('water-cans/:id')
+  async updateWaterCanOrderPatch(
+    @Param('id') id: string,
+    @Body() data: any,
+    @Req() req: { user?: { id?: string; name?: string; email?: string } },
+  ) {
+    return this.tasksService.updateWaterCanOrder(id, data, req.user);
+  }
+
+  @Roles('OWNER', 'MANAGER')
+  @Delete('water-cans/:id')
+  async deleteWaterCanOrder(@Param('id') id: string) {
+    return this.tasksService.deleteWaterCanOrder(id);
+  }
+
+  // ── General Tasks CRUD ────────────────────────────────────────────────────
 
   @Get()
   async getTasks(

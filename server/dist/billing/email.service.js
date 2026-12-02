@@ -497,6 +497,179 @@ let EmailService = class EmailService {
             return { sent: false, reason: err?.message };
         }
     }
+    escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+    async sendFitnessPlanEmail(params) {
+        if (!params.toEmail) {
+            throw new common_1.BadRequestException('Member does not have an email address on file');
+        }
+        const config = await this.getTransporterAndSender();
+        if (!config) {
+            throw new common_1.BadRequestException('SMTP settings are not configured in Company Settings or environment variables');
+        }
+        let parsedContent = params.content;
+        if (typeof parsedContent === 'string') {
+            try {
+                parsedContent = JSON.parse(parsedContent);
+            }
+            catch {
+                parsedContent = { fullText: parsedContent };
+            }
+        }
+        parsedContent = parsedContent && typeof parsedContent === 'object' ? parsedContent : {};
+        const isDiet = String(params.planType).toUpperCase() === 'DIET';
+        const planLabel = isDiet ? 'Diet & Nutrition Plan' : 'Workout & Training Plan';
+        const escapedTitle = this.escapeHtml(params.title || planLabel);
+        const escapedMember = this.escapeHtml(params.memberName || 'Member');
+        const escapedTrainer = this.escapeHtml(params.trainerName || 'Atlas Fitness Coach');
+        const sections = [];
+        if (!isDiet) {
+            if (parsedContent.description) {
+                sections.push(`<p style="margin:0 0 14px 0;font-size:14px;color:#334155;"><strong>Goal / Notes:</strong> ${this.escapeHtml(parsedContent.description)}</p>`);
+            }
+            if (Array.isArray(parsedContent.exercises) && parsedContent.exercises.length > 0) {
+                const rows = parsedContent.exercises
+                    .filter((ex) => ex?.name)
+                    .map((ex) => `
+            <tr>
+              <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;">${this.escapeHtml(ex.name)}</td>
+              <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;text-align:center;">${this.escapeHtml(String(ex.sets ?? '-'))}</td>
+              <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;text-align:center;">${this.escapeHtml(String(ex.reps ?? '-'))}</td>
+            </tr>`)
+                    .join('');
+                if (rows) {
+                    sections.push(`
+            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #e2e8f0;margin-bottom:16px;font-size:13px;">
+              <thead>
+                <tr style="background-color:#f8fafc;color:#475569;">
+                  <th align="left" style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">Exercise</th>
+                  <th align="center" style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">Sets</th>
+                  <th align="center" style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">Reps</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          `);
+                }
+            }
+        }
+        else {
+            const hasMacros = parsedContent.calories || parsedContent.water || parsedContent.protein;
+            if (hasMacros) {
+                sections.push(`
+          <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
+            <tr>
+              ${parsedContent.calories ? `<td style="padding:10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;text-align:center;"><div style="font-size:11px;color:#c2410c;">DAILY CALORIES</div><div style="font-size:16px;font-weight:700;color:#9a3412;">${this.escapeHtml(String(parsedContent.calories))}</div></td>` : ''}
+              ${parsedContent.water ? `<td style="padding:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;text-align:center;"><div style="font-size:11px;color:#1d4ed8;">WATER INTAKE</div><div style="font-size:16px;font-weight:700;color:#1e40af;">${this.escapeHtml(String(parsedContent.water))}</div></td>` : ''}
+              ${parsedContent.protein ? `<td style="padding:10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;text-align:center;"><div style="font-size:11px;color:#15803d;">PROTEIN TARGET</div><div style="font-size:16px;font-weight:700;color:#166534;">${this.escapeHtml(String(parsedContent.protein))}</div></td>` : ''}
+            </tr>
+          </table>
+        `);
+            }
+            if (Array.isArray(parsedContent.meals) && parsedContent.meals.length > 0) {
+                const rows = parsedContent.meals
+                    .filter((m) => m?.name || m?.items)
+                    .map((m) => `
+            <tr>
+              <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#64748b;font-size:12px;">${this.escapeHtml(m.time || '-')}</td>
+              <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;">${this.escapeHtml(m.name || '-')}</td>
+              <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${this.escapeHtml(m.items || '-')}</td>
+            </tr>`)
+                    .join('');
+                if (rows) {
+                    sections.push(`
+            <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #e2e8f0;margin-bottom:16px;font-size:13px;">
+              <thead>
+                <tr style="background-color:#f8fafc;color:#475569;">
+                  <th align="left" style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">Time</th>
+                  <th align="left" style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">Meal</th>
+                  <th align="left" style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">Items</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          `);
+                }
+            }
+        }
+        if (parsedContent.fullText) {
+            sections.push(`
+        <div style="margin:14px 0;padding:14px 16px;background-color:#f8fafc;border-left:4px solid #dc2626;border-radius:6px;">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#dc2626;margin-bottom:6px;">Detailed Plan Notes</div>
+          <div style="font-size:13.5px;color:#1e293b;white-space:pre-wrap;line-height:1.6;">${this.escapeHtml(parsedContent.fullText)}</div>
+        </div>
+      `);
+        }
+        const attachments = [];
+        const logo = this.resolveLogoAttachment();
+        if (logo)
+            attachments.push(logo);
+        const dataUrl = parsedContent.attachmentDataUrl;
+        if (typeof dataUrl === 'string' && dataUrl.startsWith('data:')) {
+            const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+            if (match) {
+                const mime = match[1];
+                const buffer = Buffer.from(match[2], 'base64');
+                const ext = mime.split('/')[1]?.split('+')[0] || 'bin';
+                const filename = parsedContent.attachmentName || `fitness-plan.${ext}`;
+                const isImage = mime.startsWith('image/');
+                attachments.push({
+                    filename,
+                    content: buffer,
+                    contentType: mime,
+                    ...(isImage ? { cid: 'fitness-plan-media' } : {}),
+                });
+                if (isImage) {
+                    sections.push(`
+            <div style="margin:16px 0;text-align:center;">
+              <img src="cid:fitness-plan-media" alt="${escapedTitle}" style="max-width:100%;height:auto;border-radius:8px;border:1px solid #e2e8f0;" />
+            </div>
+          `);
+                }
+                else {
+                    sections.push(`
+            <p style="margin:14px 0 0 0;font-size:13px;color:#475569;">
+              📎 Attached Booklet / Document: <strong>${this.escapeHtml(filename)}</strong>
+            </p>
+          `);
+                }
+            }
+        }
+        const bodyHtml = `
+      <p style="margin:0 0 12px 0;font-size:15px;">Hello <strong>${escapedMember}</strong>,</p>
+      <p style="margin:0 0 16px 0;font-size:14px;color:#475569;">
+        Here is your personalized <strong>${planLabel}</strong> prepared by <strong>${escapedTrainer}</strong>: <strong>${escapedTitle}</strong>.
+      </p>
+      ${sections.join('\n') || '<p style="font-size:14px;color:#64748b;">Please refer to the attached file for your plan details.</p>'}
+    `;
+        const plainText = [
+            `Hello ${params.memberName || 'Member'},`,
+            '',
+            `${planLabel}: ${params.title}`,
+            `Prepared by: ${params.trainerName || 'Atlas Fitness Coach'}`,
+            parsedContent.fullText ? `\n${parsedContent.fullText}` : '',
+            parsedContent.attachmentName ? `\nAttached File: ${parsedContent.attachmentName}` : '',
+            '',
+            `Stay strong,\n${config.companyName}`,
+        ]
+            .filter(Boolean)
+            .join('\n');
+        await config.transporter.sendMail({
+            from: `"${config.companyName}" <${config.from}>`,
+            to: params.toEmail,
+            subject: `${planLabel}: ${params.title} - ${config.companyName}`,
+            text: plainText,
+            html: this.wrapHtmlLayout(planLabel, escapedTitle, bodyHtml, config, Boolean(logo)),
+            attachments,
+        });
+        return { sent: true, toEmail: params.toEmail };
+    }
 };
 exports.EmailService = EmailService;
 exports.EmailService = EmailService = __decorate([

@@ -56,6 +56,12 @@ export class PtController {
   }
 
   @Roles('OWNER', 'MANAGER', 'TRAINER')
+  @Post('fitness-plans/:id/email')
+  async emailFitnessPlan(@Param('id') id: string) {
+    return this.ptService.emailFitnessPlan(id);
+  }
+
+  @Roles('OWNER', 'MANAGER', 'TRAINER')
   @Put('sessions/:id/status')
   async updateSessionStatus(
     @Param('id') id: string,

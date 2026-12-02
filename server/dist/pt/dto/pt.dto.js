@@ -61,6 +61,7 @@ class CreateFitnessPlanDto {
     type;
     title;
     content;
+    sendEmail;
 }
 exports.CreateFitnessPlanDto = CreateFitnessPlanDto;
 __decorate([
@@ -88,6 +89,11 @@ __decorate([
     (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", Object)
 ], CreateFitnessPlanDto.prototype, "content", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], CreateFitnessPlanDto.prototype, "sendEmail", void 0);
 class CreateMeasurementDto {
     chest;
     waist;

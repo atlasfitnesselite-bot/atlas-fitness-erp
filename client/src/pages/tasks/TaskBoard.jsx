@@ -9,10 +9,12 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { Plus, Check, Play, Trash2, Clock, User, ClipboardList, Activity } from 'lucide-react';
+import { Plus, Check, Play, Trash2, Clock, User, ClipboardList, Activity, Droplets } from 'lucide-react';
+import WaterCansTracker from '@/components/WaterCansTracker';
 
 export default function TaskBoard() {
   const { token, user, hasRole } = useAuthStore();
+  const [activeSection, setActiveSection] = useState('board');
   const [tasks, setTasks] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -238,13 +240,41 @@ export default function TaskBoard() {
   const completedTasks = tasks.filter(t => t.status === 'COMPLETED');
 
   return (
-    <div className="p-6 max-w-7xl mx-auto h-[calc(100vh-80px)] flex flex-col">
+    <div className={activeSection === 'board' ? "p-6 max-w-7xl mx-auto h-[calc(100vh-80px)] flex flex-col" : "p-6 max-w-7xl mx-auto pb-12"}>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground dark:text-white">Task Board</h1>
-          <p className="text-muted-foreground mt-1">Manage operations, assign duties, and track progress.</p>
+          <p className="text-muted-foreground mt-1">Manage operations, assign duties, and track weekly drinking water can orders.</p>
         </div>
         
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border bg-card p-1">
+            <button
+              type="button"
+              onClick={() => setActiveSection('board')}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 ${
+                activeSection === 'board'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <ClipboardList className="w-3.5 h-3.5" />
+              Task Board
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSection('water')}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 ${
+                activeSection === 'water'
+                  ? 'bg-cyan-600 text-white'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Droplets className="w-3.5 h-3.5" />
+              Drinking Water Cans
+            </button>
+          </div>
+
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
           <DialogTrigger asChild>
             <Button>
@@ -327,8 +357,13 @@ export default function TaskBoard() {
             </form>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
+      {activeSection === 'water' ? (
+        <WaterCansTracker />
+      ) : (
+        <>
       {/* Filters */}
       <div className="flex flex-wrap gap-4 mb-6 bg-card p-4 rounded-xl border shadow-sm">
         <div className="flex items-center mr-2 text-sm font-medium text-muted-foreground">
@@ -474,6 +509,8 @@ export default function TaskBoard() {
           </form>
         </DialogContent>
       </Dialog>
+        </>
+      )}
     </div>
   );
 }

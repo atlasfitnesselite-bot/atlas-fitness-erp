@@ -9,10 +9,12 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { Check, Play, Clock, User, ClipboardList, Activity } from 'lucide-react';
+import { Check, Play, Clock, User, ClipboardList, Activity, Droplets } from 'lucide-react';
+import WaterCansTracker from '@/components/WaterCansTracker';
 
 export default function MyTasks() {
   const { token } = useAuthStore();
+  const [activeSection, setActiveSection] = useState('tasks');
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   
@@ -154,9 +156,40 @@ export default function MyTasks() {
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">My Tasks</h2>
-          <p className="text-muted-foreground text-sm">View and manage tasks assigned to you.</p>
+          <p className="text-muted-foreground text-sm">View assigned tasks and tick off weekly drinking water can deliveries.</p>
+        </div>
+        <div className="inline-flex rounded-lg border bg-card p-1 w-fit">
+          <button
+            type="button"
+            onClick={() => setActiveSection('tasks')}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 ${
+              activeSection === 'tasks'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <ClipboardList className="w-3.5 h-3.5" />
+            My Tasks
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection('water')}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 ${
+              activeSection === 'water'
+                ? 'bg-cyan-600 text-white'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <Droplets className="w-3.5 h-3.5" />
+            Drinking Water Cans
+          </button>
         </div>
       </div>
+
+      {activeSection === 'water' ? (
+        <WaterCansTracker />
+      ) : (
+        <>
 
       <div className="grid gap-4 md:grid-cols-4 mb-6 bg-card dark:bg-slate-950 p-4 rounded-xl border shadow-sm">
         <div className="space-y-1.5 md:col-span-1">
@@ -297,6 +330,8 @@ export default function MyTasks() {
           </form>
         </DialogContent>
       </Dialog>
+        </>
+      )}
     </div>
   );
 }

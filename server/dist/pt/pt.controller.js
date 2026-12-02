@@ -48,6 +48,9 @@ let PtController = class PtController {
     async deleteFitnessPlan(id) {
         return this.ptService.deleteFitnessPlan(id);
     }
+    async emailFitnessPlan(id) {
+        return this.ptService.emailFitnessPlan(id);
+    }
     async updateSessionStatus(id, status, notes) {
         return this.ptService.updateSessionStatus(id, status, notes);
     }
@@ -206,6 +209,14 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", Promise)
 ], PtController.prototype, "deleteFitnessPlan", null);
+__decorate([
+    (0, roles_decorator_1.Roles)('OWNER', 'MANAGER', 'TRAINER'),
+    (0, common_1.Post)('fitness-plans/:id/email'),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], PtController.prototype, "emailFitnessPlan", null);
 __decorate([
     (0, roles_decorator_1.Roles)('OWNER', 'MANAGER', 'TRAINER'),
     (0, common_1.Put)('sessions/:id/status'),

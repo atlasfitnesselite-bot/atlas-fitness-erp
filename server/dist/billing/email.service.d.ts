@@ -52,4 +52,16 @@ export declare class EmailService {
         sent: boolean;
         reason: any;
     }>;
+    private escapeHtml;
+    sendFitnessPlanEmail(params: {
+        toEmail: string;
+        memberName: string;
+        trainerName?: string;
+        planType: string;
+        title: string;
+        content: any;
+    }): Promise<{
+        sent: boolean;
+        toEmail: string;
+    }>;
 }

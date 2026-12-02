@@ -115,7 +115,90 @@ export declare class PtService {
         memberId: string;
         title: string;
     })[]>;
-    createFitnessPlan(dto: CreateFitnessPlanDto): Promise<{
+    private formatFullName;
+    createFitnessPlan(dto: CreateFitnessPlanDto): Promise<({
+        member: {
+            id: string;
+            email: string | null;
+            firstName: string;
+            lastName: string;
+            mobile: string;
+            status: string;
+            memberId: string;
+            altMobile: string | null;
+        };
+        trainer: {
+            id: string;
+            email: string;
+            userId: string | null;
+            employeeId: string;
+            firstName: string;
+            lastName: string;
+            mobile: string | null;
+            status: string;
+        };
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        type: string;
+        content: string;
+        trainerId: string;
+        memberId: string;
+        title: string;
+    }) | {
+        emailSent: boolean;
+        member: {
+            id: string;
+            email: string | null;
+            firstName: string;
+            lastName: string;
+            mobile: string;
+            status: string;
+            memberId: string;
+            altMobile: string | null;
+        };
+        trainer: {
+            id: string;
+            email: string;
+            userId: string | null;
+            employeeId: string;
+            firstName: string;
+            lastName: string;
+            mobile: string | null;
+            status: string;
+        };
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        type: string;
+        content: string;
+        trainerId: string;
+        memberId: string;
+        title: string;
+    } | {
+        emailSent: boolean;
+        emailError: any;
+        member: {
+            id: string;
+            email: string | null;
+            firstName: string;
+            lastName: string;
+            mobile: string;
+            status: string;
+            memberId: string;
+            altMobile: string | null;
+        };
+        trainer: {
+            id: string;
+            email: string;
+            userId: string | null;
+            employeeId: string;
+            firstName: string;
+            lastName: string;
+            mobile: string | null;
+            status: string;
+        };
         id: string;
         createdAt: Date;
         updatedAt: Date;
@@ -125,7 +208,28 @@ export declare class PtService {
         memberId: string;
         title: string;
     }>;
-    updateFitnessPlan(id: string, dto: any): Promise<{
+    updateFitnessPlan(id: string, dto: any): Promise<({
+        member: {
+            id: string;
+            email: string | null;
+            firstName: string;
+            lastName: string;
+            mobile: string;
+            status: string;
+            memberId: string;
+            altMobile: string | null;
+        };
+        trainer: {
+            id: string;
+            email: string;
+            userId: string | null;
+            employeeId: string;
+            firstName: string;
+            lastName: string;
+            mobile: string | null;
+            status: string;
+        };
+    } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
@@ -134,6 +238,71 @@ export declare class PtService {
         trainerId: string;
         memberId: string;
         title: string;
+    }) | {
+        emailSent: boolean;
+        member: {
+            id: string;
+            email: string | null;
+            firstName: string;
+            lastName: string;
+            mobile: string;
+            status: string;
+            memberId: string;
+            altMobile: string | null;
+        };
+        trainer: {
+            id: string;
+            email: string;
+            userId: string | null;
+            employeeId: string;
+            firstName: string;
+            lastName: string;
+            mobile: string | null;
+            status: string;
+        };
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        type: string;
+        content: string;
+        trainerId: string;
+        memberId: string;
+        title: string;
+    } | {
+        emailSent: boolean;
+        emailError: any;
+        member: {
+            id: string;
+            email: string | null;
+            firstName: string;
+            lastName: string;
+            mobile: string;
+            status: string;
+            memberId: string;
+            altMobile: string | null;
+        };
+        trainer: {
+            id: string;
+            email: string;
+            userId: string | null;
+            employeeId: string;
+            firstName: string;
+            lastName: string;
+            mobile: string | null;
+            status: string;
+        };
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        type: string;
+        content: string;
+        trainerId: string;
+        memberId: string;
+        title: string;
+    }>;
+    emailFitnessPlan(id: string): Promise<{
+        sent: boolean;
+        toEmail: string;
     }>;
     deleteFitnessPlan(id: string): Promise<{
         id: string;

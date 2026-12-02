@@ -57,6 +57,9 @@ let AuditInterceptor = class AuditInterceptor {
                 else if (heavyKeys.has(key)) {
                     safeBody[key] = val ? '[MEDIA]' : null;
                 }
+                else if (val && typeof val === 'object' && 'attachmentDataUrl' in val) {
+                    safeBody[key] = { ...val, attachmentDataUrl: '[MEDIA]' };
+                }
                 else if (typeof val === 'string' && val.length > 200) {
                     safeBody[key] = `${val.slice(0, 200)}...`;
                 }

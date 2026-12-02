@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../billing/email.service';
 import { PdfService } from '../billing/pdf.service';
@@ -70,6 +70,10 @@ export class PtService {
     });
   }
 
+  private formatFullName(first?: string | null, last?: string | null) {
+    return [first, last && last !== '-' ? last : ''].filter(Boolean).join(' ').trim();
+  }
+
   async createFitnessPlan(dto: CreateFitnessPlanDto) {
     const trainer = await this.prisma.employee.findUnique({
       where: { id: dto.trainerId },
@@ -81,7 +85,7 @@ export class PtService {
     });
     if (!member) throw new NotFoundException('Member not found');
 
-    return this.prisma.fitnessPlan.create({
+    const created = await this.prisma.fitnessPlan.create({
       data: {
         memberId: dto.memberId,
         trainerId: dto.trainerId,
@@ -89,7 +93,29 @@ export class PtService {
         title: dto.title,
         content: typeof dto.content === 'string' ? dto.content : JSON.stringify(dto.content),
       },
+      include: {
+        trainer: { select: SLIM_EMPLOYEE_SELECT },
+        member: { select: SLIM_MEMBER_SELECT },
+      },
     });
+
+    if (dto.sendEmail) {
+      try {
+        await this.emailService.sendFitnessPlanEmail({
+          toEmail: member.email || '',
+          memberName: this.formatFullName(member.firstName, member.lastName),
+          trainerName: this.formatFullName(trainer.firstName, trainer.lastName),
+          planType: created.type,
+          title: created.title,
+          content: created.content,
+        });
+        return { ...created, emailSent: true };
+      } catch (err: any) {
+        return { ...created, emailSent: false, emailError: err?.message || 'Failed to send email' };
+      }
+    }
+
+    return created;
   }
 
   async updateFitnessPlan(id: string, dto: any) {
@@ -98,14 +124,61 @@ export class PtService {
 
     const data: any = {};
     if (dto.title !== undefined) data.title = dto.title;
+    if (dto.type !== undefined) data.type = dto.type;
+    if (dto.memberId !== undefined) data.memberId = dto.memberId;
     if (dto.content !== undefined) {
       data.content = typeof dto.content === 'string' ? dto.content : JSON.stringify(dto.content);
     }
     if (dto.trainerId !== undefined) data.trainerId = dto.trainerId;
 
-    return this.prisma.fitnessPlan.update({
+    const updated = await this.prisma.fitnessPlan.update({
       where: { id },
       data,
+      include: {
+        trainer: { select: SLIM_EMPLOYEE_SELECT },
+        member: { select: SLIM_MEMBER_SELECT },
+      },
+    });
+
+    if (dto.sendEmail) {
+      try {
+        await this.emailService.sendFitnessPlanEmail({
+          toEmail: updated.member?.email || '',
+          memberName: this.formatFullName(updated.member?.firstName, updated.member?.lastName),
+          trainerName: this.formatFullName(updated.trainer?.firstName, updated.trainer?.lastName),
+          planType: updated.type,
+          title: updated.title,
+          content: updated.content,
+        });
+        return { ...updated, emailSent: true };
+      } catch (err: any) {
+        return { ...updated, emailSent: false, emailError: err?.message || 'Failed to send email' };
+      }
+    }
+
+    return updated;
+  }
+
+  async emailFitnessPlan(id: string) {
+    const plan = await this.prisma.fitnessPlan.findUnique({
+      where: { id },
+      include: {
+        trainer: { select: SLIM_EMPLOYEE_SELECT },
+        member: { select: SLIM_MEMBER_SELECT },
+      },
+    });
+    if (!plan) throw new NotFoundException('Fitness plan not found');
+    if (!plan.member?.email) {
+      throw new BadRequestException('Selected member does not have an email address');
+    }
+
+    return this.emailService.sendFitnessPlanEmail({
+      toEmail: plan.member.email,
+      memberName: this.formatFullName(plan.member.firstName, plan.member.lastName),
+      trainerName: this.formatFullName(plan.trainer?.firstName, plan.trainer?.lastName),
+      planType: plan.type,
+      title: plan.title,
+      content: plan.content,
     });
   }
 

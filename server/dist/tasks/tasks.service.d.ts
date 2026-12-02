@@ -1,7 +1,9 @@
+import { OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-export declare class TasksService {
+export declare class TasksService implements OnModuleInit {
     private readonly prisma;
     constructor(prisma: PrismaService);
+    onModuleInit(): Promise<void>;
     getEmployeeByUserId(userId: string): Promise<{
         id: string;
         email: string;
@@ -129,5 +131,73 @@ export declare class TasksService {
         completedAt: Date | null;
         photoProof: string | null;
         remarks: string | null;
+    }>;
+    getWaterCanOrders(): Promise<{
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        notes: string | null;
+        completedAt: Date | null;
+        isCompleted: boolean;
+        weekStart: Date;
+        weekEnd: Date | null;
+        cansOrdered: number;
+        cansDelivered: number;
+        orderDate: Date;
+        completedByName: string | null;
+        createdById: string | null;
+    }[]>;
+    createWaterCanOrder(data: any, user?: {
+        id?: string;
+        name?: string;
+        email?: string;
+    }): Promise<{
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        notes: string | null;
+        completedAt: Date | null;
+        isCompleted: boolean;
+        weekStart: Date;
+        weekEnd: Date | null;
+        cansOrdered: number;
+        cansDelivered: number;
+        orderDate: Date;
+        completedByName: string | null;
+        createdById: string | null;
+    }>;
+    updateWaterCanOrder(id: string, data: any, user?: {
+        id?: string;
+        name?: string;
+        email?: string;
+    }): Promise<{
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        notes: string | null;
+        completedAt: Date | null;
+        isCompleted: boolean;
+        weekStart: Date;
+        weekEnd: Date | null;
+        cansOrdered: number;
+        cansDelivered: number;
+        orderDate: Date;
+        completedByName: string | null;
+        createdById: string | null;
+    }>;
+    deleteWaterCanOrder(id: string): Promise<{
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        notes: string | null;
+        completedAt: Date | null;
+        isCompleted: boolean;
+        weekStart: Date;
+        weekEnd: Date | null;
+        cansOrdered: number;
+        cansDelivered: number;
+        orderDate: Date;
+        completedByName: string | null;
+        createdById: string | null;
     }>;
 }

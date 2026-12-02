@@ -1479,6 +1479,22 @@ model Task {
   assigner    User?     @relation(name: "TaskAssigner", fields: [assignedBy], references: [id])
 }
 
+model WaterCanOrder {
+  id              String    @id @default(uuid())
+  weekStart       DateTime
+  weekEnd         DateTime?
+  cansOrdered     Int       @default(7)
+  cansDelivered   Int       @default(0)
+  orderDate       DateTime  @default(now())
+  isCompleted     Boolean   @default(false)
+  completedAt     DateTime?
+  completedByName String?
+  notes           String?
+  createdById     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
 model Equipment {
   id              String        @id @default(uuid())
   equipmentId     String        @unique

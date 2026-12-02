@@ -33,6 +33,23 @@ let TasksController = class TasksController {
             return [];
         return this.tasksService.getTasks({ assignedTo: employee.id });
     }
+    async getWaterCanOrders() {
+        return this.tasksService.getWaterCanOrders();
+    }
+    async createWaterCanOrder(data, req) {
+        if (!req.user || !req.user.id)
+            throw new common_1.UnauthorizedException();
+        return this.tasksService.createWaterCanOrder(data, req.user);
+    }
+    async updateWaterCanOrderPut(id, data, req) {
+        return this.tasksService.updateWaterCanOrder(id, data, req.user);
+    }
+    async updateWaterCanOrderPatch(id, data, req) {
+        return this.tasksService.updateWaterCanOrder(id, data, req.user);
+    }
+    async deleteWaterCanOrder(id) {
+        return this.tasksService.deleteWaterCanOrder(id);
+    }
     async getTasks(status, priority, assignedTo, category) {
         return this.tasksService.getTasks({ status, priority, assignedTo, category });
     }
@@ -60,6 +77,46 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], TasksController.prototype, "getMyTasks", null);
+__decorate([
+    (0, common_1.Get)('water-cans'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], TasksController.prototype, "getWaterCanOrders", null);
+__decorate([
+    (0, common_1.Post)('water-cans'),
+    __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], TasksController.prototype, "createWaterCanOrder", null);
+__decorate([
+    (0, common_1.Put)('water-cans/:id'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __param(2, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object, Object]),
+    __metadata("design:returntype", Promise)
+], TasksController.prototype, "updateWaterCanOrderPut", null);
+__decorate([
+    (0, common_1.Patch)('water-cans/:id'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __param(2, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object, Object]),
+    __metadata("design:returntype", Promise)
+], TasksController.prototype, "updateWaterCanOrderPatch", null);
+__decorate([
+    (0, roles_decorator_1.Roles)('OWNER', 'MANAGER'),
+    (0, common_1.Delete)('water-cans/:id'),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], TasksController.prototype, "deleteWaterCanOrder", null);
 __decorate([
     (0, common_1.Get)(),
     __param(0, (0, common_1.Query)('status')),

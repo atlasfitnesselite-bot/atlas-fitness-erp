@@ -16,6 +16,7 @@ export declare class CreateFitnessPlanDto {
     type: FitnessPlanType;
     title: string;
     content: Record<string, any>;
+    sendEmail?: boolean;
 }
 export declare class CreateMeasurementDto {
     chest?: number;

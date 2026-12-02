@@ -51,6 +51,8 @@ export class AuditInterceptor implements NestInterceptor {
           safeBody[key] = '***';
         } else if (heavyKeys.has(key)) {
           safeBody[key] = val ? '[MEDIA]' : null;
+        } else if (val && typeof val === 'object' && 'attachmentDataUrl' in (val as Record<string, any>)) {
+          safeBody[key] = { ...(val as Record<string, any>), attachmentDataUrl: '[MEDIA]' };
         } else if (typeof val === 'string' && val.length > 200) {
           safeBody[key] = `${val.slice(0, 200)}...`;
         } else {

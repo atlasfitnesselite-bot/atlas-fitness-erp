@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsDateString, IsOptional, IsEnum, IsObject } from 'class-validator';
+import { IsString, IsNotEmpty, IsDateString, IsOptional, IsEnum, IsObject, IsBoolean } from 'class-validator';
 
 export enum FitnessPlanType {
   WORKOUT = 'WORKOUT',
@@ -51,6 +51,10 @@ export class CreateFitnessPlanDto {
   @IsObject()
   @IsNotEmpty()
   content: Record<string, any>;
+
+  @IsOptional()
+  @IsBoolean()
+  sendEmail?: boolean;
 }
 
 export class CreateMeasurementDto {
