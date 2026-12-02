@@ -8,8 +8,6 @@ export declare class BillingService {
     private readonly pdfService;
     private readonly emailService;
     constructor(prisma: PrismaService, pdfService: PdfService, emailService: EmailService);
-    private calculateInvoiceTotals;
-    private generateInvoiceNumber;
     createInvoice(data: CreateInvoiceDto): Promise<{
         member: {
             id: string;
@@ -51,7 +49,19 @@ export declare class BillingService {
             gstRate: number;
             durationInMonths: number;
         } | null;
-        subscription: {
+        subscription: ({
+            plan: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                name: string;
+                description: string | null;
+                isActive: boolean;
+                price: number;
+                gstRate: number;
+                durationInMonths: number;
+            };
+        } & {
             id: string;
             createdAt: Date;
             updatedAt: Date;
@@ -64,7 +74,7 @@ export declare class BillingService {
             frozenDate: Date | null;
             frozenUntil: Date | null;
             agreementUrl: string | null;
-        } | null;
+        }) | null;
     } & {
         memberAddress: string | null;
         id: string;

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ArrowLeft, Edit, Mail, Phone, Calendar, Dumbbell } from 'lucide-react';
+import { ArrowLeft, Edit, Mail, Phone, Calendar, Dumbbell, RefreshCw } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,6 +23,7 @@ import NotesSection from './profile-tabs/NotesSection';
 import MembershipTab from './profile-tabs/MembershipTab';
 import BillingTab from './profile-tabs/BillingTab';
 import AttendanceTab from './profile-tabs/AttendanceTab';
+import RenewPlanDialog from '@/components/RenewPlanDialog';
 
 const MemberProfile = () => {
   const { id } = useParams();
@@ -33,6 +34,7 @@ const MemberProfile = () => {
   const [timeline, setTimeline] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
+  const [isRenewOpen, setIsRenewOpen] = useState(false);
   const [trainers, setTrainers] = useState([]);
   const [ptPackages, setPtPackages] = useState([]);
   const [assignForm, setAssignForm] = useState({
@@ -121,7 +123,13 @@ const MemberProfile = () => {
             <p className="text-muted-foreground">{member.memberId}</p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button
+            onClick={() => setIsRenewOpen(true)}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white"
+          >
+            <RefreshCw className="mr-2 h-4 w-4" /> Renew / Change Plan
+          </Button>
           <Button onClick={openAssignModal} className="bg-red-600 hover:bg-red-700 text-white">
             <Dumbbell className="mr-2 h-4 w-4" /> Assign Personal Trainer
           </Button>
@@ -253,7 +261,7 @@ const MemberProfile = () => {
             </TabsContent>
 
             <TabsContent value="membership" className="mt-0 outline-none">
-              <MembershipTab member={member} refreshMember={fetchMember} />
+              <MembershipTab member={member} refreshMember={() => { fetchMember(); fetchTimeline(); }} />
             </TabsContent>
 
             <TabsContent value="billing" className="mt-0 outline-none">
@@ -369,6 +377,16 @@ const MemberProfile = () => {
           </form>
         </DialogContent>
       </Dialog>
+
+      <RenewPlanDialog
+        open={isRenewOpen}
+        onOpenChange={setIsRenewOpen}
+        member={member}
+        onSuccess={() => {
+          fetchMember();
+          fetchTimeline();
+        }}
+      />
     </div>
   );
 };

@@ -2,6 +2,7 @@ import { Controller, Get, Post, Body, Param, Put, Delete, UseGuards, Req } from 
 import { SubscriptionsService } from './subscriptions.service';
 import { CreateMembershipPlanDto } from './dto/create-membership-plan.dto';
 import { AssignPlanDto } from './dto/assign-plan.dto';
+import { RenewSubscriptionDto } from './dto/renew-subscription.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../rbac/guards/roles.guard';
 import { Roles } from '../rbac/decorators/roles.decorator';
@@ -41,8 +42,20 @@ export class SubscriptionsController {
 
   @Roles('OWNER', 'MANAGER')
   @Post('assign')
-  assignPlan(@Body() assignPlanDto: AssignPlanDto) {
-    return this.subscriptionsService.assignPlan(assignPlanDto);
+  assignPlan(@Body() assignPlanDto: AssignPlanDto, @Req() req: any) {
+    return this.subscriptionsService.assignPlan(assignPlanDto, req?.user?.userId);
+  }
+
+  @Roles('OWNER', 'MANAGER', 'RECEPTION')
+  @Post('renew')
+  renewSubscription(@Body() renewDto: RenewSubscriptionDto, @Req() req: any) {
+    return this.subscriptionsService.renewSubscription(renewDto, req?.user?.userId);
+  }
+
+  @Roles('OWNER', 'MANAGER', 'RECEPTION')
+  @Post('sync-expired')
+  syncExpiredSubscriptions() {
+    return this.subscriptionsService.syncExpiredSubscriptions();
   }
 
   @Get()

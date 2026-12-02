@@ -1,20 +1,46 @@
 import { useAuthStore } from '@/store/useAuthStore';
 import api from '../../../lib/api';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, CreditCard, ShieldAlert, Users, FileText, ArrowRightLeft, Upload } from "lucide-react";
+import { Calendar, ShieldAlert, FileText, ArrowRightLeft, Upload, RefreshCw } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import RenewPlanDialog from '@/components/RenewPlanDialog';
 
 const MembershipTab = ({ member, refreshMember }) => {
   const [isFreezing, setIsFreezing] = useState(false);
   const [isTransferring, setIsTransferring] = useState(false);
+  const [isRenewOpen, setIsRenewOpen] = useState(false);
+  const [renewInitialPlanId, setRenewInitialPlanId] = useState('');
 
-  const activeSubscription = member.subscriptions?.find(
-    s => s.status === 'ACTIVE' || s.status === 'FROZEN'
+  const sortedSubscriptions = useMemo(
+    () =>
+      [...(member.subscriptions || [])].sort(
+        (a, b) => new Date(b.endDate) - new Date(a.endDate),
+      ),
+    [member.subscriptions],
   );
+
+  const activeSubscription = sortedSubscriptions.find(
+    (s) => s.status === 'ACTIVE' || s.status === 'FROZEN',
+  );
+  const displaySubscription = activeSubscription || sortedSubscriptions[0] || null;
+
+  const isDisplayExpired = useMemo(() => {
+    if (!displaySubscription) return false;
+    if (displaySubscription.status === 'EXPIRED') return true;
+    if (displaySubscription.status === 'ACTIVE' && displaySubscription.endDate) {
+      return new Date(displaySubscription.endDate) < new Date();
+    }
+    return false;
+  }, [displaySubscription]);
+
+  const openRenewModal = (planId = '') => {
+    setRenewInitialPlanId(planId || displaySubscription?.planId || displaySubscription?.plan?.id || '');
+    setIsRenewOpen(true);
+  };
 
   const handleFreeze = async () => {
     if (!activeSubscription) return;
@@ -75,27 +101,52 @@ const MembershipTab = ({ member, refreshMember }) => {
 
   return (
     <div className="space-y-6">
-      {/* Current Active Plan */}
+      {/* Current / Latest Membership Plan */}
       <Card className="border-primary/20 bg-gradient-to-br from-card to-primary/5">
         <CardHeader>
-          <div className="flex items-start justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div>
-              <CardTitle className="text-2xl flex items-center gap-2">
-                {activeSubscription?.plan?.name || "Unknown Plan"}
-                {activeSubscription?.status === 'ACTIVE' && <Badge className="bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20">Active</Badge>}
-                {activeSubscription?.status === 'FROZEN' && <Badge className="bg-amber-500/10 text-amber-500 hover:bg-amber-500/20">Frozen</Badge>}
+              <CardTitle className="text-2xl flex items-center gap-2 flex-wrap">
+                {displaySubscription?.plan?.name || "No Membership Plan Assigned"}
+                {displaySubscription?.status === 'ACTIVE' && !isDisplayExpired && (
+                  <Badge className="bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20">Active</Badge>
+                )}
+                {displaySubscription?.status === 'FROZEN' && (
+                  <Badge className="bg-amber-500/10 text-amber-500 hover:bg-amber-500/20">Frozen</Badge>
+                )}
+                {isDisplayExpired && (
+                  <Badge className="bg-red-500/15 text-red-500 border border-red-500/30">Expired</Badge>
+                )}
+                {displaySubscription?.status === 'CANCELLED' && (
+                  <Badge variant="outline" className="text-muted-foreground">Cancelled</Badge>
+                )}
               </CardTitle>
               <CardDescription className="mt-2">
-                Primary Membership Plan
+                {activeSubscription && !isDisplayExpired
+                  ? 'Primary Membership Plan — renew to extend or switch packages anytime'
+                  : displaySubscription
+                    ? 'Latest Membership Plan has ended — renew same plan or switch to a new package'
+                    : 'Assign a membership package and generate an invoice'}
               </CardDescription>
             </div>
-            <div className="text-right">
-              <div className="text-2xl font-bold text-primary">
-                ₹{activeSubscription?.plan?.price?.toLocaleString() || 0}
+            <div className="flex flex-col sm:items-end gap-2">
+              <div className="text-left sm:text-right">
+                <div className="text-2xl font-bold text-primary">
+                  ₹{displaySubscription?.plan?.price?.toLocaleString('en-IN') || 0}
+                </div>
+                <div className="text-sm text-muted-foreground">
+                  {displaySubscription?.plan?.durationInMonths
+                    ? `${displaySubscription.plan.durationInMonths} Months`
+                    : 'Not Assigned'}
+                </div>
               </div>
-              <div className="text-sm text-muted-foreground">
-                {activeSubscription?.plan?.durationInMonths} Months
-              </div>
+              <Button
+                onClick={() => openRenewModal()}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              >
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Renew / Change Plan
+              </Button>
             </div>
           </div>
         </CardHeader>
@@ -109,7 +160,7 @@ const MembershipTab = ({ member, refreshMember }) => {
                 <div>
                   <p className="text-sm text-muted-foreground">Start Date</p>
                   <p className="font-medium">
-                    {activeSubscription?.startDate ? format(new Date(activeSubscription.startDate), "MMM dd, yyyy") : 'N/A'}
+                    {displaySubscription?.startDate ? format(new Date(displaySubscription.startDate), "MMM dd, yyyy") : 'N/A'}
                   </p>
                 </div>
               </div>
@@ -118,9 +169,11 @@ const MembershipTab = ({ member, refreshMember }) => {
                   <Calendar className="h-4 w-4 text-primary" />
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Renewal Date</p>
-                  <p className="font-medium">
-                    {activeSubscription?.endDate ? format(new Date(activeSubscription.endDate), "MMM dd, yyyy") : 'N/A'}
+                  <p className="text-sm text-muted-foreground">
+                    {isDisplayExpired ? 'Expired On' : 'Renewal Date'}
+                  </p>
+                  <p className={`font-medium ${isDisplayExpired ? 'text-red-400' : ''}`}>
+                    {displaySubscription?.endDate ? format(new Date(displaySubscription.endDate), "MMM dd, yyyy") : 'N/A'}
                   </p>
                 </div>
               </div>
@@ -144,13 +197,13 @@ const MembershipTab = ({ member, refreshMember }) => {
                   <p className="text-sm text-muted-foreground">Digital Agreement</p>
                   <div className="flex items-center justify-between">
                     <p className="font-medium">
-                      {activeSubscription?.agreementUrl ? (
+                      {displaySubscription?.agreementUrl ? (
                         <span className="text-emerald-500 flex items-center gap-1"><Badge variant="outline" className="text-emerald-500 border-emerald-500/30">Signed</Badge></span>
                       ) : (
                         <span className="text-destructive flex items-center gap-1"><Badge variant="outline" className="text-destructive border-destructive/30">Missing</Badge></span>
                       )}
                     </p>
-                    {!activeSubscription?.agreementUrl && (
+                    {activeSubscription && !activeSubscription?.agreementUrl && (
                       <Button variant="ghost" size="sm" onClick={handleUploadAgreement} className="h-8">
                         <Upload className="h-3 w-3 mr-2" /> Upload
                       </Button>
@@ -162,6 +215,13 @@ const MembershipTab = ({ member, refreshMember }) => {
           </div>
 
           <div className="flex flex-wrap gap-3 mt-8 pt-6 border-t border-border/50">
+            <Button
+              onClick={() => openRenewModal()}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+            >
+              <RefreshCw className="h-4 w-4 mr-2" />
+              {displaySubscription ? 'Renew / Upgrade / Switch Plan' : 'Assign & Activate Plan'}
+            </Button>
             <Button 
               variant="outline" 
               className="bg-background"
@@ -185,30 +245,50 @@ const MembershipTab = ({ member, refreshMember }) => {
       </Card>
       
       {/* Past Subscriptions (If any) */}
-      {member.subscriptions?.filter(s => s.status !== 'ACTIVE' && s.status !== 'FROZEN').length > 0 && (
+      {sortedSubscriptions.filter((s) => s.id !== activeSubscription?.id).length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Past Memberships</CardTitle>
+            <CardTitle className="text-lg">Membership History</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {member.subscriptions
-                .filter(s => s.status !== 'ACTIVE' && s.status !== 'FROZEN')
-                .map(sub => (
-                <div key={sub.id} className="flex items-center justify-between p-4 border rounded-lg bg-muted/20">
+            <div className="space-y-3">
+              {sortedSubscriptions
+                .filter((s) => s.id !== activeSubscription?.id)
+                .map((sub) => (
+                <div key={sub.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border rounded-lg bg-muted/20">
                   <div>
-                    <p className="font-medium">{sub.plan?.name}</p>
+                    <p className="font-medium">{sub.plan?.name || 'Custom Plan'}</p>
                     <p className="text-sm text-muted-foreground">
-                      {format(new Date(sub.startDate), "MMM yyyy")} - {format(new Date(sub.endDate), "MMM yyyy")}
+                      {format(new Date(sub.startDate), "MMM dd, yyyy")} - {format(new Date(sub.endDate), "MMM dd, yyyy")}
                     </p>
                   </div>
-                  <Badge variant="outline">{sub.status}</Badge>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline">{sub.status}</Badge>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => openRenewModal(sub.planId || sub.plan?.id)}
+                      className="h-8 text-xs border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+                      Renew This Plan
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>
           </CardContent>
         </Card>
       )}
+
+      <RenewPlanDialog
+        open={isRenewOpen}
+        onOpenChange={setIsRenewOpen}
+        member={member}
+        currentSubscription={displaySubscription}
+        initialPlanId={renewInitialPlanId}
+        onSuccess={refreshMember}
+      />
     </div>
   );
 };

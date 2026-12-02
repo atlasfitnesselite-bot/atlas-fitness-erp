@@ -11,6 +11,11 @@ import { PayInvoiceDto } from './dto/pay-invoice.dto';
 import { PdfService } from './pdf.service';
 import { EmailService } from './email.service';
 import { SLIM_MEMBER_SELECT } from '../common/prisma-selects';
+import {
+  activateOrRenewMembershipInTx,
+  calculateInvoiceTotals,
+  generateInvoiceNumber,
+} from '../common/membership-renewal.helper';
 import Razorpay from 'razorpay';
 import * as crypto from 'crypto';
 
@@ -22,56 +27,8 @@ export class BillingService {
     private readonly emailService: EmailService,
   ) {}
 
-  /**
-   * Computes GST, CGST, SGST, and totalAmount. Uses nullish coalescing so 0% GST is preserved.
-   */
-  private calculateInvoiceTotals(params: {
-    amount: number;
-    gstRate?: number;
-    discount?: number;
-    discountType?: string;
-    lateFee?: number;
-  }) {
-    const amount = Number(params.amount || 0);
-    const gstRate = params.gstRate ?? 5;
-    const discount = Number(params.discount || 0);
-    const lateFee = Number(params.lateFee || 0);
-
-    let discountVal = 0;
-    if (discount > 0) {
-      discountVal =
-        params.discountType === 'PERCENTAGE'
-          ? (amount * discount) / 100
-          : discount;
-    }
-
-    const taxableAmount = Math.max(0, amount - discountVal);
-    const gstAmount = (taxableAmount * gstRate) / 100;
-    const cgst = gstAmount / 2;
-    const sgst = gstAmount / 2;
-    const totalAmount = taxableAmount + gstAmount + lateFee;
-
-    return { gstRate, gstAmount, cgst, sgst, totalAmount };
-  }
-
-  private async generateInvoiceNumber(): Promise<string> {
-    const year = new Date().getFullYear();
-    const prefix = `INV-${year}-`;
-    const last = await this.prisma.invoice.findFirst({
-      where: { invoiceNumber: { startsWith: prefix } },
-      orderBy: { invoiceNumber: 'desc' },
-      select: { invoiceNumber: true },
-    });
-
-    const lastSeq = last?.invoiceNumber
-      ? parseInt(last.invoiceNumber.split('-')[2] || '0', 10)
-      : 0;
-    const nextSeq = (Number.isNaN(lastSeq) ? 0 : lastSeq) + 1;
-    return `${prefix}${String(nextSeq).padStart(4, '0')}`;
-  }
-
   async createInvoice(data: CreateInvoiceDto) {
-    const totals = this.calculateInvoiceTotals({
+    const totals = calculateInvoiceTotals({
       amount: data.amount,
       gstRate: data.gstRate,
       discount: data.discount,
@@ -86,51 +43,68 @@ export class BillingService {
       paidAmount = totals.totalAmount;
     }
 
-    const invoiceNumber = await this.generateInvoiceNumber();
+    const invoice = await this.prisma.$transaction(async (tx) => {
+      const invoiceNumber = await generateInvoiceNumber(tx);
+      let resolvedSubscriptionId = data.subscriptionId || null;
 
-    const invoice = await this.prisma.invoice.create({
-      data: {
-        invoiceNumber,
-        memberId: data.memberId,
-        subscriptionId: data.subscriptionId || null,
-        planId: data.planId || null,
-        memberGstNumber: data.memberGstNumber,
-        memberPanNumber: data.memberPanNumber,
-        memberAddress: data.memberAddress,
-        amount: data.amount,
-        gstRate: totals.gstRate,
-        gstAmount: totals.gstAmount,
-        cgst: totals.cgst,
-        sgst: totals.sgst,
-        lateFee: data.lateFee || 0,
-        discount: data.discount || 0,
-        discountType: data.discountType || 'AMOUNT',
-        totalAmount: totals.totalAmount,
-        paidAmount,
-        paidDate: normalizedStatus === 'PAID' ? new Date() : null,
-        dueDate: new Date(data.dueDate),
-        status: normalizedStatus,
-        paymentMethod: data.paymentMethod,
-        notes: data.notes,
-      },
-      include: { member: true, subscription: true, plan: true },
-    });
+      // Auto-activate or renew membership when a PAID membership plan invoice is created directly
+      if (normalizedStatus === 'PAID' && data.planId && !resolvedSubscriptionId) {
+        const activation = await activateOrRenewMembershipInTx(tx, {
+          memberId: data.memberId,
+          planId: data.planId,
+          mode: 'EXTEND_EXPIRY',
+          actionLabel: 'Membership Activated via Invoice',
+          extraNotes: `Invoice ${invoiceNumber}`,
+        });
+        resolvedSubscriptionId = activation.subscription.id;
+      }
 
-    if (data.trainerId && Number(data.commissionPercentage || 0) > 0 && totals.totalAmount > 0) {
-      const pct = Number(data.commissionPercentage);
-      const commissionAmt = (totals.totalAmount * pct) / 100;
-      const now = new Date();
-      await this.prisma.trainerCommission.create({
+      const created = await tx.invoice.create({
         data: {
-          trainerId: data.trainerId,
-          sourceId: invoice.id,
-          amount: commissionAmt,
-          status: 'PENDING',
-          month: now.getMonth() + 1,
-          year: now.getFullYear(),
+          invoiceNumber,
+          memberId: data.memberId,
+          subscriptionId: resolvedSubscriptionId,
+          planId: data.planId || null,
+          memberGstNumber: data.memberGstNumber,
+          memberPanNumber: data.memberPanNumber,
+          memberAddress: data.memberAddress,
+          amount: data.amount,
+          gstRate: totals.gstRate,
+          gstAmount: totals.gstAmount,
+          cgst: totals.cgst,
+          sgst: totals.sgst,
+          lateFee: data.lateFee || 0,
+          discount: data.discount || 0,
+          discountType: data.discountType || 'AMOUNT',
+          totalAmount: totals.totalAmount,
+          paidAmount,
+          paidDate: normalizedStatus === 'PAID' ? new Date() : null,
+          dueDate: new Date(data.dueDate),
+          status: normalizedStatus,
+          paymentMethod: data.paymentMethod,
+          notes: data.notes,
         },
+        include: { member: true, subscription: { include: { plan: true } }, plan: true },
       });
-    }
+
+      if (data.trainerId && Number(data.commissionPercentage || 0) > 0 && totals.totalAmount > 0) {
+        const pct = Number(data.commissionPercentage);
+        const commissionAmt = (totals.totalAmount * pct) / 100;
+        const now = new Date();
+        await tx.trainerCommission.create({
+          data: {
+            trainerId: data.trainerId,
+            sourceId: created.id,
+            amount: commissionAmt,
+            status: 'PENDING',
+            month: now.getMonth() + 1,
+            year: now.getFullYear(),
+          },
+        });
+      }
+
+      return created;
+    });
 
     if (invoice.member?.email) {
       this.sendInvoiceEmail(invoice.id).catch((err) => {
@@ -186,7 +160,7 @@ export class BillingService {
     const discountType = data.discountType ?? existing.discountType ?? 'AMOUNT';
     const lateFee = data.lateFee ?? existing.lateFee;
 
-    const totals = this.calculateInvoiceTotals({
+    const totals = calculateInvoiceTotals({
       amount,
       gstRate,
       discount,
@@ -200,37 +174,60 @@ export class BillingService {
       paidAmount = totals.totalAmount;
     }
 
-    return this.prisma.invoice.update({
-      where: { id },
-      data: {
-        planId: data.planId !== undefined ? data.planId : existing.planId,
-        memberGstNumber: data.memberGstNumber ?? existing.memberGstNumber,
-        memberPanNumber: data.memberPanNumber ?? existing.memberPanNumber,
-        memberAddress: data.memberAddress ?? existing.memberAddress,
-        amount,
-        gstRate: totals.gstRate,
-        gstAmount: totals.gstAmount,
-        cgst: totals.cgst,
-        sgst: totals.sgst,
-        lateFee,
-        discount,
-        discountType,
-        totalAmount: totals.totalAmount,
-        paidAmount,
-        status,
-        paidDate:
-          status === 'PAID' && !existing.paidDate ? new Date() : existing.paidDate,
-        dueDate: data.dueDate ? new Date(data.dueDate) : existing.dueDate,
-        paymentMethod: data.paymentMethod ?? existing.paymentMethod,
-        notes: data.notes ?? existing.notes,
-      },
-      include: {
-        member: {
-          select: { ...SLIM_MEMBER_SELECT, gstNumber: true, panNumber: true },
+    const effectivePlanId = data.planId !== undefined ? data.planId : existing.planId;
+
+    return this.prisma.$transaction(async (tx) => {
+      let resolvedSubscriptionId = existing.subscriptionId;
+
+      if (
+        status === 'PAID' &&
+        existing.status !== 'PAID' &&
+        effectivePlanId &&
+        !resolvedSubscriptionId
+      ) {
+        const activation = await activateOrRenewMembershipInTx(tx, {
+          memberId: existing.memberId,
+          planId: effectivePlanId,
+          mode: 'EXTEND_EXPIRY',
+          actionLabel: 'Membership Renewed via Invoice Payment',
+          extraNotes: `Invoice ${existing.invoiceNumber}`,
+        });
+        resolvedSubscriptionId = activation.subscription.id;
+      }
+
+      return tx.invoice.update({
+        where: { id },
+        data: {
+          planId: effectivePlanId,
+          subscriptionId: resolvedSubscriptionId,
+          memberGstNumber: data.memberGstNumber ?? existing.memberGstNumber,
+          memberPanNumber: data.memberPanNumber ?? existing.memberPanNumber,
+          memberAddress: data.memberAddress ?? existing.memberAddress,
+          amount,
+          gstRate: totals.gstRate,
+          gstAmount: totals.gstAmount,
+          cgst: totals.cgst,
+          sgst: totals.sgst,
+          lateFee,
+          discount,
+          discountType,
+          totalAmount: totals.totalAmount,
+          paidAmount,
+          status,
+          paidDate:
+            status === 'PAID' && !existing.paidDate ? new Date() : existing.paidDate,
+          dueDate: data.dueDate ? new Date(data.dueDate) : existing.dueDate,
+          paymentMethod: data.paymentMethod ?? existing.paymentMethod,
+          notes: data.notes ?? existing.notes,
         },
-        subscription: { include: { plan: true } },
-        plan: true,
-      },
+        include: {
+          member: {
+            select: { ...SLIM_MEMBER_SELECT, gstNumber: true, panNumber: true },
+          },
+          subscription: { include: { plan: true } },
+          plan: true,
+        },
+      });
     });
   }
 
@@ -251,25 +248,41 @@ export class BillingService {
     const newPaidAmount = (invoice.paidAmount || 0) + paymentAmt;
     const newStatus = newPaidAmount >= effectiveTotal - 0.01 ? 'PAID' : 'PARTIAL';
 
-    const updated = await this.prisma.invoice.update({
-      where: { id },
-      data: {
-        status: newStatus,
-        paidAmount: newPaidAmount,
-        paidDate: new Date(),
-        paymentMethod: payInvoiceDto.paymentMethod,
-        transactionReference: payInvoiceDto.transactionReference,
-        razorpayOrderId: payInvoiceDto.razorpayOrderId ?? invoice.razorpayOrderId,
-        razorpayPaymentId:
-          payInvoiceDto.razorpayPaymentId ?? invoice.razorpayPaymentId,
-      },
-      include: {
-        member: {
-          select: { ...SLIM_MEMBER_SELECT, gstNumber: true, panNumber: true },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      let resolvedSubscriptionId = invoice.subscriptionId;
+
+      if (newStatus === 'PAID' && invoice.planId && !resolvedSubscriptionId) {
+        const activation = await activateOrRenewMembershipInTx(tx, {
+          memberId: invoice.memberId,
+          planId: invoice.planId,
+          mode: 'EXTEND_EXPIRY',
+          actionLabel: 'Membership Renewed via Invoice Payment',
+          extraNotes: `Invoice ${invoice.invoiceNumber}`,
+        });
+        resolvedSubscriptionId = activation.subscription.id;
+      }
+
+      return tx.invoice.update({
+        where: { id },
+        data: {
+          status: newStatus,
+          subscriptionId: resolvedSubscriptionId,
+          paidAmount: newPaidAmount,
+          paidDate: new Date(),
+          paymentMethod: payInvoiceDto.paymentMethod,
+          transactionReference: payInvoiceDto.transactionReference,
+          razorpayOrderId: payInvoiceDto.razorpayOrderId ?? invoice.razorpayOrderId,
+          razorpayPaymentId:
+            payInvoiceDto.razorpayPaymentId ?? invoice.razorpayPaymentId,
         },
-        subscription: { include: { plan: true } },
-        plan: true,
-      },
+        include: {
+          member: {
+            select: { ...SLIM_MEMBER_SELECT, gstNumber: true, panNumber: true },
+          },
+          subscription: { include: { plan: true } },
+          plan: true,
+        },
+      });
     });
 
     if (updated.member?.email) {

@@ -268,6 +268,7 @@ let MembersService = class MembersService {
                 },
                 subscriptions: {
                     include: { plan: true },
+                    orderBy: [{ endDate: 'desc' }, { startDate: 'desc' }],
                 },
                 ptPackages: true,
             },

@@ -3,7 +3,7 @@ import api from '../../lib/api';
 import React, { useState, useEffect } from 'react';
 import { 
   Users, Search, Filter, Plus, Download, Printer, MoreVertical, 
-  Eye, Edit, Trash, Activity, Archive, Phone 
+  Eye, Edit, Trash, Activity, Archive, Phone, RefreshCw 
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { CustomSelect } from '@/components/ui/custom-select';
+import RenewPlanDialog from '@/components/RenewPlanDialog';
 
 const getCallablePhone = (member) => {
   const mobile = member?.mobile ? String(member.mobile).trim() : '';
@@ -45,6 +46,8 @@ const MemberDirectory = () => {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(50);
   const [meta, setMeta] = useState({ total: 0, totalPages: 1 });
+  const [renewTargetMember, setRenewTargetMember] = useState(null);
+  const [isRenewOpen, setIsRenewOpen] = useState(false);
   
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -400,6 +403,21 @@ const MemberDirectory = () => {
                             </a>
                           </Button>
                         )}
+                        {(member.status === 'EXPIRED' || !member.subscriptions?.[0] || member.subscriptions[0]?.status !== 'ACTIVE') && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setRenewTargetMember(member);
+                              setIsRenewOpen(true);
+                            }}
+                            className="h-8 px-2.5 text-amber-400 border-amber-500/30 hover:bg-amber-500/10"
+                            title="Renew or change membership plan"
+                          >
+                            <RefreshCw className="h-3.5 w-3.5 mr-1" />
+                            Renew
+                          </Button>
+                        )}
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" className="h-8 w-8 p-0">
@@ -415,6 +433,15 @@ const MemberDirectory = () => {
                                 </a>
                               </DropdownMenuItem>
                             )}
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setRenewTargetMember(member);
+                                setIsRenewOpen(true);
+                              }}
+                              className="text-emerald-400"
+                            >
+                              <RefreshCw className="mr-2 h-4 w-4" /> Renew / Change Plan
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => navigate(`/members/${member.id}`)}>
                               <Eye className="mr-2 h-4 w-4" /> View Profile
                             </DropdownMenuItem>
@@ -459,6 +486,15 @@ const MemberDirectory = () => {
           </div>
         </div>
       </Card>
+
+      <RenewPlanDialog
+        open={isRenewOpen}
+        onOpenChange={setIsRenewOpen}
+        member={renewTargetMember}
+        currentSubscription={renewTargetMember?.subscriptions?.[0] || null}
+        plans={plans}
+        onSuccess={fetchMembers}
+      />
     </div>
   );
 };

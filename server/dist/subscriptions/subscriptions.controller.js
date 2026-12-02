@@ -17,6 +17,7 @@ const common_1 = require("@nestjs/common");
 const subscriptions_service_1 = require("./subscriptions.service");
 const create_membership_plan_dto_1 = require("./dto/create-membership-plan.dto");
 const assign_plan_dto_1 = require("./dto/assign-plan.dto");
+const renew_subscription_dto_1 = require("./dto/renew-subscription.dto");
 const passport_1 = require("@nestjs/passport");
 const roles_guard_1 = require("../rbac/guards/roles.guard");
 const roles_decorator_1 = require("../rbac/decorators/roles.decorator");
@@ -40,8 +41,14 @@ let SubscriptionsController = class SubscriptionsController {
     deletePlan(id) {
         return this.subscriptionsService.deletePlan(id);
     }
-    assignPlan(assignPlanDto) {
-        return this.subscriptionsService.assignPlan(assignPlanDto);
+    assignPlan(assignPlanDto, req) {
+        return this.subscriptionsService.assignPlan(assignPlanDto, req?.user?.userId);
+    }
+    renewSubscription(renewDto, req) {
+        return this.subscriptionsService.renewSubscription(renewDto, req?.user?.userId);
+    }
+    syncExpiredSubscriptions() {
+        return this.subscriptionsService.syncExpiredSubscriptions();
     }
     getSubscriptions() {
         return this.subscriptionsService.getSubscriptions();
@@ -90,10 +97,27 @@ __decorate([
     (0, roles_decorator_1.Roles)('OWNER', 'MANAGER'),
     (0, common_1.Post)('assign'),
     __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [assign_plan_dto_1.AssignPlanDto]),
+    __metadata("design:paramtypes", [assign_plan_dto_1.AssignPlanDto, Object]),
     __metadata("design:returntype", void 0)
 ], SubscriptionsController.prototype, "assignPlan", null);
+__decorate([
+    (0, roles_decorator_1.Roles)('OWNER', 'MANAGER', 'RECEPTION'),
+    (0, common_1.Post)('renew'),
+    __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [renew_subscription_dto_1.RenewSubscriptionDto, Object]),
+    __metadata("design:returntype", void 0)
+], SubscriptionsController.prototype, "renewSubscription", null);
+__decorate([
+    (0, roles_decorator_1.Roles)('OWNER', 'MANAGER', 'RECEPTION'),
+    (0, common_1.Post)('sync-expired'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], SubscriptionsController.prototype, "syncExpiredSubscriptions", null);
 __decorate([
     (0, common_1.Get)(),
     __metadata("design:type", Function),

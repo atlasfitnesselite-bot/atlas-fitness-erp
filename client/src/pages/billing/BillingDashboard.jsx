@@ -896,6 +896,11 @@ export default function BillingDashboard() {
                   Personal Training (No GST)
                 </Button>
               </div>
+              {form.billType === 'MEMBERSHIP' && (
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-400">
+                  Marking a Membership Plan invoice as <strong>PAID</strong> automatically activates or extends the member's subscription cycle. For plan upgrades or custom start dates, you can also use <strong>Renew / Change Plan</strong> from Members or Subscriptions.
+                </div>
+              )}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
