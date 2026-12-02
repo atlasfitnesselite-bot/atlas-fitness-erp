@@ -125,6 +125,11 @@ let AttendanceController = class AttendanceController {
             throw new common_1.UnauthorizedException();
         return this.attendanceService.createCorrection(req.user.id, data);
     }
+    async adminUpsertRecord(req, data) {
+        if (!req.user || !req.user.id)
+            throw new common_1.UnauthorizedException();
+        return this.attendanceService.adminUpsertRecord(req.user.id, data);
+    }
     async handleCorrection(id, req, data) {
         if (!req.user || !req.user.id)
             throw new common_1.UnauthorizedException();
@@ -347,6 +352,16 @@ __decorate([
     __metadata("design:paramtypes", [Object, attendance_dto_1.CreateCorrectionDto]),
     __metadata("design:returntype", Promise)
 ], AttendanceController.prototype, "requestCorrection", null);
+__decorate([
+    (0, common_1.UseGuards)((0, passport_1.AuthGuard)('jwt'), roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)('OWNER', 'MANAGER'),
+    (0, common_1.Post)('manual-record'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, attendance_dto_1.AdminUpsertAttendanceDto]),
+    __metadata("design:returntype", Promise)
+], AttendanceController.prototype, "adminUpsertRecord", null);
 __decorate([
     (0, common_1.UseGuards)((0, passport_1.AuthGuard)('jwt'), roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)('OWNER', 'MANAGER'),

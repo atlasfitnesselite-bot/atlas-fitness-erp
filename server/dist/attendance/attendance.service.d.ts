@@ -1,14 +1,21 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { EventsGateway } from '../events/events.gateway';
 import { NotificationsService } from '../notifications/notifications.service';
-import { CheckInOutDto, UpdateSettingsDto, CreateCorrectionDto, UpdateCorrectionDto } from './dto/attendance.dto';
+import { CheckInOutDto, UpdateSettingsDto, CreateCorrectionDto, UpdateCorrectionDto, AdminUpsertAttendanceDto } from './dto/attendance.dto';
 export declare class AttendanceService {
     private prisma;
     private eventsGateway;
     private notificationsService;
     constructor(prisma: PrismaService, eventsGateway: EventsGateway, notificationsService: NotificationsService);
+    private resolveTimeZone;
+    private getTzDateParts;
+    private getTzOffsetMs;
+    private createZonedDateTime;
+    private parseDateTimeInput;
     private getLocalDateString;
     private getNormalizedDate;
+    private evaluateClockIn;
+    private evaluateClockOut;
     getSettings(): Promise<{
         id: string;
         timezone: string;
@@ -201,6 +208,21 @@ export declare class AttendanceService {
                 status: string;
                 hashedPin: string | null;
             };
+            corrections: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                reason: string;
+                employeeId: string;
+                status: string;
+                type: string;
+                correctedDate: Date;
+                correctedTime: Date;
+                attendanceId: string | null;
+                requestedById: string;
+                approvedById: string | null;
+                originalTime: Date | null;
+            }[];
         } & {
             overtime: number;
             earlyExit: boolean;
@@ -512,5 +534,70 @@ export declare class AttendanceService {
         requestedById: string;
         approvedById: string | null;
         originalTime: Date | null;
+    }>;
+    adminUpsertRecord(adminUserId: string, data: AdminUpsertAttendanceDto): Promise<{
+        employee: {
+            department: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                name: string;
+                managerId: string | null;
+                status: string;
+                description: string | null;
+                code: string;
+            } | null;
+            designation: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                name: string;
+                status: string;
+                description: string | null;
+                level: string | null;
+            } | null;
+        } & {
+            id: string;
+            email: string;
+            userId: string | null;
+            createdAt: Date;
+            updatedAt: Date;
+            employeeId: string;
+            firstName: string;
+            lastName: string;
+            profilePicture: string | null;
+            gender: string | null;
+            dateOfBirth: Date | null;
+            bloodGroup: string | null;
+            maritalStatus: string | null;
+            nationality: string | null;
+            mobile: string | null;
+            departmentId: string | null;
+            designationId: string | null;
+            employmentTypeId: string | null;
+            joiningDate: Date;
+            probationEnd: Date | null;
+            confirmationDate: Date | null;
+            managerId: string | null;
+            workLocation: string | null;
+            status: string;
+            hashedPin: string | null;
+        };
+    } & {
+        overtime: number;
+        earlyExit: boolean;
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        employeeId: string;
+        status: string;
+        date: Date;
+        clockIn: Date | null;
+        clockOut: Date | null;
+        breakStart: Date | null;
+        breakEnd: Date | null;
+        workingHours: number;
+        breakDuration: number;
+        lateMinutes: number;
     }>;
 }

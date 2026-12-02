@@ -61,7 +61,7 @@ export function CustomSelect({
              return null; // Don't render the placeholder option inside the dropdown list
           }
           return (
-            <SelectItem key={`${opt.value}-?{index}`} value={String(opt.value)}>
+            <SelectItem key={`${opt.value}-${index}`} value={String(opt.value)}>
               {opt.label}
             </SelectItem>
           );

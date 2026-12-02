@@ -17,29 +17,24 @@ export default function FinanceReport() {
 
   if (!report) return <div className="p-8">Loading financial data...</div>
 
-  const totalRevenue = report.totalRevenue + report.merchandiseSales
-  const totalExpenses = report.expenses || 42300 // Fallback if 0
-  const netIncome = totalRevenue - totalExpenses
-  const profitMargin = Math.round((netIncome / totalRevenue) * 100)
+  // backend totalRevenue already includes invoiceRevenue + merchandiseSales
+  const totalRevenue = Number(report.totalRevenue || 0)
+  const totalExpenses = Number(report.expenses ?? ((report.operatingExpenses || 0) + (report.payrollExpense || 0)))
+  const netIncome = Math.round((totalRevenue - totalExpenses) * 100) / 100
+  const profitMargin = totalRevenue > 0 ? Math.round((netIncome / totalRevenue) * 100) : 0
+  const expenseRows = Array.isArray(report.expenseBreakdown) ? report.expenseBreakdown : []
 
   const handleExportCSV = () => {
     const csvRows = []
     csvRows.push(['Finance Report'])
-    csvRows.push(['Gross Profit', totalRevenue])
+    csvRows.push(['Total Revenue', totalRevenue])
     csvRows.push(['Total Expenses', totalExpenses])
     csvRows.push(['Net Income', netIncome])
     csvRows.push(['Profit Margin', `${profitMargin}%`])
     csvRows.push([])
-    csvRows.push(['Category', 'Budget', 'Actual', 'Variance'])
-    const expenses = [
-      { cat: 'Payroll', bud: '₹25,000', act: '₹24,500', var: '+₹500' },
-      { cat: 'Facility Rent', bud: '₹10,000', act: '₹10,000', var: '₹0' },
-      { cat: 'Equipment Maintenance', bud: '₹2,000', act: '₹3,200', var: '-₹1,200' },
-      { cat: 'Marketing', bud: '₹4,000', act: '₹3,500', var: '+₹500' },
-      { cat: 'Utilities', bud: '₹1,500', act: '₹1,100', var: '+₹400' },
-    ]
-    expenses.forEach(row => {
-      csvRows.push([row.cat, row.bud, row.act, row.var])
+    csvRows.push(['Category', 'Actual Amount (INR)', 'Share (%)'])
+    expenseRows.forEach(row => {
+      csvRows.push([`"${String(row.category || '').replace(/"/g, '""')}"`, row.amount, `${row.pct}%`])
     })
 
     const csvContent = "data:text/csv;charset=utf-8," + csvRows.map(e => e.join(",")).join("\n")
@@ -72,10 +67,10 @@ export default function FinanceReport() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="bg-card border-border">
           <CardContent className="p-6">
-            <p className="text-sm font-medium text-muted-foreground mb-1">Gross Profit</p>
-            <h3 className="text-3xl font-bold text-foreground">₹{totalRevenue.toLocaleString()}</h3>
-            <div className="mt-4 text-sm font-medium text-emerald-600 flex items-center gap-1">
-              <ArrowUpRight className="h-4 w-4" /> +12.5% vs last period
+            <p className="text-sm font-medium text-muted-foreground mb-1">Total Revenue</p>
+            <h3 className="text-3xl font-bold text-foreground">₹{totalRevenue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</h3>
+            <div className="mt-4 text-xs font-medium text-emerald-500 flex items-center gap-1">
+              <ArrowUpRight className="h-4 w-4" /> Collected Invoices + Cafe
             </div>
           </CardContent>
         </Card>
@@ -83,18 +78,18 @@ export default function FinanceReport() {
         <Card className="bg-card border-border">
           <CardContent className="p-6">
             <p className="text-sm font-medium text-muted-foreground mb-1">Total Expenses</p>
-            <h3 className="text-3xl font-bold text-foreground">₹{totalExpenses.toLocaleString()}</h3>
-            <div className="mt-4 text-sm font-medium text-rose-600 flex items-center gap-1">
-              <ArrowDownRight className="h-4 w-4" /> -2.4% vs last period
+            <h3 className="text-3xl font-bold text-foreground">₹{totalExpenses.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</h3>
+            <div className="mt-4 text-xs font-medium text-rose-500 flex items-center gap-1">
+              <ArrowDownRight className="h-4 w-4" /> Operating (₹{Number(report.operatingExpenses || 0).toLocaleString('en-IN')}) + Payroll (₹{Number(report.payrollExpense || 0).toLocaleString('en-IN')})
             </div>
           </CardContent>
         </Card>
 
         <Card className="bg-gradient-to-br from-slate-900 to-slate-800 text-white border-0">
           <CardContent className="p-6">
-            <p className="text-sm font-medium text-foreground mb-1">Net Income</p>
-            <h3 className="text-3xl font-bold text-white">₹{netIncome.toLocaleString()}</h3>
-            <div className="mt-4 text-sm font-medium text-emerald-400 flex items-center gap-1">
+            <p className="text-sm font-medium text-slate-300 mb-1">Net Income</p>
+            <h3 className="text-3xl font-bold text-white">₹{netIncome.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</h3>
+            <div className={`mt-4 text-sm font-medium flex items-center gap-1 ${netIncome >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
               <ArrowUpRight className="h-4 w-4" /> Profit margin: {profitMargin}%
             </div>
           </CardContent>
@@ -111,28 +106,28 @@ export default function FinanceReport() {
               <thead className="text-xs text-muted-foreground uppercase bg-background">
                 <tr>
                   <th className="px-6 py-3 rounded-tl-lg">Category</th>
-                  <th className="px-6 py-3">Budget</th>
-                  <th className="px-6 py-3">Actual</th>
-                  <th className="px-6 py-3 rounded-tr-lg">Variance</th>
+                  <th className="px-6 py-3">Actual Spend</th>
+                  <th className="px-6 py-3 rounded-tr-lg">Share of Expenses</th>
                 </tr>
               </thead>
               <tbody>
-                {[
-                  { cat: 'Payroll', bud: '₹25,000', act: '₹24,500', var: '+₹500', isPos: true },
-                  { cat: 'Facility Rent', bud: '₹10,000', act: '₹10,000', var: '₹0', isPos: true },
-                  { cat: 'Equipment Maintenance', bud: '₹2,000', act: '₹3,200', var: '-₹1,200', isPos: false },
-                  { cat: 'Marketing', bud: '₹4,000', act: '₹3,500', var: '+₹500', isPos: true },
-                  { cat: 'Utilities', bud: '₹1,500', act: '₹1,100', var: '+₹400', isPos: true },
-                ].map((row, i) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-0">
-                    <td className="px-6 py-4 font-medium text-foreground">{row.cat}</td>
-                    <td className="px-6 py-4">{row.bud}</td>
-                    <td className="px-6 py-4">{row.act}</td>
-                    <td className={`px-6 py-4 font-bold ${row.isPos ? 'text-emerald-600' : 'text-rose-600'}`}>
-                      {row.var}
+                {expenseRows.length > 0 ? (
+                  expenseRows.map((row, i) => (
+                    <tr key={i} className="border-b border-border last:border-0">
+                      <td className="px-6 py-4 font-medium text-foreground">{row.category}</td>
+                      <td className="px-6 py-4 font-semibold text-foreground">
+                        ₹{Number(row.amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                      </td>
+                      <td className="px-6 py-4 text-muted-foreground font-medium">{row.pct}%</td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="3" className="px-6 py-6 text-center text-muted-foreground">
+                      No operating expenses or salary slips recorded yet.
                     </td>
                   </tr>
-                ))}
+                )}
               </tbody>
             </table>
           </div>

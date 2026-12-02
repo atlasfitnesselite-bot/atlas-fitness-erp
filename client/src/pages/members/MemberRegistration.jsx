@@ -201,9 +201,11 @@ const MemberRegistration = () => {
       });
       navigate(`/members/${data.id}`);
     } catch (error) {
+      const serverMsg = error.response?.data?.message;
+      const readableMsg = Array.isArray(serverMsg) ? serverMsg.join(', ') : serverMsg;
       toast({
         title: "Error",
-        description: error.message || "Failed to register member",
+        description: readableMsg || error.message || "Failed to register member",
         variant: "destructive"
       });
     } finally {
@@ -250,8 +252,8 @@ const MemberRegistration = () => {
               <Input id="firstName" name="firstName" required value={formData.firstName} onChange={handleChange} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="lastName">Last Name *</Label>
-              <Input id="lastName" name="lastName" required value={formData.lastName} onChange={handleChange} />
+              <Label htmlFor="lastName">Last Name</Label>
+              <Input id="lastName" name="lastName" placeholder="Optional" value={formData.lastName} onChange={handleChange} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="gender">Gender</Label>
@@ -484,6 +486,13 @@ const MemberRegistration = () => {
               </div>
             </CardContent>
           </Card>
+        </div>
+
+        <div className="flex justify-end gap-3 pt-2">
+          <Button type="button" variant="outline" onClick={() => navigate('/members')}>Cancel</Button>
+          <Button type="submit" disabled={loading || initialLoading}>
+            <Save className="mr-2 h-4 w-4" /> {loading ? 'Saving...' : (id ? 'Update Member' : 'Save Member')}
+          </Button>
         </div>
       </form>
       )}

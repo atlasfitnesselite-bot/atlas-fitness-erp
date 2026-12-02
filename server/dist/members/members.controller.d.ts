@@ -115,6 +115,32 @@ export declare class MembersController {
             referredBy: string | null;
             leadSource: string | null;
         } | null;
+        subscriptions: ({
+            plan: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                name: string;
+                isActive: boolean;
+                description: string | null;
+                price: number;
+                gstRate: number;
+                durationInMonths: number;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            status: string;
+            startDate: Date;
+            endDate: Date;
+            memberId: string;
+            planId: string;
+            isFrozen: boolean;
+            frozenDate: Date | null;
+            frozenUntil: Date | null;
+            agreementUrl: string | null;
+        })[];
     } & {
         id: string;
         gstNumber: string | null;

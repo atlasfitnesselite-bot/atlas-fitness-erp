@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from './store/useAuthStore'
 import DashboardLayout from './layouts/DashboardLayout'
@@ -6,75 +7,76 @@ import Login from './pages/auth/Login'
 import ForgotPassword from './pages/auth/ForgotPassword'
 import ResetPassword from './pages/auth/ResetPassword'
 import Dashboard from './pages/dashboard/Dashboard'
-import Profile from './pages/profile/Profile'
-import Settings from './pages/settings/Settings'
 import NotFound from './pages/NotFound'
 import Forbidden from './pages/Forbidden'
 import ServerError from './pages/ServerError'
 import { Toaster } from './components/ui/toaster'
-import EmployeeList from './pages/hrms/EmployeeList'
-import EmployeeProfile from './pages/hrms/EmployeeProfile'
-import Departments from './pages/hrms/Departments'
-import Designations from './pages/hrms/Designations'
-import EmploymentTypes from './pages/hrms/EmploymentTypes'
-import OrgStructure from './pages/hrms/OrgStructure'
-import KioskLayout from './pages/kiosk/KioskLayout'
-import KioskSuccess from './pages/kiosk/KioskSuccess'
-import AttendanceDashboard from './pages/attendance/AttendanceDashboard'
-import AttendanceAnalytics from './pages/attendance/AttendanceAnalytics'
-import AttendanceReports from './pages/attendance/AttendanceReports'
-import AttendanceCorrections from './pages/attendance/AttendanceCorrections'
-import PayrollDashboard from './pages/payroll/PayrollDashboard'
-import AttendanceHistory from './pages/attendance/AttendanceHistory'
-import AttendanceSettings from './pages/attendance/AttendanceSettings'
-import ShiftDashboard from './pages/shift/ShiftDashboard'
-import ShiftList from './pages/shift/ShiftList'
-import ShiftCalendar from './pages/shift/ShiftCalendar'
-import ShiftAssignment from './pages/shift/ShiftAssignment'
-import ShiftAssignmentsList from './pages/shift/ShiftAssignmentsList'
-import ShiftRequests from './pages/shift/ShiftRequests'
-import LeaveDashboard from './pages/leave/LeaveDashboard'
-import LeaveTypes from './pages/leave/LeaveTypes'
-import LeaveBalance from './pages/leave/LeaveBalance'
-import LeaveRequests from './pages/leave/LeaveRequests'
-import LeaveCalendar from './pages/leave/LeaveCalendar'
-import HolidayCalendar from './pages/leave/HolidayCalendar'
-import LeaveReports from './pages/leave/LeaveReports'
-import MemberDirectory from './pages/members/MemberDirectory'
-import MemberRegistration from './pages/members/MemberRegistration'
-import MemberProfile from './pages/members/MemberProfile'
-import BillingDashboard from './pages/billing/BillingDashboard'
+
+const Profile = lazy(() => import('./pages/profile/Profile'))
+const Settings = lazy(() => import('./pages/settings/Settings'))
+const EmployeeList = lazy(() => import('./pages/hrms/EmployeeList'))
+const EmployeeProfile = lazy(() => import('./pages/hrms/EmployeeProfile'))
+const Departments = lazy(() => import('./pages/hrms/Departments'))
+const Designations = lazy(() => import('./pages/hrms/Designations'))
+const EmploymentTypes = lazy(() => import('./pages/hrms/EmploymentTypes'))
+const OrgStructure = lazy(() => import('./pages/hrms/OrgStructure'))
+const KioskLayout = lazy(() => import('./pages/kiosk/KioskLayout'))
+const KioskSuccess = lazy(() => import('./pages/kiosk/KioskSuccess'))
+const AttendanceDashboard = lazy(() => import('./pages/attendance/AttendanceDashboard'))
+const AttendanceAnalytics = lazy(() => import('./pages/attendance/AttendanceAnalytics'))
+const AttendanceReports = lazy(() => import('./pages/attendance/AttendanceReports'))
+const AttendanceCorrections = lazy(() => import('./pages/attendance/AttendanceCorrections'))
+const PayrollDashboard = lazy(() => import('./pages/payroll/PayrollDashboard'))
+const AttendanceHistory = lazy(() => import('./pages/attendance/AttendanceHistory'))
+const AttendanceSettings = lazy(() => import('./pages/attendance/AttendanceSettings'))
+const ShiftDashboard = lazy(() => import('./pages/shift/ShiftDashboard'))
+const ShiftList = lazy(() => import('./pages/shift/ShiftList'))
+const ShiftCalendar = lazy(() => import('./pages/shift/ShiftCalendar'))
+const ShiftAssignment = lazy(() => import('./pages/shift/ShiftAssignment'))
+const ShiftAssignmentsList = lazy(() => import('./pages/shift/ShiftAssignmentsList'))
+const ShiftRequests = lazy(() => import('./pages/shift/ShiftRequests'))
+const LeaveDashboard = lazy(() => import('./pages/leave/LeaveDashboard'))
+const LeaveTypes = lazy(() => import('./pages/leave/LeaveTypes'))
+const LeaveBalance = lazy(() => import('./pages/leave/LeaveBalance'))
+const LeaveRequests = lazy(() => import('./pages/leave/LeaveRequests'))
+const LeaveCalendar = lazy(() => import('./pages/leave/LeaveCalendar'))
+const HolidayCalendar = lazy(() => import('./pages/leave/HolidayCalendar'))
+const LeaveReports = lazy(() => import('./pages/leave/LeaveReports'))
+const MemberDirectory = lazy(() => import('./pages/members/MemberDirectory'))
+const MemberRegistration = lazy(() => import('./pages/members/MemberRegistration'))
+const MemberProfile = lazy(() => import('./pages/members/MemberProfile'))
+const BillingDashboard = lazy(() => import('./pages/billing/BillingDashboard'))
 // PT Module
-import PTCalendar from './pages/pt/PTCalendar'
-import MemberFitnessHub from './pages/pt/MemberFitnessHub'
-import BodyMeasurements from './pages/pt/BodyMeasurements'
-import WorkoutNotes from './pages/pt/WorkoutNotes'
-import ClientFeedback from './pages/pt/ClientFeedback'
-import PTProgress from './pages/pt/PTProgress'
-import ClientProgressProfile from './pages/pt/ClientProgressProfile'
-import PTEarnings from './pages/pt/PTEarnings'
-import TrainerLeaderboard from './pages/pt/TrainerLeaderboard'
-import PTDashboard from './pages/pt/PTDashboard'
-import ExpensesDashboard from './pages/expenses/ExpensesDashboard'
-import AssetsDashboard from './pages/assets/AssetsDashboard'
-import SecurityDashboard from './pages/security/SecurityDashboard'
-import KioskTerminal from './pages/kiosk/KioskTerminal'
-import SalesReport from './pages/reports/SalesReport'
-import FinanceReport from './pages/reports/FinanceReport'
-import ComprehensiveReports from './pages/reports/ComprehensiveReports'
-import AnalyticsDashboard from './pages/analytics/AnalyticsDashboard'
-import CafeDashboard from './pages/cafe/CafeDashboard'
-import CleaningDashboard from './pages/cleaning/CleaningDashboard'
-import Notifications from './pages/notifications/Notifications'
-import ChatPage from './pages/chat/ChatPage'
-import SubscriptionsDashboard from './pages/subscriptions/SubscriptionsDashboard'
-import EquipmentDashboard from './pages/equipment/EquipmentDashboard'
-import TaskBoard from './pages/tasks/TaskBoard'
-import MyTasks from './pages/tasks/MyTasks'
-import DocumentCenter from './pages/documents/DocumentCenter'
-import TransformationTimeline from './pages/pt/TransformationTimeline'
-import ClientPhotos from './pages/pt/ClientPhotos'
-import PersonalTrainersHub from './pages/pt/PersonalTrainersHub'
+const PTCalendar = lazy(() => import('./pages/pt/PTCalendar'))
+const MemberFitnessHub = lazy(() => import('./pages/pt/MemberFitnessHub'))
+const BodyMeasurements = lazy(() => import('./pages/pt/BodyMeasurements'))
+const WorkoutNotes = lazy(() => import('./pages/pt/WorkoutNotes'))
+const ClientFeedback = lazy(() => import('./pages/pt/ClientFeedback'))
+const PTProgress = lazy(() => import('./pages/pt/PTProgress'))
+const ClientProgressProfile = lazy(() => import('./pages/pt/ClientProgressProfile'))
+const PTEarnings = lazy(() => import('./pages/pt/PTEarnings'))
+const TrainerLeaderboard = lazy(() => import('./pages/pt/TrainerLeaderboard'))
+const PTDashboard = lazy(() => import('./pages/pt/PTDashboard'))
+const ExpensesDashboard = lazy(() => import('./pages/expenses/ExpensesDashboard'))
+const AssetsDashboard = lazy(() => import('./pages/assets/AssetsDashboard'))
+const SecurityDashboard = lazy(() => import('./pages/security/SecurityDashboard'))
+const KioskTerminal = lazy(() => import('./pages/kiosk/KioskTerminal'))
+const SalesReport = lazy(() => import('./pages/reports/SalesReport'))
+const FinanceReport = lazy(() => import('./pages/reports/FinanceReport'))
+const ComprehensiveReports = lazy(() => import('./pages/reports/ComprehensiveReports'))
+const AnalyticsDashboard = lazy(() => import('./pages/analytics/AnalyticsDashboard'))
+const CafeDashboard = lazy(() => import('./pages/cafe/CafeDashboard'))
+const CleaningDashboard = lazy(() => import('./pages/cleaning/CleaningDashboard'))
+const Notifications = lazy(() => import('./pages/notifications/Notifications'))
+const ChatPage = lazy(() => import('./pages/chat/ChatPage'))
+const SubscriptionsDashboard = lazy(() => import('./pages/subscriptions/SubscriptionsDashboard'))
+const EquipmentDashboard = lazy(() => import('./pages/equipment/EquipmentDashboard'))
+const TaskBoard = lazy(() => import('./pages/tasks/TaskBoard'))
+const MyTasks = lazy(() => import('./pages/tasks/MyTasks'))
+const DocumentCenter = lazy(() => import('./pages/documents/DocumentCenter'))
+const TransformationTimeline = lazy(() => import('./pages/pt/TransformationTimeline'))
+const ClientPhotos = lazy(() => import('./pages/pt/ClientPhotos'))
+const PersonalTrainersHub = lazy(() => import('./pages/pt/PersonalTrainersHub'))
 
 // A simple protected route wrapper
 function ProtectedRoute({ children }) {
@@ -103,8 +105,9 @@ function RoleProtectedRoute({ children, allowedRoles }) {
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        {/* Auth Routes */}
+      <Suspense fallback={<div className="flex min-h-[240px] items-center justify-center text-sm text-muted-foreground">Loading page...</div>}>
+        <Routes>
+          {/* Auth Routes */}
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<Login />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -385,11 +388,12 @@ function App() {
         {/* Redirects */}
         <Route path="/dashboard" element={<Navigate to="/" replace />} />
 
-        {/* Error Routes */}
-        <Route path="/403" element={<Forbidden />} />
-        <Route path="/500" element={<ServerError />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+          {/* Error Routes */}
+          <Route path="/403" element={<Forbidden />} />
+          <Route path="/500" element={<ServerError />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
       <Toaster />
     </BrowserRouter>
   )

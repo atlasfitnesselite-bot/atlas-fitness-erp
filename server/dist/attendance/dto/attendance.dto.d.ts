@@ -31,3 +31,11 @@ export declare class UpdateCorrectionDto {
     status: string;
     reason?: string;
 }
+export declare class AdminUpsertAttendanceDto {
+    employeeId: string;
+    date: string;
+    clockIn?: string;
+    clockOut?: string;
+    status?: string;
+    notes?: string;
+}

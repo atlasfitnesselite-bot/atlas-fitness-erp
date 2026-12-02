@@ -99,3 +99,27 @@ export class UpdateCorrectionDto {
   @IsString()
   reason?: string; // Rejection/approval comments
 }
+
+export class AdminUpsertAttendanceDto {
+  @IsString()
+  employeeId: string;
+
+  @IsString()
+  date: string; // YYYY-MM-DD
+
+  @IsOptional()
+  @IsString()
+  clockIn?: string; // ISO string or HH:mm
+
+  @IsOptional()
+  @IsString()
+  clockOut?: string; // ISO string or HH:mm
+
+  @IsOptional()
+  @IsString()
+  status?: string; // PRESENT, LATE, HALF_DAY, ABSENT
+
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}

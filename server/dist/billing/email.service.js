@@ -136,6 +136,9 @@ let EmailService = class EmailService {
             port,
             secure: port === 465,
             auth: { user, pass },
+            connectionTimeout: 8000,
+            greetingTimeout: 8000,
+            socketTimeout: 10000,
         });
         const branding = (0, atlas_branding_1.resolveCompanyBranding)(settings);
         return {

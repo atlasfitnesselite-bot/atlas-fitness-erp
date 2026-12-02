@@ -193,16 +193,17 @@ let PdfService = class PdfService {
                     return hasUnicodeFont ? formatted : formatted.replace('₹', 'Rs. ');
                 };
                 const branding = (0, atlas_branding_1.resolveCompanyBranding)(companySettings);
-                const logoPath = (0, atlas_branding_1.resolveAssetFile)('atlas-logo.png', companySettings?.companyLogo);
+                const logoPath = (0, atlas_branding_1.resolveAssetFile)('atlas-standing-logo.png') ||
+                    (0, atlas_branding_1.resolveAssetFile)('atlas-logo.png', companySettings?.companyLogo);
                 const stampPath = (0, atlas_branding_1.resolveAssetFile)('stamp.png');
                 const topGrad = doc.linearGradient(0, 0, PAGE_W, 0);
                 topGrad.stop(0, CRIMSON).stop(1, CRIMSON_BRIGHT);
                 doc.rect(0, 0, PAGE_W, 7).fill(topGrad);
-                let leftY = 20;
+                let leftY = 18;
                 if (logoPath) {
                     try {
-                        doc.image(logoPath, MARGIN_X, leftY, { fit: [100, 38] });
-                        leftY += 42;
+                        doc.image(logoPath, MARGIN_X, leftY, { fit: [108, 46] });
+                        leftY += 49;
                     }
                     catch {
                     }
@@ -296,11 +297,13 @@ let PdfService = class PdfService {
                         'Unknown Member'
                     : 'Unknown Member';
                 const memberCode = invoice.member?.memberId || invoice.memberId || '—';
-                const memberPhone = invoice.member?.mobile || invoice.member?.phone || '';
+                const rawMobile = invoice.member?.mobile ? String(invoice.member.mobile) : '';
+                const memberPhone = (rawMobile && !rawMobile.startsWith('LEGACY-') ? rawMobile : '') ||
+                    invoice.member?.altMobile ||
+                    invoice.member?.phone ||
+                    'N/A';
                 const memberEmail = invoice.member?.email || '';
-                const line2Parts = [`Member ID: ${memberCode}`];
-                if (memberPhone)
-                    line2Parts.push(`Phone: ${memberPhone}`);
+                const line2Parts = [`Member ID: ${memberCode}`, `Phone: ${memberPhone}`];
                 if (memberEmail)
                     line2Parts.push(`Email: ${memberEmail}`);
                 const taxParts = [];

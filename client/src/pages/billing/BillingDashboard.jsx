@@ -36,6 +36,13 @@ const getMemberFullName = (inv) => {
   return inv?.memberName || 'Unknown';
 };
 
+const getMemberPhone = (member) => {
+  if (!member) return '';
+  const mobile = member.mobile ? String(member.mobile) : '';
+  if (mobile && !mobile.startsWith('LEGACY-')) return mobile;
+  return member.altMobile || member.phone || '';
+};
+
 const getEffectiveTotal = (inv) => {
   if (!inv) return 0;
   return inv.totalAmount > 0 ? inv.totalAmount : inv.amount || 0;
@@ -245,6 +252,17 @@ export default function BillingDashboard() {
     }));
   };
 
+  const handleMemberChange = (memberId) => {
+    const selected = members.find((m) => m.id === memberId);
+    setForm((prev) => ({
+      ...prev,
+      memberId,
+      memberGstNumber: selected?.gstNumber || '',
+      memberPanNumber: selected?.panNumber || '',
+      memberAddress: selected?.address || '',
+    }));
+  };
+
   const handlePlanChange = (planId) => {
     const plan = plans.find((p) => p.id === planId);
     setForm((prev) => {
@@ -302,6 +320,8 @@ export default function BillingDashboard() {
         memberId: '',
         planId: '',
         ptPackageId: '',
+        trainerId: '',
+        commissionPercentage: '',
         amount: '',
         gstRate: '5',
         discount: '0',
@@ -682,9 +702,12 @@ export default function BillingDashboard() {
                         </TableCell>
                         <TableCell>
                           <div className="font-medium">{getMemberFullName(invoice)}</div>
-                          {invoice.member?.memberId && (
-                            <div className="text-xs text-muted-foreground font-mono">ID: {invoice.member.memberId}</div>
-                          )}
+                          <div className="text-xs text-muted-foreground font-mono flex flex-wrap gap-x-2">
+                            {invoice.member?.memberId && <span>ID: {invoice.member.memberId}</span>}
+                            {getMemberPhone(invoice.member) && (
+                              <span>Phone: {getMemberPhone(invoice.member)}</span>
+                            )}
+                          </div>
                         </TableCell>
                         <TableCell>{invoice.plan?.name || '-'}</TableCell>
                         <TableCell>₹{total.toFixed(2)}</TableCell>
@@ -872,15 +895,19 @@ export default function BillingDashboard() {
                 <CustomSelect
                   className="flex h-10 w-full rounded-md border border-border bg-card px-3 py-2 text-sm"
                   value={form.memberId}
-                  onChange={(e) => setForm({ ...form, memberId: e.target.value })}
+                  onChange={(e) => handleMemberChange(e.target.value)}
                   required
                 >
                   <option value="">Select Member</option>
-                  {members.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.firstName} {m.lastName !== '-' ? m.lastName : ''} ({m.memberId})
-                    </option>
-                  ))}
+                  {members.map((m) => {
+                    const phone = getMemberPhone(m);
+                    return (
+                      <option key={m.id} value={m.id}>
+                        {m.firstName} {m.lastName !== '-' ? m.lastName : ''} ({m.memberId})
+                        {phone ? ` - ${phone}` : ''}
+                      </option>
+                    );
+                  })}
                 </CustomSelect>
               </div>
               {form.billType === 'MEMBERSHIP' ? (
@@ -1036,9 +1063,25 @@ export default function BillingDashboard() {
                   onChange={(e) => setForm({ ...form, status: e.target.value })}
                 >
                   <option value="PENDING">Pending (Unpaid)</option>
+                  <option value="PAID">Paid (Collected Now)</option>
                   <option value="OVERDUE">Overdue</option>
                 </CustomSelect>
               </div>
+              {form.status === 'PAID' && (
+                <div className="space-y-1">
+                  <Label>Payment Method</Label>
+                  <CustomSelect
+                    className="flex h-10 w-full rounded-md border border-border bg-card px-3 py-2 text-sm"
+                    value={form.paymentMethod}
+                    onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}
+                  >
+                    <option value="CASH">Cash</option>
+                    <option value="UPI">UPI</option>
+                    <option value="CARD">Card</option>
+                    <option value="BANK_TRANSFER">Bank Transfer</option>
+                  </CustomSelect>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1058,6 +1101,15 @@ export default function BillingDashboard() {
                   placeholder="e.g. ABCDE1234F"
                 />
               </div>
+            </div>
+
+            <div className="space-y-1">
+              <Label>Member Address (Optional)</Label>
+              <Input
+                value={form.memberAddress}
+                onChange={(e) => setForm({ ...form, memberAddress: e.target.value })}
+                placeholder="Billing address shown on invoice"
+              />
             </div>
 
             <div className="rounded-lg bg-muted/50 p-3 text-sm space-y-1">

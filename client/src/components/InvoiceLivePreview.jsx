@@ -316,12 +316,7 @@ export default function InvoiceLivePreview({
   const companyGst = pickReal(companySettings?.gstNumber, DEFAULT_BRANDING.gstNumber);
   const hsnCode = companySettings?.hsnCode || DEFAULT_BRANDING.hsnCode;
 
-  const apiBase = import.meta.env.VITE_API_URL || '';
-  const logoSrc = companySettings?.companyLogo
-    ? companySettings.companyLogo.startsWith('http')
-      ? companySettings.companyLogo
-      : `${apiBase}${companySettings.companyLogo}`
-    : '/atlas-logo.png';
+  const logoSrc = '/atlas-standing-logo.png';
 
   const padClass = compact ? 'p-4 text-[11px]' : 'p-6 sm:p-9 text-xs';
 
@@ -348,9 +343,21 @@ export default function InvoiceLivePreview({
             <img
               src={logoSrc}
               alt={companyName}
-              style={{ width: compact ? '76px' : '95px', height: 'auto', objectFit: 'contain', display: 'block', marginBottom: '6px' }}
+              style={{
+                width: compact ? '78px' : '98px',
+                maxHeight: compact ? '46px' : '56px',
+                height: 'auto',
+                objectFit: 'contain',
+                display: 'block',
+                marginBottom: '6px',
+              }}
               onError={(e) => {
-                e.currentTarget.style.display = 'none';
+                if (!e.currentTarget.dataset.fallbackApplied) {
+                  e.currentTarget.dataset.fallbackApplied = '1';
+                  e.currentTarget.src = '/atlas-logo.png';
+                } else {
+                  e.currentTarget.style.display = 'none';
+                }
               }}
             />
             <div style={{ fontSize: compact ? '17px' : '22px', fontWeight: '900', letterSpacing: '-0.5px', lineHeight: 1.1 }}>
@@ -436,7 +443,12 @@ export default function InvoiceLivePreview({
             </div>
             <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: compact ? '10px' : '11.5px', color: '#555' }}>
               <span><b style={{ color: '#333' }}>Member ID:</b> {srcMember?.memberId || '—'}</span>
-              {srcMember?.mobile && <span><b style={{ color: '#333' }}>Phone:</b> {srcMember.mobile}</span>}
+              <span>
+                <b style={{ color: '#333' }}>Phone:</b>{' '}
+                {(srcMember?.mobile && !String(srcMember.mobile).startsWith('LEGACY-')
+                  ? srcMember.mobile
+                  : srcMember?.altMobile || srcMember?.phone) || 'N/A'}
+              </span>
               {srcMember?.email && <span><b style={{ color: '#333' }}>Email:</b> {srcMember.email}</span>}
             </div>
             {(resolvedMemberGst || resolvedMemberPan) && (

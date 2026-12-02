@@ -9,7 +9,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.UpdateCorrectionDto = exports.CreateCorrectionDto = exports.UpdateSettingsDto = exports.CheckInOutDto = void 0;
+exports.AdminUpsertAttendanceDto = exports.UpdateCorrectionDto = exports.CreateCorrectionDto = exports.UpdateSettingsDto = exports.CheckInOutDto = void 0;
 const class_validator_1 = require("class-validator");
 class CheckInOutDto {
     employeeId;
@@ -165,4 +165,41 @@ __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], UpdateCorrectionDto.prototype, "reason", void 0);
+class AdminUpsertAttendanceDto {
+    employeeId;
+    date;
+    clockIn;
+    clockOut;
+    status;
+    notes;
+}
+exports.AdminUpsertAttendanceDto = AdminUpsertAttendanceDto;
+__decorate([
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], AdminUpsertAttendanceDto.prototype, "employeeId", void 0);
+__decorate([
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], AdminUpsertAttendanceDto.prototype, "date", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], AdminUpsertAttendanceDto.prototype, "clockIn", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], AdminUpsertAttendanceDto.prototype, "clockOut", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], AdminUpsertAttendanceDto.prototype, "status", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], AdminUpsertAttendanceDto.prototype, "notes", void 0);
 //# sourceMappingURL=attendance.dto.js.map

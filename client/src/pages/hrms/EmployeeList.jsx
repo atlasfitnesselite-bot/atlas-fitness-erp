@@ -1,4 +1,4 @@
-﻿import { CustomSelect } from '@/components/ui/custom-select';
+import { CustomSelect } from '@/components/ui/custom-select';
 import { useAuthStore } from '@/store/useAuthStore';
 import api from '../../lib/api';
 import { useEffect, useState } from "react"
@@ -200,7 +200,7 @@ export default function EmployeeList() {
     const rows = employees
       .map(
         (e) =>
-          `"?{e.employeeId}","?{e.firstName}","?{e.lastName}","?{e.email}","?{e.mobile}","?{e.joiningDate}","?{e.status}"`
+          `"${e.employeeId}","${e.firstName}","${e.lastName}","${e.email}","${e.mobile}","${e.joiningDate}","${e.status}"`
       )
       .join("\n")
     const blob = new Blob([headers + rows], { type: "text/csv;charset=utf-8;" })

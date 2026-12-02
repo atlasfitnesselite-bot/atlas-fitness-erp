@@ -143,7 +143,19 @@ export class BillingService {
   async getInvoices() {
     return this.prisma.invoice.findMany({
       include: {
-        member: true,
+        member: {
+          select: {
+            id: true,
+            memberId: true,
+            firstName: true,
+            lastName: true,
+            mobile: true,
+            altMobile: true,
+            email: true,
+            gstNumber: true,
+            panNumber: true,
+          },
+        },
         subscription: { include: { plan: true } },
         plan: true,
       },

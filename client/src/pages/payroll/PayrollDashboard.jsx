@@ -152,9 +152,9 @@ export default function PayrollDashboard() {
     
     slips.forEach(slip => {
       csvRows.push([
-        `"?{slip.employee?.firstName || ''} ${slip.employee?.lastName || ''}"`,
-        `"?{slip.employee?.employeeId || slip.employee?._id || ''}"`,
-        `"?{slip.employee?.designation || ''}"`,
+        `"${slip.employee?.firstName || ''} ${slip.employee?.lastName || ''}"`,
+        `"${slip.employee?.employeeId || slip.employee?._id || ''}"`,
+        `"${slip.employee?.designation || ''}"`,
         slip.month,
         slip.year,
         slip.baseSalary || 0,

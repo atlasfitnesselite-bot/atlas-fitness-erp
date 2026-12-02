@@ -76,31 +76,26 @@ const MemberProfile = () => {
 
   const fetchMember = async () => {
     try {
-      const token = localStorage.getItem("token") || '';
       const res = await api.get(`/api/members/${id}`);
       if (!res.data) throw new Error("Failed to fetch");
-      const data = res.data;
-      setMember(data);
+      setMember(res.data);
     } catch (error) {
       toast({
         title: "Error",
         description: "Failed to load member profile",
         variant: "destructive"
       });
+    } finally {
+      setLoading(false);
     }
   };
 
   const fetchTimeline = async () => {
     try {
-      const token = localStorage.getItem("token") || '';
       const res = await api.get(`/api/members/${id}/timeline`);
-      if (!res.data) throw new Error("Failed to fetch");
-      const data = res.data;
-      setTimeline(data);
+      if (res.data) setTimeline(res.data);
     } catch (error) {
       console.error(error);
-    } finally {
-      setLoading(false);
     }
   };
 

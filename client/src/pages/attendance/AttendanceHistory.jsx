@@ -12,10 +12,23 @@ import {
   Clock,
   User,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
+  Pencil
 } from 'lucide-react'
 import { useAuthStore } from '@/store/useAuthStore'
 import { toast } from 'sonner'
+
+const toLocalTimeInput = (iso) => {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+const toDateInput = (iso) => {
+  if (!iso) return new Date().toISOString().slice(0, 10)
+  return new Date(iso).toISOString().slice(0, 10)
+}
 
 export default function AttendanceHistory() {
   const { token, user  } = useAuthStore()
@@ -48,6 +61,16 @@ export default function AttendanceHistory() {
     reason: ''
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [showEditModal, setShowEditModal] = useState(false)
+  const [savingEdit, setSavingEdit] = useState(false)
+  const [editForm, setEditForm] = useState({
+    employeeId: '',
+    date: new Date().toISOString().slice(0, 10),
+    clockIn: '09:00',
+    clockOut: '',
+    status: 'PRESENT',
+    notes: ''
+  })
 
   useEffect(() => {
     fetchHistory()
@@ -81,13 +104,13 @@ export default function AttendanceHistory() {
   }
 
   const fetchCorrections = async () => {
-    // Standard logic to fetch corrections. In NestJS, corrections are returned under general queries or specific endpoints.
-    // Let's query them. We will fetch all corrections by scanning or custom controller logic. Wait! In our NestJS controller,
-    // we added corrections endpoints but let's see how we fetch corrections. We can filter the records or fetch correction requests from an endpoint.
-    // Wait! Let's verify: we didn't add a GET /attendance/corrections endpoint in the controller.
-    // Let's add GET /attendance/corrections to the NestJS controller first to ensure we can fetch them!
-    // Or we can just call `/api/attendance` since it returns corrections relation on records, but a separate list is much better.
-    // Let's look at the controller we wrote: it has PUT /attendance/correction/:id. Let's add GET /attendance/correction.
+    try {
+      const res = await api.get('/api/attendance/corrections')
+      const list = res.data?.items || res.data?.data || res.data || []
+      setCorrections(Array.isArray(list) ? list : [])
+    } catch (err) {
+      console.error('Failed to load corrections:', err)
+    }
   }
 
   const fetchDepartments = async () => {
@@ -95,7 +118,7 @@ export default function AttendanceHistory() {
       const res = await api.get('/api/departments')
       if (res.data) {
         const data = res.data
-        setDepartments(data)
+        setDepartments(Array.isArray(data) ? data : data?.data || [])
       }
     } catch (err) {
       console.error(err);
@@ -107,8 +130,8 @@ export default function AttendanceHistory() {
     try {
       const res = await api.get('/api/employees?limit=all')
       if (res.data) {
-        const data = res.data
-        setEmployees(data.items || data || [])
+        const list = res.data?.items || res.data?.data || res.data || []
+        setEmployees(Array.isArray(list) ? list : [])
       }
     } catch (err) {
       console.error(err);
@@ -126,28 +149,16 @@ export default function AttendanceHistory() {
 
     setIsSubmitting(true)
     try {
-      // Map correctedTime to Date string format YYYY-MM-DDT[correctedTime]:00.000Z
-      const correctedDateTime = new Date(`${newCorrection.correctedDate}T${newCorrection.correctedTime}:00.000Z`).toISOString()
-      
-      const res = await api('/api/attendance/correction', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          employeeId: newCorrection.employeeId,
-          correctedDate: newCorrection.correctedDate,
-          type: newCorrection.type,
-          correctedTime: correctedDateTime,
-          reason: newCorrection.reason
-        })
-      })
+      // Convert browser local date+time to ISO string without forced .000Z shift
+      const correctedDateTime = new Date(`${newCorrection.correctedDate}T${newCorrection.correctedTime}:00`).toISOString()
 
-      if (!res.data) {
-        const data = res.data
-        throw new Error(data.message || 'Failed to submit correction request')
-      }
+      await api.post('/api/attendance/correction', {
+        employeeId: newCorrection.employeeId,
+        correctedDate: newCorrection.correctedDate,
+        type: newCorrection.type,
+        correctedTime: correctedDateTime,
+        reason: newCorrection.reason
+      })
 
       toast.success('Correction request submitted!')
       setShowCorrectionModal(false)
@@ -159,10 +170,57 @@ export default function AttendanceHistory() {
         reason: ''
       })
       fetchHistory()
+      fetchCorrections()
     } catch (err) {
-      toast.error(err.message)
+      toast.error(err.response?.data?.message || err.message || 'Failed to submit correction request')
     } finally {
       setIsSubmitting(false)
+    }
+  }
+
+  const openEditRecordModal = (record = null) => {
+    setEditForm({
+      employeeId: record?.employeeId || record?.employee?.id || '',
+      date: toDateInput(record?.date),
+      clockIn: record?.clockIn ? toLocalTimeInput(record.clockIn) : '09:00',
+      clockOut: record?.clockOut ? toLocalTimeInput(record.clockOut) : '',
+      status: record?.status || 'PRESENT',
+      notes: ''
+    })
+    setShowEditModal(true)
+  }
+
+  const handleSaveDirectEdit = async (e) => {
+    e.preventDefault()
+    if (!editForm.employeeId || !editForm.date) {
+      toast.error('Select an employee and date')
+      return
+    }
+    setSavingEdit(true)
+    try {
+      const clockInIso = editForm.clockIn
+        ? new Date(`${editForm.date}T${editForm.clockIn}:00`).toISOString()
+        : undefined
+      const clockOutIso = editForm.clockOut
+        ? new Date(`${editForm.date}T${editForm.clockOut}:00`).toISOString()
+        : undefined
+
+      await api.post('/api/attendance/manual-record', {
+        employeeId: editForm.employeeId,
+        date: editForm.date,
+        clockIn: clockInIso,
+        clockOut: clockOutIso,
+        status: editForm.status,
+        notes: editForm.notes || undefined,
+      })
+
+      toast.success('Attendance time updated!')
+      setShowEditModal(false)
+      fetchHistory()
+    } catch (err) {
+      toast.error(err.response?.data?.message || err.message || 'Failed to update attendance')
+    } finally {
+      setSavingEdit(false)
     }
   }
 
@@ -206,7 +264,7 @@ export default function AttendanceHistory() {
     ])
 
     const csvContent = "data:text/csv;charset=utf-8," 
-      + [headers.join(','), ...rows.map(e => e.map(val => `"?{val}"`).join(","))].join("\n")
+      + [headers.join(','), ...rows.map(e => e.map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(","))].join("\n")
     
     const encodedUri = encodeURI(csvContent)
     const link = document.createElement("a")
@@ -234,6 +292,14 @@ export default function AttendanceHistory() {
             <span>EXPORT CSV</span>
           </button>
           
+          <button 
+            onClick={() => openEditRecordModal()}
+            className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-xs tracking-wider rounded-xl text-white font-semibold flex items-center space-x-2 transition-all shadow-lg shadow-emerald-500/20 active:scale-[0.98]"
+          >
+            <Pencil className="h-4 w-4" />
+            <span>MARK / EDIT TIME</span>
+          </button>
+
           <button 
             onClick={() => setShowCorrectionModal(true)}
             className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-xs tracking-wider rounded-xl text-white font-semibold flex items-center space-x-2 transition-all shadow-lg shadow-indigo-500/25 active:scale-[0.98]"
@@ -355,6 +421,7 @@ export default function AttendanceHistory() {
                     <th className="py-3 px-4">Break (mins)</th>
                     <th className="py-3 px-4">Work Hours</th>
                     <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-850 text-xs">
@@ -404,11 +471,20 @@ export default function AttendanceHistory() {
                             {record.status}
                           </span>
                         </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <button
+                            onClick={() => openEditRecordModal(record)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20 border border-indigo-500/20 text-[11px] font-semibold transition-all"
+                            title="Edit Clock In / Clock Out / Status"
+                          >
+                            <Pencil className="h-3 w-3" /> Edit Time
+                          </button>
+                        </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="7" className="py-8 text-center text-muted-foreground">
+                      <td colSpan="8" className="py-8 text-center text-muted-foreground">
                         No roster logs found matching selection.
                       </td>
                     </tr>
@@ -457,74 +533,65 @@ export default function AttendanceHistory() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-850 text-xs">
-                  {/* Dynamic query corrections if API is configured, or filter mock data */}
-                  {records.filter(r => r.corrections?.length > 0).length > 0 ? (
-                    records.filter(r => r.corrections?.length > 0).map((record) => {
-                      return record.corrections.map((corr) => (
-                        <tr key={corr.id} className="hover:bg-card/10 transition-colors">
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-center space-x-3">
-                              <div className="h-8 w-8 rounded-full overflow-hidden bg-slate-800 flex-shrink-0">
-                                {record.employee?.profilePicture ? (
-                                  <img src={record.employee.profilePicture} alt="Profile" className="h-full w-full object-cover" />
-                                ) : (
-                                  <div className="h-full w-full flex items-center justify-center text-muted-foreground">
-                                    <User className="h-4 w-4" />
-                                  </div>
-                                )}
-                              </div>
-                              <div>
-                                <p className="font-bold text-white">{record.employee?.firstName} {record.employee?.lastName}</p>
-                                <p className="text-[10px] text-muted-foreground">{record.employee?.employeeId}</p>
-                              </div>
+                  {corrections.length > 0 ? (
+                    corrections.map((corr) => (
+                      <tr key={corr.id} className="hover:bg-card/10 transition-colors">
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center space-x-3">
+                            <div className="h-8 w-8 rounded-full overflow-hidden bg-slate-800 flex-shrink-0 flex items-center justify-center text-muted-foreground">
+                              <User className="h-4 w-4" />
                             </div>
-                          </td>
-                          <td className="py-3.5 px-4 text-foreground">
-                            {new Date(corr.correctedDate).toLocaleDateString()}
-                          </td>
-                          <td className="py-3.5 px-4 font-semibold">
-                            <span className={corr.type === 'CLOCK_IN' ? 'text-emerald-400' : 'text-rose-400'}>
-                              {corr.type === 'CLOCK_IN' ? 'Clock In' : 'Clock Out'}
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4 text-foreground">
-                            {new Date(corr.correctedTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </td>
-                          <td className="py-3.5 px-4 text-muted-foreground max-w-xs truncate">
-                            {corr.reason}
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              corr.status === 'APPROVED' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' :
-                              corr.status === 'REJECTED' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' :
-                              'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                            }`}>
-                              {corr.status}
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4 text-right">
-                            {corr.status === 'PENDING' && (
-                              <div className="flex justify-end space-x-2">
-                                <button
-                                  onClick={() => handleAction(corr.id, 'APPROVED')}
-                                  className="p-1 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20 transition-all"
-                                  title="Approve"
-                                >
-                                  <Check className="h-4 w-4" />
-                                </button>
-                                <button
-                                  onClick={() => handleAction(corr.id, 'REJECTED')}
-                                  className="p-1 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 border border-rose-500/20 transition-all"
-                                  title="Reject"
-                                >
-                                  <X className="h-4 w-4" />
-                                </button>
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      ))
-                    })
+                            <div>
+                              <p className="font-bold text-white">{corr.employee?.firstName} {corr.employee?.lastName}</p>
+                              <p className="text-[10px] text-muted-foreground">{corr.employee?.employeeId}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 text-foreground">
+                          {new Date(corr.correctedDate).toLocaleDateString()}
+                        </td>
+                        <td className="py-3.5 px-4 font-semibold">
+                          <span className={corr.type === 'CLOCK_IN' ? 'text-emerald-400' : 'text-rose-400'}>
+                            {corr.type === 'CLOCK_IN' ? 'Clock In' : 'Clock Out'}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-foreground">
+                          {new Date(corr.correctedTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </td>
+                        <td className="py-3.5 px-4 text-muted-foreground max-w-xs truncate">
+                          {corr.reason}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            corr.status === 'APPROVED' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' :
+                            corr.status === 'REJECTED' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' :
+                            'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                          }`}>
+                            {corr.status}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          {corr.status === 'PENDING' && (
+                            <div className="flex justify-end space-x-2">
+                              <button
+                                onClick={() => handleAction(corr.id, 'APPROVED')}
+                                className="p-1 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20 transition-all"
+                                title="Approve"
+                              >
+                                <Check className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={() => handleAction(corr.id, 'REJECTED')}
+                                className="p-1 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 border border-rose-500/20 transition-all"
+                                title="Reject"
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))
                   ) : (
                     <tr>
                       <td colSpan="7" className="py-8 text-center text-muted-foreground">
@@ -535,6 +602,113 @@ export default function AttendanceHistory() {
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Direct Admin Edit Time In / Time Out Modal */}
+      {showEditModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="max-w-md w-full bg-card border border-border rounded-3xl p-6 space-y-5 shadow-2xl relative">
+            <button
+              onClick={() => setShowEditModal(false)}
+              className="absolute top-4 right-4 p-1 rounded-lg text-muted-foreground hover:bg-slate-850 hover:text-white"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <div>
+              <h3 className="text-lg font-bold text-white">Edit Attendance Time In / Out</h3>
+              <p className="text-xs text-muted-foreground mt-1">
+                Directly update Clock In, Clock Out, or mark a trainer/staff Present (On Time).
+              </p>
+            </div>
+
+            <form onSubmit={handleSaveDirectEdit} className="space-y-4 text-xs">
+              <div className="space-y-1.5">
+                <label className="text-muted-foreground font-semibold uppercase tracking-wider">Employee / Trainer</label>
+                <CustomSelect
+                  value={editForm.employeeId}
+                  onChange={(e) => setEditForm({ ...editForm, employeeId: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-border text-slate-200 focus:outline-none focus:border-slate-700"
+                  required
+                >
+                  <option value="">Select Employee / Trainer</option>
+                  {employees.map((emp) => (
+                    <option key={emp.id} value={emp.id}>
+                      {emp.firstName} {emp.lastName} ({emp.employeeId})
+                    </option>
+                  ))}
+                </CustomSelect>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-muted-foreground font-semibold uppercase tracking-wider">Date</label>
+                  <input
+                    type="date"
+                    value={editForm.date}
+                    onChange={(e) => setEditForm({ ...editForm, date: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-border text-slate-200 focus:outline-none focus:border-slate-700"
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-muted-foreground font-semibold uppercase tracking-wider">Status</label>
+                  <CustomSelect
+                    value={editForm.status}
+                    onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-border text-slate-200 focus:outline-none focus:border-slate-700"
+                  >
+                    <option value="PRESENT">Present (On Time)</option>
+                    <option value="LATE">Late</option>
+                    <option value="HALF_DAY">Half Day</option>
+                    <option value="ABSENT">Absent</option>
+                    <option value="AUTO">Auto Calculate</option>
+                  </CustomSelect>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-muted-foreground font-semibold uppercase tracking-wider">Clock In</label>
+                  <input
+                    type="time"
+                    value={editForm.clockIn}
+                    onChange={(e) => setEditForm({ ...editForm, clockIn: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-border text-slate-200 focus:outline-none focus:border-slate-700"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-muted-foreground font-semibold uppercase tracking-wider">Clock Out</label>
+                  <input
+                    type="time"
+                    value={editForm.clockOut}
+                    onChange={(e) => setEditForm({ ...editForm, clockOut: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-border text-slate-200 focus:outline-none focus:border-slate-700"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-muted-foreground font-semibold uppercase tracking-wider">Note (Optional)</label>
+                <input
+                  type="text"
+                  value={editForm.notes}
+                  onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+                  placeholder="e.g. Trainer arrived on time, forgot kiosk punch"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-border text-slate-200 focus:outline-none focus:border-slate-700"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingEdit}
+                className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 font-bold rounded-xl text-white tracking-wider flex items-center justify-center transition-all shadow-lg disabled:opacity-50"
+              >
+                {savingEdit ? 'SAVING...' : 'SAVE ATTENDANCE'}
+              </button>
+            </form>
           </div>
         </div>
       )}

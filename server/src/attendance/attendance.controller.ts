@@ -18,6 +18,7 @@ import {
   UpdateSettingsDto,
   CreateCorrectionDto,
   UpdateCorrectionDto,
+  AdminUpsertAttendanceDto,
 } from './dto/attendance.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../rbac/guards/roles.guard';
@@ -271,6 +272,17 @@ export class AttendanceController {
   ) {
     if (!req.user || !req.user.id) throw new UnauthorizedException();
     return this.attendanceService.createCorrection(req.user.id, data);
+  }
+
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles('OWNER', 'MANAGER')
+  @Post('manual-record')
+  async adminUpsertRecord(
+    @Req() req: { user?: { id?: string } },
+    @Body() data: AdminUpsertAttendanceDto,
+  ) {
+    if (!req.user || !req.user.id) throw new UnauthorizedException();
+    return this.attendanceService.adminUpsertRecord(req.user.id, data);
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)

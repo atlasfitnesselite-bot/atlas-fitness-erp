@@ -2,18 +2,31 @@ import { PrismaService } from '../prisma/prisma.service';
 export declare class ReportsService {
     private readonly prisma;
     constructor(prisma: PrismaService);
+    private round2;
+    private formatInrVal;
+    private getInvoiceCollectedAmount;
+    private isPtInvoice;
     getSalesOverview(): Promise<{
         totalRevenue: number;
+        invoiceRevenue: number;
         newMemberships: number;
         avgRevenuePerUser: number;
         ptSales: number;
         merchandiseSales: number;
+        operatingExpenses: number;
+        payrollExpense: number;
         expenses: number;
         netIncome: number;
+        expenseBreakdown: {
+            category: string;
+            amount: number;
+            pct: number;
+        }[];
         trendMonths: string[];
-        trendData: any[];
+        trendData: number[];
         categories: {
             name: string;
+            rawValue: number;
             val: string;
             pct: string;
         }[];

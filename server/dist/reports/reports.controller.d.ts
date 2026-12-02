@@ -5,16 +5,25 @@ export declare class ReportsController {
     constructor(reportsService: ReportsService);
     getSalesOverview(): Promise<{
         totalRevenue: number;
+        invoiceRevenue: number;
         newMemberships: number;
         avgRevenuePerUser: number;
         ptSales: number;
         merchandiseSales: number;
+        operatingExpenses: number;
+        payrollExpense: number;
         expenses: number;
         netIncome: number;
+        expenseBreakdown: {
+            category: string;
+            amount: number;
+            pct: number;
+        }[];
         trendMonths: string[];
-        trendData: any[];
+        trendData: number[];
         categories: {
             name: string;
+            rawValue: number;
             val: string;
             pct: string;
         }[];

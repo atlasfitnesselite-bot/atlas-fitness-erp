@@ -172,7 +172,9 @@ export class PdfService {
         };
 
         const branding = resolveCompanyBranding(companySettings);
-        const logoPath = resolveAssetFile('atlas-logo.png', companySettings?.companyLogo);
+        const logoPath =
+          resolveAssetFile('atlas-standing-logo.png') ||
+          resolveAssetFile('atlas-logo.png', companySettings?.companyLogo);
         const stampPath = resolveAssetFile('stamp.png');
 
         // 1. TOP CRIMSON BAR
@@ -181,11 +183,11 @@ export class PdfService {
         doc.rect(0, 0, PAGE_W, 7).fill(topGrad);
 
         // 2. HEADER LEFT (Logo + Brand + Address/GST/HSN)
-        let leftY = 20;
+        let leftY = 18;
         if (logoPath) {
           try {
-            doc.image(logoPath, MARGIN_X, leftY, { fit: [100, 38] });
-            leftY += 42;
+            doc.image(logoPath, MARGIN_X, leftY, { fit: [108, 46] });
+            leftY += 49;
           } catch {
             // ignore broken logo file
           }
@@ -293,11 +295,15 @@ export class PdfService {
             'Unknown Member'
           : 'Unknown Member';
         const memberCode = invoice.member?.memberId || invoice.memberId || '—';
-        const memberPhone = invoice.member?.mobile || invoice.member?.phone || '';
+        const rawMobile = invoice.member?.mobile ? String(invoice.member.mobile) : '';
+        const memberPhone =
+          (rawMobile && !rawMobile.startsWith('LEGACY-') ? rawMobile : '') ||
+          invoice.member?.altMobile ||
+          invoice.member?.phone ||
+          'N/A';
         const memberEmail = invoice.member?.email || '';
 
-        const line2Parts = [`Member ID: ${memberCode}`];
-        if (memberPhone) line2Parts.push(`Phone: ${memberPhone}`);
+        const line2Parts = [`Member ID: ${memberCode}`, `Phone: ${memberPhone}`];
         if (memberEmail) line2Parts.push(`Email: ${memberEmail}`);
 
         const taxParts: string[] = [];

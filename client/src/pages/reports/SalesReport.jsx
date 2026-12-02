@@ -22,26 +22,38 @@ export default function SalesReport() {
     dataLabels: { enabled: false },
     stroke: { curve: 'smooth', width: 2 },
     xaxis: { categories: report?.trendMonths || [] },
+    yaxis: {
+      labels: {
+        formatter: (val) => `₹${Math.round(val || 0).toLocaleString('en-IN')}`
+      }
+    },
+    tooltip: {
+      y: {
+        formatter: (val) => `₹${Number(val || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+      }
+    },
     fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.05 } }
   }
 
   if (!report) return <div className="p-8">Loading sales data...</div>
 
-  const total = report.totalRevenue + report.merchandiseSales
-  const merchPct = Math.round((report.merchandiseSales / total) * 100) || 0
+  // backend totalRevenue already includes invoiceRevenue + merchandiseSales
+  const total = Number(report.totalRevenue || 0)
+  const cafeSales = Number(report.merchandiseSales || 0)
+  const avgRevenuePerUser = Number(report.avgRevenuePerUser || 0)
 
   const handleExportCSV = () => {
     const csvRows = []
     csvRows.push(['Sales Report'])
     csvRows.push(['Total Revenue', total])
     csvRows.push(['New Memberships', report.newMemberships])
-    csvRows.push(['Avg Revenue / User', report.avgRevenuePerUser])
-    csvRows.push(['Cafe Sales', report.merchandiseSales])
+    csvRows.push(['Avg Revenue / User', avgRevenuePerUser])
+    csvRows.push(['Cafe Sales', cafeSales])
     csvRows.push([])
     csvRows.push(['Category', 'Value', 'Percentage'])
     const categories = report.categories || []
     categories.forEach(row => {
-      csvRows.push([row.name, row.val, row.pct])
+      csvRows.push([row.name, `"${String(row.val || '').replace(/"/g, '""')}"`, row.pct])
     })
 
     const csvContent = "data:text/csv;charset=utf-8," + csvRows.map(e => e.join(",")).join("\n")
@@ -77,7 +89,7 @@ export default function SalesReport() {
             <div className="flex justify-between items-start">
               <div>
                 <p className="text-sm font-medium text-muted-foreground mb-1">Total Revenue</p>
-                <h3 className="text-2xl font-bold text-foreground">?{total.toLocaleString()}</h3>
+                <h3 className="text-2xl font-bold text-foreground">₹{total.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</h3>
               </div>
               <div className="h-10 w-10 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center">
                 <IndianRupee className="h-5 w-5" />
@@ -105,7 +117,7 @@ export default function SalesReport() {
             <div className="flex justify-between items-start">
               <div>
                 <p className="text-sm font-medium text-muted-foreground mb-1">Avg Revenue / User</p>
-                <h3 className="text-2xl font-bold text-foreground">?{report.avgRevenuePerUser}</h3>
+                <h3 className="text-2xl font-bold text-foreground">₹{avgRevenuePerUser.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</h3>
               </div>
               <div className="h-10 w-10 bg-amber-100 text-amber-600 rounded-lg flex items-center justify-center">
                 <CreditCard className="h-5 w-5" />
@@ -119,7 +131,7 @@ export default function SalesReport() {
             <div className="flex justify-between items-start">
               <div>
                 <p className="text-sm font-medium text-muted-foreground mb-1">Cafe Sales</p>
-                <h3 className="text-2xl font-bold text-foreground">?{report.merchandiseSales.toLocaleString()}</h3>
+                <h3 className="text-2xl font-bold text-foreground">₹{cafeSales.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</h3>
               </div>
               <div className="h-10 w-10 bg-rose-100 text-rose-600 rounded-lg flex items-center justify-center">
                 <TrendingUp className="h-5 w-5" />
@@ -151,10 +163,10 @@ export default function SalesReport() {
               {(report.categories || []).map((item, i) => (
                 <div key={i}>
                   <div className="flex justify-between text-sm mb-2">
-                    <span className="font-medium text-slate-700">{item.name}</span>
-                    <span className="font-bold">{item.val}</span>
+                    <span className="font-medium text-foreground">{item.name}</span>
+                    <span className="font-bold text-foreground">{item.val}</span>
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2">
+                  <div className="w-full bg-muted rounded-full h-2">
                     <div className="bg-indigo-600 h-2 rounded-full" style={{ width: item.pct }}></div>
                   </div>
                 </div>

@@ -172,7 +172,7 @@ export default function ShiftList() {
   useEffect(() => { load() }, [search, filterType, filterStatus])
 
   const handleDelete = async (id, name) => {
-    if (!confirm(`Delete shift "?{name}"?`)) return
+    if (!confirm(`Delete shift "${name}"?`)) return
     const res = await api(API(`/shifts/${id}`), { method: "DELETE", headers: headers() })
     if (res.data) { toast({ title: "Shift deleted" }); load() }
     else toast({ variant: "destructive", title: "Failed to delete shift" })

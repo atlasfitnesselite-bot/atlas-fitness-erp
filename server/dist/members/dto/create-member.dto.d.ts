@@ -27,7 +27,7 @@ declare class ReferenceDto {
 }
 export declare class CreateMemberDto {
     firstName: string;
-    lastName: string;
+    lastName?: string;
     profilePicture?: string;
     gender?: string;
     dateOfBirth?: string;

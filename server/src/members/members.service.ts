@@ -17,42 +17,7 @@ export class MembersService {
   ) {}
 
   async create(createMemberDto: CreateMemberDto, userId: string) {
-    // 1. Check for duplicate mobile
-    const existingMobile = await this.prisma.member.findUnique({
-      where: { mobile: createMemberDto.mobile },
-    });
-    if (existingMobile) {
-      throw new ConflictException(
-        'A member with this mobile number already exists',
-      );
-    }
-
-    // 2. Check for duplicate email (if provided)
-    if (createMemberDto.email) {
-      const existingEmail = await this.prisma.member.findUnique({
-        where: { email: createMemberDto.email },
-      });
-      if (existingEmail) {
-        throw new ConflictException('A member with this email already exists');
-      }
-    }
-
-    // 3. Generate unique Member ID continuing from existing AFE-XXX sequence
-    const afeMembers = await this.prisma.member.findMany({
-      where: { memberId: { startsWith: 'AFE-' } },
-      select: { memberId: true },
-    });
-    let maxNum = 0;
-    for (const m of afeMembers) {
-      const num = parseInt(m.memberId.replace('AFE-', ''), 10);
-      if (!Number.isNaN(num) && num > maxNum) {
-        maxNum = num;
-      }
-    }
-    const nextNum = maxNum + 1;
-    const memberId = `AFE-${nextNum.toString().padStart(3, '0')}`;
-
-    // 4. Extract nested relations & optional plan assignment
+    // 1. Extract optional fields early so duplicate & sequence checks run in parallel
     const {
       addresses,
       emergencyContacts,
@@ -65,12 +30,73 @@ export class MembersService {
       notes,
       planId,
       planStartDate,
-      ...memberData
+      ...rawMemberData
     } = createMemberDto as any;
+
+    const memberData = {
+      ...rawMemberData,
+      lastName: (rawMemberData.lastName || '').trim() || '-',
+    };
+
+    const [existingMobile, existingEmail, afeMembers, selectedPlan] = await Promise.all([
+      this.prisma.member.findUnique({
+        where: { mobile: createMemberDto.mobile },
+        select: { id: true },
+      }),
+      createMemberDto.email
+        ? this.prisma.member.findUnique({
+            where: { email: createMemberDto.email },
+            select: { id: true },
+          })
+        : Promise.resolve(null),
+      this.prisma.member.findMany({
+        where: { memberId: { startsWith: 'AFE-' } },
+        select: { memberId: true },
+      }),
+      planId
+        ? this.prisma.membershipPlan.findUnique({ where: { id: planId } })
+        : Promise.resolve(null),
+    ]);
+
+    if (existingMobile) {
+      throw new ConflictException(
+        'A member with this mobile number already exists',
+      );
+    }
+
+    if (existingEmail) {
+      throw new ConflictException('A member with this email already exists');
+    }
+
+    let maxNum = 0;
+    for (const m of afeMembers) {
+      const num = parseInt(m.memberId.replace('AFE-', ''), 10);
+      if (!Number.isNaN(num) && num > maxNum) {
+        maxNum = num;
+      }
+    }
+    const memberId = `AFE-${(maxNum + 1).toString().padStart(3, '0')}`;
 
     const refs = references || reference;
 
-    // 5. Create Member with relationships
+    let subscriptionCreate: any = undefined;
+    if (selectedPlan) {
+      const start = planStartDate ? new Date(planStartDate) : new Date();
+      const end = new Date(start);
+      end.setMonth(end.getMonth() + selectedPlan.durationInMonths);
+      subscriptionCreate = {
+        create: [
+          {
+            planId: selectedPlan.id,
+            startDate: start,
+            endDate: end,
+            status: 'ACTIVE',
+          },
+        ],
+      };
+    }
+
+    // 2. Create Member + nested records + optional initial subscription in a single DB write
     const member = await this.prisma.member.create({
       data: {
         ...memberData,
@@ -123,6 +149,7 @@ export class MembersService {
                 create: notes.map((n: any) => ({ ...n, authorId: userId })),
               }
             : undefined,
+        subscriptions: subscriptionCreate,
         timeline: {
           create: [
             {
@@ -150,26 +177,9 @@ export class MembersService {
         measurements: true,
         documents: true,
         notes: true,
+        subscriptions: { include: { plan: true } },
       },
     });
-
-    if (planId) {
-      const plan = await this.prisma.membershipPlan.findUnique({ where: { id: planId } });
-      if (plan) {
-        const start = planStartDate ? new Date(planStartDate) : new Date();
-        const end = new Date(start);
-        end.setMonth(end.getMonth() + plan.durationInMonths);
-        await this.prisma.memberSubscription.create({
-          data: {
-            memberId: member.id,
-            planId: plan.id,
-            startDate: start,
-            endDate: end,
-            status: 'ACTIVE',
-          },
-        });
-      }
-    }
 
     void this.emailService.sendWelcomeEmail(member);
     return member;
@@ -185,6 +195,8 @@ export class MembersService {
       limit?: string | number;
       sortBy?: string;
       sortOrder?: 'asc' | 'desc';
+      includePhoto?: string;
+      compact?: string;
     } = {},
   ) {
     const {
@@ -226,12 +238,35 @@ export class MembersService {
     if (gender) where.gender = gender;
     if (branch) where.branch = branch;
 
+    const skipPhotos = (fetchAll && query.includePhoto !== 'true') || query.compact === 'true';
+
     const [members, total] = await Promise.all([
       this.prisma.member.findMany({
         where,
         skip,
         take,
         orderBy: { [safeSortBy]: safeSortOrder },
+        ...(skipPhotos
+          ? {
+              select: {
+                id: true,
+                memberId: true,
+                accessCardId: true,
+                firstName: true,
+                lastName: true,
+                mobile: true,
+                altMobile: true,
+                email: true,
+                gender: true,
+                branch: true,
+                status: true,
+                joiningDate: true,
+                gstNumber: true,
+                panNumber: true,
+                createdAt: true,
+              },
+            }
+          : {}),
       }),
       this.prisma.member.count({ where }),
     ]);
@@ -274,7 +309,6 @@ export class MembersService {
       throw new NotFoundException(`Member with ID ${id} not found`);
     }
 
-    void this.emailService.sendWelcomeEmail(member);
     return member;
   }
 

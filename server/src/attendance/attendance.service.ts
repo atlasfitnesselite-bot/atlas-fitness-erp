@@ -11,6 +11,7 @@ import {
   UpdateSettingsDto,
   CreateCorrectionDto,
   UpdateCorrectionDto,
+  AdminUpsertAttendanceDto,
 } from './dto/attendance.dto';
 import * as bcrypt from 'bcrypt';
 
@@ -22,17 +23,134 @@ export class AttendanceService {
     private notificationsService: NotificationsService,
   ) {}
 
-  // Helper: Normalize Date to YYYY-MM-DD 00:00:00 UTC
-  private getLocalDateString(date: Date = new Date()): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+  private resolveTimeZone(tz?: string | null): string {
+    const trimmed = (tz || '').trim();
+    if (!trimmed || trimmed.toUpperCase() === 'UTC' || trimmed.toUpperCase() === 'IST') {
+      return 'Asia/Kolkata';
+    }
+    return trimmed;
   }
 
-  private getNormalizedDate(date: Date = new Date()): Date {
-    const localStr = this.getLocalDateString(date);
+  private getTzDateParts(date: Date, timeZone: string) {
+    let fmt: Intl.DateTimeFormat;
+    try {
+      fmt = new Intl.DateTimeFormat('en-CA', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      });
+    } catch {
+      fmt = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      });
+    }
+    const parts: Record<string, string> = {};
+    for (const p of fmt.formatToParts(date)) {
+      if (p.type !== 'literal') parts[p.type] = p.value;
+    }
+    const hourNum = Number(parts.hour === '24' ? '0' : parts.hour);
+    return {
+      year: Number(parts.year),
+      month: Number(parts.month),
+      day: Number(parts.day),
+      hour: hourNum,
+      minute: Number(parts.minute),
+      second: Number(parts.second),
+      dateStr: `${parts.year}-${parts.month}-${parts.day}`,
+    };
+  }
+
+  private getTzOffsetMs(date: Date, timeZone: string): number {
+    const p = this.getTzDateParts(date, timeZone);
+    const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+    const utcSec = Date.UTC(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate(),
+      date.getUTCHours(),
+      date.getUTCMinutes(),
+      date.getUTCSeconds(),
+    );
+    return asUtc - utcSec;
+  }
+
+  private createZonedDateTime(dateStr: string, hhmm: string, timeZone: string): Date {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const [hh, mm] = (hhmm || '09:00').split(':').map(Number);
+    const approxUtc = new Date(Date.UTC(y, (m || 1) - 1, d || 1, hh || 0, mm || 0, 0));
+    const offsetMs = this.getTzOffsetMs(approxUtc, timeZone);
+    return new Date(approxUtc.getTime() - offsetMs);
+  }
+
+  private parseDateTimeInput(dateStr: string, val: string, timeZone: string): Date {
+    const trimmed = val.trim();
+    if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(trimmed)) {
+      return this.createZonedDateTime(dateStr, trimmed, timeZone);
+    }
+    const parsed = new Date(trimmed);
+    if (Number.isNaN(parsed.getTime())) {
+      throw new BadRequestException(`Invalid time value: ${val}`);
+    }
+    return parsed;
+  }
+
+  // Helper: Normalize Date to YYYY-MM-DD 00:00:00 UTC in gym timezone
+  private getLocalDateString(date: Date = new Date(), timeZone = 'Asia/Kolkata'): string {
+    return this.getTzDateParts(date, timeZone).dateStr;
+  }
+
+  private getNormalizedDate(date: Date = new Date(), timeZone = 'Asia/Kolkata'): Date {
+    const localStr = this.getLocalDateString(date, timeZone);
     return new Date(`${localStr}T00:00:00.000Z`);
+  }
+
+  private evaluateClockIn(clockInTime: Date, settings: any) {
+    const tz = this.resolveTimeZone(settings?.timezone);
+    const dateStr = this.getLocalDateString(clockInTime, tz);
+    const officeStart = this.createZonedDateTime(dateStr, settings?.officeStartTime || '09:00', tz);
+    const graceLimit = new Date(officeStart.getTime() + Number(settings?.graceTime ?? 15) * 60 * 1000);
+
+    if (clockInTime > graceLimit) {
+      return {
+        status: 'LATE',
+        lateMinutes: Math.max(0, Math.round((clockInTime.getTime() - officeStart.getTime()) / 60000)),
+      };
+    }
+    return { status: 'PRESENT', lateMinutes: 0 };
+  }
+
+  private evaluateClockOut(
+    clockInTime: Date,
+    clockOutTime: Date,
+    breakDuration: number,
+    currentStatus: string,
+    settings: any,
+  ) {
+    const tz = this.resolveTimeZone(settings?.timezone);
+    const dateStr = this.getLocalDateString(clockOutTime, tz);
+    const totalDurationHrs = (clockOutTime.getTime() - clockInTime.getTime()) / (1000 * 60 * 60);
+    const workingHours = Math.max(0, Number((totalDurationHrs - (breakDuration || 0)).toFixed(2)));
+    const officeStart = this.createZonedDateTime(dateStr, settings?.officeStartTime || '09:00', tz);
+    const officeEnd = this.createZonedDateTime(dateStr, settings?.officeEndTime || '17:00', tz);
+    const shiftHrs = Math.max(1, (officeEnd.getTime() - officeStart.getTime()) / (1000 * 60 * 60));
+    const overtime = workingHours > shiftHrs ? Number((workingHours - shiftHrs).toFixed(2)) : 0;
+    const earlyExit = clockOutTime < officeEnd;
+    const minHours = Number(settings?.minWorkingHours ?? 4);
+    const status = workingHours < minHours ? 'HALF_DAY' : (currentStatus || 'PRESENT');
+
+    return { workingHours, overtime, earlyExit, status };
   }
 
   // Get or Create default settings
@@ -121,7 +239,12 @@ export class AttendanceService {
       throw new BadRequestException('Employee status is inactive');
     }
 
-    const todayDate = this.getNormalizedDate();
+    const now = data.offlineTimestamp
+      ? new Date(data.offlineTimestamp)
+      : new Date();
+    const settings = await this.getSettings();
+    const tz = this.resolveTimeZone(settings.timezone);
+    const todayDate = this.getNormalizedDate(now, tz);
     const existing = await this.prisma.attendance.findUnique({
       where: {
         employeeId_date: {
@@ -135,30 +258,9 @@ export class AttendanceService {
       throw new BadRequestException('Already Checked In');
     }
 
-    const now = data.offlineTimestamp
-      ? new Date(data.offlineTimestamp)
-      : new Date();
-    const settings = await this.getSettings();
+    const { status, lateMinutes } = this.evaluateClockIn(now, settings);
 
-    // Calculate Late status
-    const [startHour, startMin] = settings.officeStartTime
-      .split(':')
-      .map(Number);
-    const officeStart = new Date(now);
-    officeStart.setHours(startHour, startMin, 0, 0);
-    const graceLimit = new Date(
-      officeStart.getTime() + settings.graceTime * 60 * 1000,
-    );
-
-    let status = 'PRESENT';
-    let lateMinutes = 0;
-
-    if (now > graceLimit) {
-      status = 'LATE';
-      lateMinutes = Math.round(
-        (now.getTime() - officeStart.getTime()) / (60 * 1000),
-      );
-      
+    if (status === 'LATE') {
       // Notify managers about late staff
       this.notificationsService.broadcastToRole({
         title: 'Staff Late',
@@ -242,7 +344,12 @@ export class AttendanceService {
       throw new BadRequestException('Wrong PIN');
     }
 
-    const todayDate = this.getNormalizedDate();
+    const now = data.offlineTimestamp
+      ? new Date(data.offlineTimestamp)
+      : new Date();
+    const settings = await this.getSettings();
+    const tz = this.resolveTimeZone(settings.timezone);
+    const todayDate = this.getNormalizedDate(now, tz);
     const attendance = await this.prisma.attendance.findUnique({
       where: {
         employeeId_date: {
@@ -264,30 +371,18 @@ export class AttendanceService {
       throw new BadRequestException('Clock Out during active break');
     }
 
-    const now = data.offlineTimestamp
-      ? new Date(data.offlineTimestamp)
-      : new Date();
-    const settings = await this.getSettings();
-
-    // Calculate hours
-    const totalDurationHrs =
-      (now.getTime() - attendance.clockIn.getTime()) / (1000 * 60 * 60);
-    const finalWorkingHours = Math.max(
-      0,
-      totalDurationHrs - attendance.breakDuration,
+    const {
+      workingHours: finalWorkingHours,
+      overtime,
+      earlyExit,
+      status: computedOutStatus,
+    } = this.evaluateClockOut(
+      attendance.clockIn,
+      now,
+      attendance.breakDuration,
+      attendance.status,
+      settings,
     );
-
-    // Calculate overtime
-    const [endHour, endMin] = settings.officeEndTime.split(':').map(Number);
-    const officeEnd = new Date(now);
-    officeEnd.setHours(endHour, endMin, 0, 0);
-
-    const shiftHrs =
-      (officeEnd.getTime() - (officeEnd.getTime() - 8 * 60 * 60 * 1000)) /
-      (1000 * 60 * 60); // assume standard 8 hrs
-    const overtime =
-      finalWorkingHours > shiftHrs ? finalWorkingHours - shiftHrs : 0;
-    const earlyExit = now < officeEnd;
 
     // Update Attendance
     await this.prisma.attendance.update({
@@ -297,10 +392,7 @@ export class AttendanceService {
         workingHours: finalWorkingHours,
         overtime,
         earlyExit,
-        status:
-          finalWorkingHours < settings.minWorkingHours
-            ? 'HALF_DAY'
-            : attendance.status,
+        status: computedOutStatus,
       },
     });
 
@@ -356,7 +448,9 @@ export class AttendanceService {
       throw new BadRequestException('Wrong PIN');
     }
 
-    const todayDate = this.getNormalizedDate();
+    const settings = await this.getSettings();
+    const tz = this.resolveTimeZone(settings.timezone);
+    const todayDate = this.getNormalizedDate(new Date(), tz);
     const attendance = await this.prisma.attendance.findUnique({
       where: {
         employeeId_date: {
@@ -377,7 +471,6 @@ export class AttendanceService {
     const now = data.offlineTimestamp
       ? new Date(data.offlineTimestamp)
       : new Date();
-    const settings = await this.getSettings();
 
     await this.prisma.attendance.update({
       where: { id: attendance.id },
@@ -437,7 +530,9 @@ export class AttendanceService {
       throw new BadRequestException('Wrong PIN');
     }
 
-    const todayDate = this.getNormalizedDate();
+    const settings = await this.getSettings();
+    const tz = this.resolveTimeZone(settings.timezone);
+    const todayDate = this.getNormalizedDate(new Date(), tz);
     const attendance = await this.prisma.attendance.findUnique({
       where: {
         employeeId_date: {
@@ -458,7 +553,6 @@ export class AttendanceService {
     const now = data.offlineTimestamp
       ? new Date(data.offlineTimestamp)
       : new Date();
-    const settings = await this.getSettings();
 
     const currentBreakHrs =
       (now.getTime() - attendance.breakStart.getTime()) / (1000 * 60 * 60);
@@ -516,28 +610,19 @@ export class AttendanceService {
     if (!employee) throw new BadRequestException('Employee record not found for this user');
     if (employee.status !== 'ACTIVE') throw new BadRequestException('Employee status is inactive');
 
-    const todayDate = this.getNormalizedDate();
+    const now = data.offlineTimestamp ? new Date(data.offlineTimestamp) : new Date();
+    const settings = await this.getSettings();
+    const tz = this.resolveTimeZone(settings.timezone);
+    const todayDate = this.getNormalizedDate(now, tz);
     const existing = await this.prisma.attendance.findUnique({
       where: { employeeId_date: { employeeId: employee.id, date: todayDate } },
     });
 
     if (existing && existing.clockIn) throw new BadRequestException('Already Checked In');
 
-    const now = data.offlineTimestamp ? new Date(data.offlineTimestamp) : new Date();
-    const settings = await this.getSettings();
+    const { status, lateMinutes } = this.evaluateClockIn(now, settings);
 
-    const [startHour, startMin] = settings.officeStartTime.split(':').map(Number);
-    const officeStart = new Date(now);
-    officeStart.setHours(startHour, startMin, 0, 0);
-    const graceLimit = new Date(officeStart.getTime() + settings.graceTime * 60 * 1000);
-
-    let status = 'PRESENT';
-    let lateMinutes = 0;
-
-    if (now > graceLimit) {
-      status = 'LATE';
-      lateMinutes = Math.round((now.getTime() - officeStart.getTime()) / (60 * 1000));
-      
+    if (status === 'LATE') {
       // Notify managers about late staff
       this.notificationsService.broadcastToRole({
         title: 'Staff Late',
@@ -578,7 +663,10 @@ export class AttendanceService {
 
     if (!employee) throw new BadRequestException('Employee record not found for this user');
 
-    const todayDate = this.getNormalizedDate();
+    const now = data.offlineTimestamp ? new Date(data.offlineTimestamp) : new Date();
+    const settings = await this.getSettings();
+    const tz = this.resolveTimeZone(settings.timezone);
+    const todayDate = this.getNormalizedDate(now, tz);
     const attendance = await this.prisma.attendance.findUnique({
       where: { employeeId_date: { employeeId: employee.id, date: todayDate } },
     });
@@ -587,19 +675,18 @@ export class AttendanceService {
     if (attendance.clockOut) throw new BadRequestException('Already Checked Out');
     if (attendance.breakStart && !attendance.breakEnd) throw new BadRequestException('Clock Out during active break');
 
-    const now = data.offlineTimestamp ? new Date(data.offlineTimestamp) : new Date();
-    const settings = await this.getSettings();
-
-    const totalDurationHrs = (now.getTime() - attendance.clockIn.getTime()) / (1000 * 60 * 60);
-    const finalWorkingHours = Math.max(0, totalDurationHrs - attendance.breakDuration);
-
-    const [endHour, endMin] = settings.officeEndTime.split(':').map(Number);
-    const officeEnd = new Date(now);
-    officeEnd.setHours(endHour, endMin, 0, 0);
-
-    const shiftHrs = (officeEnd.getTime() - (officeEnd.getTime() - 8 * 60 * 60 * 1000)) / (1000 * 60 * 60);
-    const overtime = finalWorkingHours > shiftHrs ? finalWorkingHours - shiftHrs : 0;
-    const earlyExit = now < officeEnd;
+    const {
+      workingHours: finalWorkingHours,
+      overtime,
+      earlyExit,
+      status: computedOutStatus,
+    } = this.evaluateClockOut(
+      attendance.clockIn,
+      now,
+      attendance.breakDuration,
+      attendance.status,
+      settings,
+    );
 
     await this.prisma.attendance.update({
       where: { id: attendance.id },
@@ -608,7 +695,7 @@ export class AttendanceService {
         workingHours: finalWorkingHours,
         overtime,
         earlyExit,
-        status: finalWorkingHours < settings.minWorkingHours ? 'HALF_DAY' : attendance.status,
+        status: computedOutStatus,
       },
     });
 
@@ -718,6 +805,9 @@ export class AttendanceService {
         include: {
           employee: {
             include: { department: true, designation: true },
+          },
+          corrections: {
+            orderBy: { createdAt: 'desc' },
           },
         },
       }),
@@ -857,10 +947,15 @@ export class AttendanceService {
   }
 
   async createCorrection(requestedById: string, data: CreateCorrectionDto) {
+    const settings = await this.getSettings();
+    const tz = this.resolveTimeZone(settings.timezone);
+    const dateStr = data.correctedDate.slice(0, 10);
+    const normalizedDate = new Date(`${dateStr}T00:00:00.000Z`);
+
     const attendance = await this.prisma.attendance.findFirst({
       where: {
         employeeId: data.employeeId,
-        date: new Date(`${data.correctedDate}T00:00:00.000Z`),
+        date: normalizedDate,
       },
     });
 
@@ -869,9 +964,9 @@ export class AttendanceService {
         employeeId: data.employeeId,
         attendanceId: attendance?.id,
         requestedById,
-        correctedDate: new Date(`${data.correctedDate}T00:00:00.000Z`),
+        correctedDate: normalizedDate,
         type: data.type,
-        correctedTime: new Date(data.correctedTime),
+        correctedTime: this.parseDateTimeInput(dateStr, data.correctedTime, tz),
         reason: data.reason,
         status: 'PENDING',
       },
@@ -912,34 +1007,17 @@ export class AttendanceService {
       status?: string;
       lateMinutes?: number;
       workingHours?: number;
+      overtime?: number;
       earlyExit?: boolean;
     } = {};
 
     if (correction.type === 'CLOCK_IN') {
       updateData.clockIn = correction.correctedTime;
-      // Recalculate late status
-      const [startHour, startMin] = settings.officeStartTime
-        .split(':')
-        .map(Number);
-      const officeStart = new Date(correction.correctedTime);
-      officeStart.setHours(startHour, startMin, 0, 0);
-      const graceLimit = new Date(
-        officeStart.getTime() + settings.graceTime * 60 * 1000,
-      );
-
-      if (correction.correctedTime > graceLimit) {
-        updateData.status = 'LATE';
-        updateData.lateMinutes = Math.round(
-          (correction.correctedTime.getTime() - officeStart.getTime()) /
-            (60 * 1000),
-        );
-      } else {
-        updateData.status = 'PRESENT';
-        updateData.lateMinutes = 0;
-      }
+      const evalIn = this.evaluateClockIn(correction.correctedTime, settings);
+      updateData.status = evalIn.status;
+      updateData.lateMinutes = evalIn.lateMinutes;
     } else if (correction.type === 'CLOCK_OUT') {
       updateData.clockOut = correction.correctedTime;
-      // Recalculate working hours if clockIn is set
       const attendance = await this.prisma.attendance.findFirst({
         where: {
           employeeId: correction.employeeId,
@@ -948,23 +1026,17 @@ export class AttendanceService {
       });
 
       if (attendance && attendance.clockIn) {
-        const totalDurationHrs =
-          (correction.correctedTime.getTime() - attendance.clockIn.getTime()) /
-          (1000 * 60 * 60);
-        const finalWorkingHours = Math.max(
-          0,
-          totalDurationHrs - attendance.breakDuration,
+        const evalOut = this.evaluateClockOut(
+          attendance.clockIn,
+          correction.correctedTime,
+          attendance.breakDuration,
+          attendance.status,
+          settings,
         );
-        updateData.workingHours = finalWorkingHours;
-
-        const [endHour, endMin] = settings.officeEndTime.split(':').map(Number);
-        const officeEnd = new Date(correction.correctedTime);
-        officeEnd.setHours(endHour, endMin, 0, 0);
-        updateData.earlyExit = correction.correctedTime < officeEnd;
-        updateData.status =
-          finalWorkingHours < settings.minWorkingHours
-            ? 'HALF_DAY'
-            : attendance.status;
+        updateData.workingHours = evalOut.workingHours;
+        updateData.overtime = evalOut.overtime;
+        updateData.earlyExit = evalOut.earlyExit;
+        updateData.status = evalOut.status;
       }
     }
 
@@ -997,5 +1069,135 @@ export class AttendanceService {
         approvedById,
       },
     });
+  }
+
+  async adminUpsertRecord(adminUserId: string, data: AdminUpsertAttendanceDto) {
+    const employee = await this.prisma.employee.findFirst({
+      where: {
+        OR: [{ id: data.employeeId }, { employeeId: data.employeeId }],
+      },
+    });
+    if (!employee) {
+      throw new NotFoundException('Employee not found');
+    }
+
+    const settings = await this.getSettings();
+    const tz = this.resolveTimeZone(settings.timezone);
+    const dateStr = data.date.slice(0, 10);
+    const normalizedDate = new Date(`${dateStr}T00:00:00.000Z`);
+    if (Number.isNaN(normalizedDate.getTime())) {
+      throw new BadRequestException('Invalid attendance date');
+    }
+
+    const existing = await this.prisma.attendance.findUnique({
+      where: {
+        employeeId_date: {
+          employeeId: employee.id,
+          date: normalizedDate,
+        },
+      },
+    });
+
+    const clockIn =
+      data.clockIn && data.clockIn.trim()
+        ? this.parseDateTimeInput(dateStr, data.clockIn, tz)
+        : existing?.clockIn ?? null;
+
+    const clockOut =
+      data.clockOut && data.clockOut.trim()
+        ? this.parseDateTimeInput(dateStr, data.clockOut, tz)
+        : existing?.clockOut ?? null;
+
+    let status = data.status ? data.status.toUpperCase() : existing?.status || 'PRESENT';
+    let lateMinutes = existing?.lateMinutes || 0;
+    let workingHours = existing?.workingHours || 0;
+    let overtime = existing?.overtime || 0;
+    let earlyExit = existing?.earlyExit || false;
+
+    if (clockIn && (!data.status || data.status === 'AUTO')) {
+      const evalIn = this.evaluateClockIn(clockIn, settings);
+      status = evalIn.status;
+      lateMinutes = evalIn.lateMinutes;
+    } else if (status === 'PRESENT') {
+      lateMinutes = 0;
+    } else if (status === 'LATE' && clockIn) {
+      const evalIn = this.evaluateClockIn(clockIn, settings);
+      lateMinutes = Math.max(1, evalIn.lateMinutes);
+    }
+
+    if (clockIn && clockOut) {
+      const evalOut = this.evaluateClockOut(
+        clockIn,
+        clockOut,
+        existing?.breakDuration || 0,
+        status,
+        settings,
+      );
+      workingHours = evalOut.workingHours;
+      overtime = evalOut.overtime;
+      earlyExit = evalOut.earlyExit;
+      // Preserve explicit admin status override (e.g. PRESENT / ABSENT / LATE / HALF_DAY)
+      if (!data.status || data.status === 'AUTO') {
+        status = evalOut.status;
+      }
+    }
+
+    const record = await this.prisma.attendance.upsert({
+      where: {
+        employeeId_date: {
+          employeeId: employee.id,
+          date: normalizedDate,
+        },
+      },
+      update: {
+        clockIn,
+        clockOut,
+        status,
+        lateMinutes,
+        workingHours,
+        overtime,
+        earlyExit,
+      },
+      create: {
+        employeeId: employee.id,
+        date: normalizedDate,
+        clockIn,
+        clockOut,
+        status,
+        lateMinutes,
+        workingHours,
+        overtime,
+        earlyExit,
+      },
+      include: {
+        employee: {
+          include: { department: true, designation: true },
+        },
+      },
+    });
+
+    await this.prisma.attendanceLog.create({
+      data: {
+        employeeId: employee.id,
+        attendanceId: record.id,
+        type: clockOut ? 'CLOCK_OUT' : 'CLOCK_IN',
+        method: 'MANUAL_ADMIN',
+        device: `Admin Edit (${adminUserId.slice(0, 8)})`,
+        location: data.notes || 'Admin Roster Adjustment',
+      },
+    });
+
+    await this.logEmployeeTimeline(
+      employee.id,
+      'Attendance Updated',
+      `Attendance for ${dateStr} set to ${status}${data.notes ? ` (${data.notes})` : ''}.`,
+    );
+
+    this.eventsGateway.server.emit('attendance_update', {
+      type: 'MANUAL_EDIT',
+      name: employee.firstName,
+    });
+
+    return record;
   }
 }

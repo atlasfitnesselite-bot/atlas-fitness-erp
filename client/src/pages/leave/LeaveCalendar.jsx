@@ -65,12 +65,12 @@ export default function LeaveCalendar() {
           <span className="font-medium text-slate-700">{i}</span>
           <div className="mt-1 flex flex-col gap-1">
             {dayHolidays.map((h, idx) => (
-              <div key={`h-?{idx}`} className="text-xs bg-emerald-100 text-emerald-800 p-1 rounded truncate">
+              <div key={`h-${idx}`} className="text-xs bg-emerald-100 text-emerald-800 p-1 rounded truncate">
                 {h.name}
               </div>
             ))}
             {dayLeaves.map((l, idx) => (
-              <div key={`l-?{idx}`} className="text-xs bg-blue-100 text-blue-800 p-1 rounded truncate" title={`${l.employeeName || 'Leave'} - ${l.leaveType}`}>
+              <div key={`l-${idx}`} className="text-xs bg-blue-100 text-blue-800 p-1 rounded truncate" title={`${l.employeeName || 'Leave'} - ${l.leaveType}`}>
                 {l.employeeName || 'Leave'}
               </div>
             ))}

@@ -5,6 +5,7 @@ import { useAuthStore } from '../store/useAuthStore';
 // All API calls should use this instance instead of raw `axios`.
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '',
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },

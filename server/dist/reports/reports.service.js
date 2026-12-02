@@ -21,97 +21,187 @@ let ReportsService = class ReportsService {
     constructor(prisma) {
         this.prisma = prisma;
     }
+    round2(val) {
+        return Math.round((Number(val) || 0) * 100) / 100;
+    }
+    formatInrVal(val) {
+        return `₹${this.round2(val).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+    }
+    getInvoiceCollectedAmount(inv) {
+        const paid = Number(inv.paidAmount || 0);
+        if (paid > 0)
+            return this.round2(paid);
+        if (String(inv.status || '').toUpperCase() === 'PAID') {
+            const total = Number(inv.totalAmount || 0);
+            return this.round2(total > 0 ? total : Number(inv.amount || 0));
+        }
+        return 0;
+    }
+    isPtInvoice(inv) {
+        if (inv.plan?.name || inv.subscription?.plan?.name)
+            return false;
+        const notes = String(inv.notes || '');
+        return /personal training|\bpt\b/i.test(notes);
+    }
     async getSalesOverview() {
-        const expenses = await this.prisma.expense.aggregate({
-            _sum: { amount: true }
-        });
-        const cafeOrders = await this.prisma.cafeOrder.aggregate({
-            _sum: { totalAmount: true }
-        });
-        const invoices = await this.prisma.invoice.findMany({
-            where: { status: 'PAID' },
-            include: { subscription: { include: { plan: true } } }
-        });
-        let totalRevenue = 0;
+        const [expenseList, salaryAggregate, cafeOrdersList, invoices, activeMembersCount, newMemberships,] = await Promise.all([
+            this.prisma.expense.findMany({
+                include: { category: { select: { name: true } } },
+            }),
+            this.prisma.salarySlip.aggregate({
+                _sum: { netPay: true },
+            }),
+            this.prisma.cafeOrder.findMany({
+                where: {
+                    status: { not: 'CANCELLED' },
+                    OR: [
+                        { paymentStatus: { in: ['PAID', 'PARTIAL'] } },
+                        { status: 'COMPLETED' },
+                    ],
+                },
+            }),
+            this.prisma.invoice.findMany({
+                where: { status: { in: ['PAID', 'PARTIAL'] } },
+                include: {
+                    plan: true,
+                    subscription: { include: { plan: true } },
+                },
+            }),
+            this.prisma.member.count({ where: { status: 'ACTIVE' } }),
+            this.prisma.memberSubscription.count({
+                where: {
+                    createdAt: {
+                        gte: new Date(new Date().setDate(new Date().getDate() - 30)),
+                    },
+                },
+            }),
+        ]);
+        let invoiceRevenue = 0;
         let ptSales = 0;
+        let otherInvoiceSales = 0;
         const planSales = {};
-        invoices.forEach(inv => {
-            totalRevenue += inv.amount;
-            if (inv.subscriptionId && inv.subscription?.plan) {
-                const planName = inv.subscription.plan.name;
-                planSales[planName] = (planSales[planName] || 0) + inv.amount;
+        invoices.forEach((inv) => {
+            const collected = this.getInvoiceCollectedAmount(inv);
+            if (collected <= 0)
+                return;
+            invoiceRevenue += collected;
+            const planName = inv.plan?.name || inv.subscription?.plan?.name;
+            if (planName) {
+                planSales[planName] = this.round2((planSales[planName] || 0) + collected);
+            }
+            else if (this.isPtInvoice(inv)) {
+                ptSales = this.round2(ptSales + collected);
             }
             else {
-                ptSales += inv.amount;
+                otherInvoiceSales = this.round2(otherInvoiceSales + collected);
             }
         });
-        const activeMembersCount = await this.prisma.member.count({ where: { status: 'ACTIVE' } });
-        const newMemberships = await this.prisma.memberSubscription.count({
-            where: {
-                createdAt: {
-                    gte: new Date(new Date().setDate(new Date().getDate() - 30))
-                }
-            }
-        });
-        const merchandiseSales = cafeOrders._sum.totalAmount || 0;
-        totalRevenue += merchandiseSales;
+        const merchandiseSales = this.round2(cafeOrdersList.reduce((sum, co) => {
+            const paid = Number(co.paidAmount || 0);
+            const amt = paid > 0 ? paid : Number(co.totalAmount || 0);
+            return sum + amt;
+        }, 0));
+        const totalRevenue = this.round2(invoiceRevenue + merchandiseSales);
         const avgRevenuePerUser = activeMembersCount > 0 ? Math.round(totalRevenue / activeMembersCount) : 0;
+        const expenseByCategory = {};
+        let operatingExpenses = 0;
+        expenseList.forEach((exp) => {
+            const amt = this.round2(exp.amount || 0);
+            operatingExpenses += amt;
+            const catName = exp.category?.name || 'General Expense';
+            expenseByCategory[catName] = this.round2((expenseByCategory[catName] || 0) + amt);
+        });
+        operatingExpenses = this.round2(operatingExpenses);
+        const payrollExpense = this.round2(salaryAggregate._sum.netPay || 0);
+        if (payrollExpense > 0) {
+            expenseByCategory['Payroll (Staff Salaries)'] = payrollExpense;
+        }
+        const totalExpenses = this.round2(operatingExpenses + payrollExpense);
+        const expenseBreakdown = Object.entries(expenseByCategory)
+            .sort((a, b) => b[1] - a[1])
+            .map(([category, amount]) => ({
+            category,
+            amount: this.round2(amount),
+            pct: totalExpenses > 0 ? Math.round((amount / totalExpenses) * 100) : 0,
+        }));
         const trendMap = new Map();
         const months = [];
         const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        for (let i = 5; i >= 0; i--) {
+        for (let i = 6; i >= 0; i--) {
             const d = new Date();
+            d.setDate(1);
             d.setMonth(d.getMonth() - i);
             const key = `${d.getFullYear()}-${d.getMonth()}`;
             trendMap.set(key, 0);
             months.push(monthNames[d.getMonth()]);
         }
-        invoices.forEach(inv => {
-            const d = new Date(inv.createdAt);
+        invoices.forEach((inv) => {
+            const collected = this.getInvoiceCollectedAmount(inv);
+            if (collected <= 0)
+                return;
+            const d = new Date(inv.paidDate || inv.createdAt);
             const key = `${d.getFullYear()}-${d.getMonth()}`;
             if (trendMap.has(key)) {
-                trendMap.set(key, trendMap.get(key) + inv.amount);
+                trendMap.set(key, this.round2((trendMap.get(key) || 0) + collected));
             }
         });
-        const cafeOrdersList = await this.prisma.cafeOrder.findMany();
-        cafeOrdersList.forEach(co => {
+        cafeOrdersList.forEach((co) => {
+            const paid = Number(co.paidAmount || 0);
+            const amt = paid > 0 ? paid : Number(co.totalAmount || 0);
             const d = new Date(co.createdAt);
             const key = `${d.getFullYear()}-${d.getMonth()}`;
             if (trendMap.has(key)) {
-                trendMap.set(key, trendMap.get(key) + co.totalAmount);
+                trendMap.set(key, this.round2((trendMap.get(key) || 0) + amt));
             }
         });
-        const trendData = Array.from(trendMap.values());
-        const categories = Object.keys(planSales).map(name => ({
+        const trendData = Array.from(trendMap.values()).map((v) => this.round2(v));
+        const categories = Object.keys(planSales)
+            .sort((a, b) => planSales[b] - planSales[a])
+            .map((name) => ({
             name,
-            val: `$${planSales[name].toLocaleString()}`,
-            pct: totalRevenue > 0 ? `${Math.round((planSales[name] / totalRevenue) * 100)}%` : '0%'
+            rawValue: this.round2(planSales[name]),
+            val: this.formatInrVal(planSales[name]),
+            pct: totalRevenue > 0 ? `${Math.round((planSales[name] / totalRevenue) * 100)}%` : '0%',
         }));
         if (ptSales > 0) {
             categories.push({
                 name: 'Personal Training',
-                val: `$${ptSales.toLocaleString()}`,
-                pct: totalRevenue > 0 ? `${Math.round((ptSales / totalRevenue) * 100)}%` : '0%'
+                rawValue: ptSales,
+                val: this.formatInrVal(ptSales),
+                pct: totalRevenue > 0 ? `${Math.round((ptSales / totalRevenue) * 100)}%` : '0%',
+            });
+        }
+        if (otherInvoiceSales > 0) {
+            categories.push({
+                name: 'Membership & Other Bills',
+                rawValue: otherInvoiceSales,
+                val: this.formatInrVal(otherInvoiceSales),
+                pct: totalRevenue > 0 ? `${Math.round((otherInvoiceSales / totalRevenue) * 100)}%` : '0%',
             });
         }
         if (merchandiseSales > 0) {
             categories.push({
                 name: 'Merchandise & Cafe',
-                val: `$${merchandiseSales.toLocaleString()}`,
-                pct: totalRevenue > 0 ? `${Math.round((merchandiseSales / totalRevenue) * 100)}%` : '0%'
+                rawValue: merchandiseSales,
+                val: this.formatInrVal(merchandiseSales),
+                pct: totalRevenue > 0 ? `${Math.round((merchandiseSales / totalRevenue) * 100)}%` : '0%',
             });
         }
         return {
             totalRevenue,
+            invoiceRevenue: this.round2(invoiceRevenue),
             newMemberships,
             avgRevenuePerUser,
             ptSales,
             merchandiseSales,
-            expenses: expenses._sum.amount || 0,
-            netIncome: totalRevenue - (expenses._sum.amount || 0),
+            operatingExpenses,
+            payrollExpense,
+            expenses: totalExpenses,
+            netIncome: this.round2(totalRevenue - totalExpenses),
+            expenseBreakdown,
             trendMonths: months,
             trendData,
-            categories
+            categories,
         };
     }
     async generateComprehensiveReport(timeframe, dateString) {
@@ -144,27 +234,42 @@ let ReportsService = class ReportsService {
             lte: endDate,
         };
         const [invoices, expenses, salarySlips, attendanceRecords, cafeOrders, ptSessions, cleaningTasks, faultReports, newMemberships, activeMembersCount] = await Promise.all([
-            this.prisma.invoice.findMany({ where: { status: 'PAID', createdAt: dateFilter } }),
+            this.prisma.invoice.findMany({
+                where: { status: { in: ['PAID', 'PARTIAL'] }, createdAt: dateFilter },
+                include: { plan: true, subscription: { include: { plan: true } } },
+            }),
             this.prisma.expense.findMany({ where: { date: dateFilter } }),
             this.prisma.salarySlip.findMany({ where: { createdAt: dateFilter } }),
             this.prisma.attendance.findMany({ where: { date: dateFilter } }),
-            this.prisma.cafeOrder.findMany({ where: { createdAt: dateFilter } }),
+            this.prisma.cafeOrder.findMany({
+                where: {
+                    createdAt: dateFilter,
+                    status: { not: 'CANCELLED' },
+                    OR: [
+                        { paymentStatus: { in: ['PAID', 'PARTIAL'] } },
+                        { status: 'COMPLETED' },
+                    ],
+                },
+            }),
             this.prisma.pTSession.findMany({ where: { date: dateFilter } }),
             this.prisma.cleaningTask.findMany({ where: { createdAt: dateFilter } }),
             this.prisma.faultReport.findMany({ where: { createdAt: dateFilter } }),
             this.prisma.memberSubscription.count({ where: { startDate: dateFilter } }),
             this.prisma.member.count({ where: { status: 'ACTIVE' } })
         ]);
-        const revenue = invoices.reduce((sum, inv) => sum + inv.amount, 0);
-        const totalExpenses = expenses.reduce((sum, exp) => sum + exp.amount, 0);
-        const totalPayroll = salarySlips.reduce((sum, slip) => sum + slip.netPay, 0);
+        const revenue = this.round2(invoices.reduce((sum, inv) => sum + this.getInvoiceCollectedAmount(inv), 0));
+        const totalExpenses = this.round2(expenses.reduce((sum, exp) => sum + Number(exp.amount || 0), 0));
+        const totalPayroll = this.round2(salarySlips.reduce((sum, slip) => sum + Number(slip.netPay || 0), 0));
         const totalPresent = attendanceRecords.filter(a => a.status === 'PRESENT').length;
         const totalAbsent = attendanceRecords.filter(a => a.status === 'ABSENT' || a.status === 'LEAVE').length;
-        const cafeRevenue = cafeOrders.reduce((sum, order) => sum + order.totalAmount, 0);
+        const cafeRevenue = this.round2(cafeOrders.reduce((sum, order) => {
+            const paid = Number(order.paidAmount || 0);
+            return sum + (paid > 0 ? paid : Number(order.totalAmount || 0));
+        }, 0));
         const completedPTSessions = ptSessions.filter(s => s.status === 'COMPLETED').length;
         const cancelledPTSessions = ptSessions.filter(s => s.status === 'CANCELLED' || s.status === 'NO_SHOW').length;
-        const ptInvoices = invoices.filter(inv => !inv.subscriptionId);
-        const ptRevenue = ptInvoices.reduce((sum, inv) => sum + inv.amount, 0);
+        const ptInvoices = invoices.filter(inv => this.isPtInvoice(inv));
+        const ptRevenue = this.round2(ptInvoices.reduce((sum, inv) => sum + this.getInvoiceCollectedAmount(inv), 0));
         const completedCleaning = cleaningTasks.filter(t => t.isCompleted).length;
         const totalCleaning = cleaningTasks.length;
         const resolvedFaults = faultReports.filter(f => f.status === 'RESOLVED').length;
@@ -177,7 +282,7 @@ let ReportsService = class ReportsService {
                 revenue,
                 expenses: totalExpenses,
                 payroll: totalPayroll,
-                netIncome: revenue + cafeRevenue - totalExpenses - totalPayroll,
+                netIncome: this.round2(revenue + cafeRevenue - totalExpenses - totalPayroll),
                 attendance: {
                     present: totalPresent,
                     absent: totalAbsent,

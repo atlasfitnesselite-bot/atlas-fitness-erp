@@ -145,7 +145,7 @@ export default function ComprehensiveReports() {
                   <TrendingUp className="h-4 w-4 text-green-500" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">?{m.revenue.toLocaleString()}</div>
+                  <div className="text-2xl font-bold">₹{Number(m.revenue || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
                 </CardContent>
               </Card>
               <Card>
@@ -154,7 +154,7 @@ export default function ComprehensiveReports() {
                   <TrendingDown className="h-4 w-4 text-red-500" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">?{m.expenses.toLocaleString()}</div>
+                  <div className="text-2xl font-bold">₹{Number(m.expenses || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
                 </CardContent>
               </Card>
               <Card>
@@ -163,7 +163,7 @@ export default function ComprehensiveReports() {
                   <Briefcase className="h-4 w-4 text-orange-500" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">?{m.payroll.toLocaleString()}</div>
+                  <div className="text-2xl font-bold">₹{Number(m.payroll || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
                 </CardContent>
               </Card>
               <Card className="bg-card text-slate-50">
@@ -172,7 +172,7 @@ export default function ComprehensiveReports() {
                   <Activity className="h-4 w-4 text-blue-400" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">?{m.netIncome.toLocaleString()}</div>
+                  <div className="text-2xl font-bold">₹{Number(m.netIncome || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
                 </CardContent>
               </Card>
             </div>
@@ -212,7 +212,7 @@ export default function ComprehensiveReports() {
               <CardContent className="space-y-4">
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">PT Revenue (Est.)</span>
-                  <span className="font-bold">?{m.pt.revenue.toLocaleString()}</span>
+                  <span className="font-bold">₹{Number(m.pt?.revenue || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">Completed Sessions</span>
@@ -235,7 +235,7 @@ export default function ComprehensiveReports() {
               <CardContent className="space-y-4">
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">Cafe Revenue</span>
-                  <span className="font-bold">?{m.cafe.revenue.toLocaleString()}</span>
+                  <span className="font-bold">₹{Number(m.cafe?.revenue || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">Total Orders</span>

@@ -94,7 +94,7 @@ export default function LeaveReports() {
                   <TableBody>
                     {balances.length > 0 ? balances.map((bal, idx) => (
                       <TableRow key={idx}>
-                        <TableCell className="font-medium">{bal.employeeName || `EMP-?{bal.employeeId}`}</TableCell>
+                        <TableCell className="font-medium">{bal.employeeName || `EMP-${bal.employeeId}`}</TableCell>
                         <TableCell>{typeof bal.leaveType === 'object' ? bal.leaveType.name : bal.leaveType}</TableCell>
                         <TableCell className="text-right font-medium">{bal.remainingDays}</TableCell>
                       </TableRow>
@@ -129,7 +129,7 @@ export default function LeaveReports() {
                   <TableBody>
                     {requests.length > 0 ? requests.slice(0, 10).map((req, idx) => (
                       <TableRow key={idx}>
-                        <TableCell className="font-medium">{req.employeeName || `EMP-?{req.employeeId}`}</TableCell>
+                        <TableCell className="font-medium">{req.employeeName || `EMP-${req.employeeId}`}</TableCell>
                         <TableCell className="whitespace-nowrap">
                           {new Date(req.startDate).toLocaleDateString()} - {new Date(req.endDate).toLocaleDateString()}
                         </TableCell>
