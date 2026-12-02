@@ -69,7 +69,7 @@ export declare class AuthController {
         success: boolean;
         access_token: string;
     }>;
-    forgotPassword(body: ForgotPasswordDto): Promise<{
+    forgotPassword(body: ForgotPasswordDto, req: any): Promise<{
         success: boolean;
         message: string;
     }>;

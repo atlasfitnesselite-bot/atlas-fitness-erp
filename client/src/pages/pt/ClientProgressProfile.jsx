@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 
-const backendUrl = 'http://localhost:3000'
+const backendUrl = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
 
 export default function ClientProgressProfile() {
   const { id } = useParams()

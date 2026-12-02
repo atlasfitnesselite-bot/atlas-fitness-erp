@@ -10,17 +10,12 @@ const app_module_1 = require("./app.module");
 const path_1 = require("path");
 const express_1 = require("express");
 const compression_1 = __importDefault(require("compression"));
+const cors_1 = require("./common/cors");
 async function bootstrap() {
     const app = await core_1.NestFactory.create(app_module_1.AppModule);
     app.use((0, compression_1.default)({ threshold: 1024 }));
     app.setGlobalPrefix('api');
-    const corsOrigins = process.env.CORS_ORIGIN
-        ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
-        : undefined;
-    app.enableCors({
-        origin: corsOrigins && corsOrigins.length > 0 ? corsOrigins : true,
-        credentials: true,
-    });
+    app.enableCors((0, cors_1.getCorsConfig)());
     app.useGlobalPipes(new common_1.ValidationPipe({
         whitelist: true,
         transform: true,

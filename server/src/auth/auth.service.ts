@@ -2,6 +2,7 @@ import { Injectable, ConflictException, UnauthorizedException } from '@nestjs/co
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../billing/email.service';
+import { resolveFrontendBaseUrl } from '../common/cors';
 import * as bcrypt from 'bcrypt';
 
 interface LoginUser {
@@ -187,7 +188,7 @@ export class AuthService {
     return { success: true, access_token };
   }
 
-  async forgotPassword(email: string) {
+  async forgotPassword(email: string, requestOrigin?: string) {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) {
       return { success: true, message: 'Reset link sent' };
@@ -201,10 +202,7 @@ export class AuthService {
       data: { resetToken, resetTokenExpiry },
     });
 
-    const baseUrl = (process.env.CORS_ORIGIN || 'https://atlas-fitness-erp.vercel.app')
-      .split(',')[0]
-      .trim()
-      .replace(/\/$/, '');
+    const baseUrl = resolveFrontendBaseUrl(requestOrigin);
     const resetUrl = `${baseUrl}/reset-password?token=${resetToken}`;
     await this.emailService.sendPasswordResetEmail(user.email, user.name, resetUrl);
 

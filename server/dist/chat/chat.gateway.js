@@ -17,6 +17,7 @@ const websockets_1 = require("@nestjs/websockets");
 const jwt_1 = require("@nestjs/jwt");
 const socket_io_1 = require("socket.io");
 const chat_service_1 = require("./chat.service");
+const cors_1 = require("../common/cors");
 let ChatGateway = class ChatGateway {
     chatService;
     jwtService;
@@ -123,12 +124,7 @@ __decorate([
 ], ChatGateway.prototype, "handleTyping", null);
 exports.ChatGateway = ChatGateway = __decorate([
     (0, websockets_1.WebSocketGateway)({
-        cors: {
-            origin: process.env.CORS_ORIGIN
-                ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
-                : true,
-            credentials: true,
-        },
+        cors: (0, cors_1.getCorsConfig)(),
         namespace: '/chat',
     }),
     __metadata("design:paramtypes", [chat_service_1.ChatService,

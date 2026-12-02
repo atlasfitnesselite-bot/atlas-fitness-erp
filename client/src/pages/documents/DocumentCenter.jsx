@@ -168,7 +168,11 @@ export default function DocumentCenter() {
                 <td className="px-4 py-3 text-muted-foreground text-xs">{new Date(doc.createdAt).toLocaleDateString()}</td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex justify-end gap-2">
-                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700" onClick={() => window.open(`http://localhost:3000${doc.fileUrl}`, '_blank')}>
+                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700" onClick={() => {
+                      const base = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+                      const targetUrl = /^https?:\/\//i.test(doc.fileUrl) ? doc.fileUrl : `${base}${doc.fileUrl}`;
+                      window.open(targetUrl, '_blank');
+                    }}>
                       <Download className="h-4 w-4" />
                     </Button>
                     {isManager && (

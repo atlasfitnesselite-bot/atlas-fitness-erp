@@ -10,14 +10,10 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { Server, Socket } from 'socket.io';
 import { ChatService } from './chat.service';
+import { getCorsConfig } from '../common/cors';
 
 @WebSocketGateway({
-  cors: {
-    origin: process.env.CORS_ORIGIN
-      ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
-      : true,
-    credentials: true,
-  },
+  cors: getCorsConfig(),
   namespace: '/chat',
 })
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {

@@ -78,7 +78,7 @@ export declare class AuthService {
         success: boolean;
         access_token: string;
     }>;
-    forgotPassword(email: string): Promise<{
+    forgotPassword(email: string, requestOrigin?: string): Promise<{
         success: boolean;
         message: string;
     }>;

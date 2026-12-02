@@ -6,19 +6,14 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import { json, urlencoded } from 'express';
 import compression from 'compression';
+import { getCorsConfig } from './common/cors';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.use(compression({ threshold: 1024 }));
   app.setGlobalPrefix('api');
 
-  const corsOrigins = process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
-    : undefined;
-  app.enableCors({
-    origin: corsOrigins && corsOrigins.length > 0 ? corsOrigins : true,
-    credentials: true,
-  });
+  app.enableCors(getCorsConfig());
 
   app.useGlobalPipes(
     new ValidationPipe({

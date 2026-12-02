@@ -128,8 +128,9 @@ let AuthController = class AuthController {
     refresh(body) {
         return this.authService.refreshToken(body.token);
     }
-    forgotPassword(body) {
-        return this.authService.forgotPassword(body.email);
+    forgotPassword(body, req) {
+        const origin = typeof req?.headers?.origin === 'string' ? req.headers.origin : undefined;
+        return this.authService.forgotPassword(body.email, origin);
     }
     resetPassword(body) {
         return this.authService.resetPassword(body);
@@ -181,8 +182,9 @@ __decorate([
 __decorate([
     (0, common_1.Post)('forgot-password'),
     __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [ForgotPasswordDto]),
+    __metadata("design:paramtypes", [ForgotPasswordDto, Object]),
     __metadata("design:returntype", void 0)
 ], AuthController.prototype, "forgotPassword", null);
 __decorate([

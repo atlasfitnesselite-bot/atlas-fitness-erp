@@ -125,8 +125,9 @@ export class AuthController {
   }
 
   @Post('forgot-password')
-  forgotPassword(@Body() body: ForgotPasswordDto) {
-    return this.authService.forgotPassword(body.email);
+  forgotPassword(@Body() body: ForgotPasswordDto, @Req() req: any) {
+    const origin = typeof req?.headers?.origin === 'string' ? req.headers.origin : undefined;
+    return this.authService.forgotPassword(body.email, origin);
   }
 
   @Post('reset-password')

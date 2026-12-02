@@ -47,6 +47,7 @@ const common_1 = require("@nestjs/common");
 const jwt_1 = require("@nestjs/jwt");
 const prisma_service_1 = require("../prisma/prisma.service");
 const email_service_1 = require("../billing/email.service");
+const cors_1 = require("../common/cors");
 const bcrypt = __importStar(require("bcrypt"));
 let AuthService = class AuthService {
     prisma;
@@ -195,7 +196,7 @@ let AuthService = class AuthService {
         const access_token = this.jwtService.sign(payload);
         return { success: true, access_token };
     }
-    async forgotPassword(email) {
+    async forgotPassword(email, requestOrigin) {
         const user = await this.prisma.user.findUnique({ where: { email } });
         if (!user) {
             return { success: true, message: 'Reset link sent' };
@@ -206,10 +207,7 @@ let AuthService = class AuthService {
             where: { id: user.id },
             data: { resetToken, resetTokenExpiry },
         });
-        const baseUrl = (process.env.CORS_ORIGIN || 'https://atlas-fitness-erp.vercel.app')
-            .split(',')[0]
-            .trim()
-            .replace(/\/$/, '');
+        const baseUrl = (0, cors_1.resolveFrontendBaseUrl)(requestOrigin);
         const resetUrl = `${baseUrl}/reset-password?token=${resetToken}`;
         await this.emailService.sendPasswordResetEmail(user.email, user.name, resetUrl);
         return { success: true, message: 'Reset link sent' };
