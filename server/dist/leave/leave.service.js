@@ -138,7 +138,19 @@ let LeaveService = class LeaveService {
             whereClause.employeeId = employeeId;
         return this.prisma.leaveBalance.findMany({
             where: whereClause,
-            include: { employee: true, leaveType: true },
+            include: {
+                employee: {
+                    select: {
+                        id: true,
+                        employeeId: true,
+                        firstName: true,
+                        lastName: true,
+                        email: true,
+                        mobile: true,
+                    },
+                },
+                leaveType: true,
+            },
             orderBy: { employee: { firstName: 'asc' } },
         });
     }

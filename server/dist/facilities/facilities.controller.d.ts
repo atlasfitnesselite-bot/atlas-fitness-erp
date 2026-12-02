@@ -8,8 +8,8 @@ export declare class FacilitiesController {
         createdAt: Date;
         updatedAt: Date;
         status: string;
-        resolvedAt: Date | null;
         priority: string;
+        resolvedAt: Date | null;
         issue: string;
         reportedBy: string;
     }[]>;
@@ -19,8 +19,8 @@ export declare class FacilitiesController {
         createdAt: Date;
         updatedAt: Date;
         status: string;
-        resolvedAt: Date | null;
         priority: string;
+        resolvedAt: Date | null;
         issue: string;
         reportedBy: string;
     }>;
@@ -30,8 +30,8 @@ export declare class FacilitiesController {
         createdAt: Date;
         updatedAt: Date;
         status: string;
-        resolvedAt: Date | null;
         priority: string;
+        resolvedAt: Date | null;
         issue: string;
         reportedBy: string;
     }>;

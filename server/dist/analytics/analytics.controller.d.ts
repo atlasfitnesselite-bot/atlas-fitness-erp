@@ -8,41 +8,7 @@ export declare class AnalyticsController {
             email: string;
             roles: string[];
         };
-    }): Promise<{
-        todayRevenue: number;
-        monthlyRevenue: number;
-        monthlyExpenses: number;
-        cafeSalesToday: number;
-        totalActiveMembers: number;
-        newAdmissionsToday: number;
-        expiredMemberships: number;
-        memberCheckInsToday: number;
-        totalEmployees: number;
-        staffPresent: number;
-        staffAbsent: number;
-        staffOnLeave: number;
-        ptSessionsToday: number;
-        ptSessionsCompleted: number;
-        pendingTasks: number;
-        maintenanceAlerts: number;
-        lowStockAlerts: number;
-        cleaningPending: number;
-        cleaningCompleted: number;
-        pendingLeaveRequests: number;
-        pendingShiftRequests: number;
-        unreadNotifications: number;
-        todayBirthdays: {
-            name: string;
-            type: string;
-        }[];
-        activeAssets: number;
-        recentActivity: {
-            createdAt: Date;
-            action: string;
-            resource: string;
-            details: string | null;
-        }[];
-    }>;
+    }): Promise<any>;
     getManagerDashboardStats(): Promise<{
         teamAttendanceToday: {
             present: number;
@@ -143,8 +109,8 @@ export declare class AnalyticsController {
         createdAt: Date;
         updatedAt: Date;
         category: string;
-        memberId: string;
         comments: string | null;
+        memberId: string;
         rating: number;
     }>;
 }

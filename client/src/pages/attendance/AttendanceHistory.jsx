@@ -73,13 +73,19 @@ export default function AttendanceHistory() {
   })
 
   useEffect(() => {
-    fetchHistory()
     fetchDepartments()
     fetchEmployees()
-    if (activeTab === 'CORRECTIONS') {
-      fetchCorrections()
-    }
-  }, [token, activeTab, deptFilter, statusFilter, startDate, endDate, page])
+  }, [])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchHistory()
+      if (activeTab === 'CORRECTIONS') {
+        fetchCorrections()
+      }
+    }, searchTerm ? 250 : 0)
+    return () => clearTimeout(timer)
+  }, [token, activeTab, searchTerm, deptFilter, statusFilter, startDate, endDate, page])
 
   const fetchHistory = async () => {
     try {
@@ -205,7 +211,7 @@ export default function AttendanceHistory() {
         ? new Date(`${editForm.date}T${editForm.clockOut}:00`).toISOString()
         : undefined
 
-      await api.post('/api/attendance/manual-record', {
+      const res = await api.post('/api/attendance/manual-record', {
         employeeId: editForm.employeeId,
         date: editForm.date,
         clockIn: clockInIso,
@@ -214,9 +220,17 @@ export default function AttendanceHistory() {
         notes: editForm.notes || undefined,
       })
 
+      if (res.data?.id) {
+        setRecords((prev) => {
+          const exists = prev.some((r) => r.id === res.data.id)
+          return exists
+            ? prev.map((r) => (r.id === res.data.id ? res.data : r))
+            : [res.data, ...prev]
+        })
+      }
+
       toast.success('Attendance time updated!')
       setShowEditModal(false)
-      fetchHistory()
     } catch (err) {
       toast.error(err.response?.data?.message || err.message || 'Failed to update attendance')
     } finally {

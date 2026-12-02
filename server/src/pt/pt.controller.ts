@@ -213,8 +213,8 @@ export class PtController {
   // --- Dedicated Personal Trainers Hub ---
   @Roles('OWNER', 'MANAGER', 'RECEPTION')
   @Get('trainers')
-  getTrainers() {
-    return this.ptService.getTrainers();
+  getTrainers(@Query('compact') compact?: string) {
+    return this.ptService.getTrainers(compact === 'true');
   }
 
   @Roles('OWNER', 'MANAGER')

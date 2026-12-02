@@ -25,8 +25,8 @@ export declare class MembersController {
             notes: string | null;
             relationship: string;
             memberId: string;
-            altMobile: string | null;
             priority: number;
+            altMobile: string | null;
         }[];
         addresses: {
             id: string;
@@ -48,17 +48,17 @@ export declare class MembersController {
             fileUrl: string;
             fileSize: number | null;
             mimeType: string | null;
-            title: string;
             memberId: string;
+            title: string;
             uploadedById: string | null;
         }[];
         notes: {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            category: string;
             authorId: string;
             content: string;
-            category: string;
             memberId: string;
         }[];
         fitnessAssessment: {
@@ -219,8 +219,8 @@ export declare class MembersController {
             notes: string | null;
             relationship: string;
             memberId: string;
-            altMobile: string | null;
             priority: number;
+            altMobile: string | null;
         }[];
         addresses: {
             id: string;
@@ -242,17 +242,17 @@ export declare class MembersController {
             fileUrl: string;
             fileSize: number | null;
             mimeType: string | null;
-            title: string;
             memberId: string;
+            title: string;
             uploadedById: string | null;
         }[];
         notes: {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            category: string;
             authorId: string;
             content: string;
-            category: string;
             memberId: string;
         }[];
         fitnessAssessment: {
@@ -341,8 +341,8 @@ export declare class MembersController {
             updatedAt: Date;
             status: string;
             startDate: Date;
-            memberId: string;
             trainerId: string | null;
+            memberId: string;
             packageId: string;
             sessionsTotal: number;
             sessionsRemaining: number;
@@ -453,8 +453,8 @@ export declare class MembersController {
         fileUrl: string;
         fileSize: number | null;
         mimeType: string | null;
-        title: string;
         memberId: string;
+        title: string;
         uploadedById: string | null;
     }>;
     deleteDocument(id: string, docId: string): Promise<{
@@ -465,17 +465,17 @@ export declare class MembersController {
         fileUrl: string;
         fileSize: number | null;
         mimeType: string | null;
-        title: string;
         memberId: string;
+        title: string;
         uploadedById: string | null;
     }>;
     getNotes(id: string): Promise<{
         id: string;
         createdAt: Date;
         updatedAt: Date;
+        category: string;
         authorId: string;
         content: string;
-        category: string;
         memberId: string;
     }[]>;
     issueAccessCard(id: string, accessCardId: string): Promise<{
@@ -511,18 +511,18 @@ export declare class MembersController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
+        category: string;
         authorId: string;
         content: string;
-        category: string;
         memberId: string;
     }>;
     deleteNote(id: string, noteId: string): Promise<{
         id: string;
         createdAt: Date;
         updatedAt: Date;
+        category: string;
         authorId: string;
         content: string;
-        category: string;
         memberId: string;
     }>;
     getMeasurements(id: string): Promise<{
@@ -668,13 +668,14 @@ export declare class MembersController {
         status: string;
         notes: string | null;
         memberId: string;
+        amount: number;
+        dueDate: Date;
         planId: string | null;
         gstRate: number;
         invoiceNumber: string | null;
         subscriptionId: string | null;
         memberGstNumber: string | null;
         memberPanNumber: string | null;
-        amount: number;
         gstAmount: number;
         cgst: number;
         sgst: number;
@@ -683,7 +684,6 @@ export declare class MembersController {
         discountType: string | null;
         totalAmount: number;
         paidAmount: number;
-        dueDate: Date;
         paidDate: Date | null;
         paymentMethod: string | null;
         transactionReference: string | null;

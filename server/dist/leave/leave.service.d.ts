@@ -79,29 +79,10 @@ export declare class LeaveService {
         employee: {
             id: string;
             email: string;
-            userId: string | null;
-            createdAt: Date;
-            updatedAt: Date;
             employeeId: string;
             firstName: string;
             lastName: string;
-            profilePicture: string | null;
-            gender: string | null;
-            dateOfBirth: Date | null;
-            bloodGroup: string | null;
-            maritalStatus: string | null;
-            nationality: string | null;
             mobile: string | null;
-            departmentId: string | null;
-            designationId: string | null;
-            employmentTypeId: string | null;
-            joiningDate: Date;
-            probationEnd: Date | null;
-            confirmationDate: Date | null;
-            managerId: string | null;
-            workLocation: string | null;
-            status: string;
-            hashedPin: string | null;
         };
         leaveType: {
             id: string;
@@ -216,8 +197,8 @@ export declare class LeaveService {
             createdAt: Date;
             managerId: string | null;
             status: string;
-            comments: string | null;
             leaveRequestId: string;
+            comments: string | null;
         })[];
     } & {
         id: string;

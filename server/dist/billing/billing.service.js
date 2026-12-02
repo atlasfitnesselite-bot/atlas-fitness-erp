@@ -51,6 +51,7 @@ const bcrypt = __importStar(require("bcrypt"));
 const prisma_service_1 = require("../prisma/prisma.service");
 const pdf_service_1 = require("./pdf.service");
 const email_service_1 = require("./email.service");
+const prisma_selects_1 = require("../common/prisma-selects");
 const razorpay_1 = __importDefault(require("razorpay"));
 const crypto = __importStar(require("crypto"));
 let BillingService = class BillingService {
@@ -235,7 +236,13 @@ let BillingService = class BillingService {
                 paymentMethod: data.paymentMethod ?? existing.paymentMethod,
                 notes: data.notes ?? existing.notes,
             },
-            include: { member: true, subscription: true, plan: true },
+            include: {
+                member: {
+                    select: { ...prisma_selects_1.SLIM_MEMBER_SELECT, gstNumber: true, panNumber: true },
+                },
+                subscription: { include: { plan: true } },
+                plan: true,
+            },
         });
     }
     async payInvoice(id, payInvoiceDto) {
@@ -261,7 +268,13 @@ let BillingService = class BillingService {
                 razorpayOrderId: payInvoiceDto.razorpayOrderId ?? invoice.razorpayOrderId,
                 razorpayPaymentId: payInvoiceDto.razorpayPaymentId ?? invoice.razorpayPaymentId,
             },
-            include: { member: true, subscription: true, plan: true },
+            include: {
+                member: {
+                    select: { ...prisma_selects_1.SLIM_MEMBER_SELECT, gstNumber: true, panNumber: true },
+                },
+                subscription: { include: { plan: true } },
+                plan: true,
+            },
         });
         if (updated.member?.email) {
             this.sendInvoiceEmail(updated.id).catch((err) => {
@@ -271,7 +284,12 @@ let BillingService = class BillingService {
         return updated;
     }
     async deleteInvoice(id) {
-        await this.getInvoiceById(id);
+        const existing = await this.prisma.invoice.findUnique({
+            where: { id },
+            select: { id: true },
+        });
+        if (!existing)
+            throw new common_1.NotFoundException('Invoice not found');
         await this.prisma.invoice.delete({ where: { id } });
         return { success: true, message: 'Invoice deleted successfully' };
     }

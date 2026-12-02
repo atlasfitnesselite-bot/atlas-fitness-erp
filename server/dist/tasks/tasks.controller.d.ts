@@ -27,13 +27,13 @@ export declare class TasksController {
         description: string | null;
         category: string;
         title: string;
+        assignedTo: string | null;
+        priority: string;
+        assignedBy: string | null;
+        dueDate: Date | null;
         completedAt: Date | null;
         photoProof: string | null;
         remarks: string | null;
-        assignedTo: string | null;
-        priority: string;
-        dueDate: Date | null;
-        assignedBy: string | null;
     })[]>;
     getTasks(status?: string, priority?: string, assignedTo?: string, category?: string): Promise<({
         assignee: {
@@ -56,13 +56,13 @@ export declare class TasksController {
         description: string | null;
         category: string;
         title: string;
+        assignedTo: string | null;
+        priority: string;
+        assignedBy: string | null;
+        dueDate: Date | null;
         completedAt: Date | null;
         photoProof: string | null;
         remarks: string | null;
-        assignedTo: string | null;
-        priority: string;
-        dueDate: Date | null;
-        assignedBy: string | null;
     })[]>;
     createTask(data: any, req: {
         user?: {
@@ -76,13 +76,13 @@ export declare class TasksController {
         description: string | null;
         category: string;
         title: string;
+        assignedTo: string | null;
+        priority: string;
+        assignedBy: string | null;
+        dueDate: Date | null;
         completedAt: Date | null;
         photoProof: string | null;
         remarks: string | null;
-        assignedTo: string | null;
-        priority: string;
-        dueDate: Date | null;
-        assignedBy: string | null;
     }>;
     updateTask(id: string, data: any): Promise<{
         id: string;
@@ -92,13 +92,13 @@ export declare class TasksController {
         description: string | null;
         category: string;
         title: string;
+        assignedTo: string | null;
+        priority: string;
+        assignedBy: string | null;
+        dueDate: Date | null;
         completedAt: Date | null;
         photoProof: string | null;
         remarks: string | null;
-        assignedTo: string | null;
-        priority: string;
-        dueDate: Date | null;
-        assignedBy: string | null;
     }>;
     completeTask(id: string, data: {
         remarks?: string;
@@ -110,13 +110,13 @@ export declare class TasksController {
         description: string | null;
         category: string;
         title: string;
+        assignedTo: string | null;
+        priority: string;
+        assignedBy: string | null;
+        dueDate: Date | null;
         completedAt: Date | null;
         photoProof: string | null;
         remarks: string | null;
-        assignedTo: string | null;
-        priority: string;
-        dueDate: Date | null;
-        assignedBy: string | null;
     }>;
     deleteTask(id: string): Promise<{
         id: string;
@@ -126,12 +126,12 @@ export declare class TasksController {
         description: string | null;
         category: string;
         title: string;
+        assignedTo: string | null;
+        priority: string;
+        assignedBy: string | null;
+        dueDate: Date | null;
         completedAt: Date | null;
         photoProof: string | null;
         remarks: string | null;
-        assignedTo: string | null;
-        priority: string;
-        dueDate: Date | null;
-        assignedBy: string | null;
     }>;
 }

@@ -252,7 +252,12 @@ export class ShiftService {
     const assignment = await this.prisma.shiftAssignment.update({
       where: { id },
       data: updateData,
-      include: { employee: true, shift: true },
+      include: {
+        employee: {
+          select: { id: true, employeeId: true, firstName: true, lastName: true, userId: true },
+        },
+        shift: true,
+      },
     });
 
     if (assignment.employee.userId) {

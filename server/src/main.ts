@@ -5,9 +5,11 @@ import { AppModule } from './app.module';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import { json, urlencoded } from 'express';
+import compression from 'compression';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  app.use(compression({ threshold: 1024 }));
   app.setGlobalPrefix('api');
 
   const corsOrigins = process.env.CORS_ORIGIN
@@ -31,7 +33,9 @@ async function bootstrap() {
   app.useStaticAssets(join(__dirname, '..', 'uploads'), {
     prefix: '/uploads/',
   });
-  await app.listen(process.env.PORT ?? 3000);
+  const server = await app.listen(process.env.PORT ?? 3000);
+  server.keepAliveTimeout = 65000;
+  server.headersTimeout = 66000;
 }
 bootstrap().catch((err) => {
   console.error(err);

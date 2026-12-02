@@ -75,12 +75,12 @@ export declare class ChatController {
         description: string | null;
         category: string;
         title: string;
+        assignedTo: string | null;
+        priority: string;
+        assignedBy: string | null;
+        dueDate: Date | null;
         completedAt: Date | null;
         photoProof: string | null;
         remarks: string | null;
-        assignedTo: string | null;
-        priority: string;
-        dueDate: Date | null;
-        assignedBy: string | null;
     }>;
 }

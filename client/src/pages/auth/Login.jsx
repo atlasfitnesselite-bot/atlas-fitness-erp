@@ -1,5 +1,5 @@
 import api from '../../lib/api';
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
@@ -22,6 +22,11 @@ export default function Login() {
   const [loginError, setLoginError] = useState('')
   const login = useAuthStore((state) => state.login)
   const navigate = useNavigate()
+
+  useEffect(() => {
+    // Pre-warm backend server & database connection while user enters credentials
+    api.get('/api/health').catch(() => {})
+  }, [])
 
   const {
     register,

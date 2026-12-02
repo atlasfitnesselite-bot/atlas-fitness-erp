@@ -12,6 +12,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.SubscriptionsService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
+const prisma_selects_1 = require("../common/prisma-selects");
 let SubscriptionsService = class SubscriptionsService {
     prisma;
     constructor(prisma) {
@@ -54,9 +55,10 @@ let SubscriptionsService = class SubscriptionsService {
     async getSubscriptions() {
         return this.prisma.memberSubscription.findMany({
             include: {
-                member: true,
+                member: { select: prisma_selects_1.SLIM_MEMBER_SELECT },
                 plan: true,
             },
+            orderBy: { startDate: 'desc' },
         });
     }
 };

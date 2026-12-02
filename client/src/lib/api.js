@@ -11,6 +11,115 @@ const api = axios.create({
   },
 });
 
+// ── Client In-Flight Dedup + Short-TTL GET Cache ──────────────────
+const responseCache = new Map();
+const inFlightGets = new Map();
+
+const REFERENCE_CACHE_PREFIXES = [
+  '/api/departments',
+  '/api/designations',
+  '/api/employment-types',
+  '/api/memberships/plans',
+  '/api/subscriptions/plans',
+  '/api/pt/packages',
+  '/api/pt/trainers',
+  '/api/settings/company',
+  '/api/leave/types',
+  '/api/shifts',
+  '/api/expenses/categories',
+];
+
+const SHORT_CACHE_PREFIXES = [
+  '/api/analytics/dashboard',
+  '/api/notifications/unread-count',
+  '/api/attendance/analytics/trend',
+];
+
+function getCacheTtl(url = '') {
+  if (!url) return 0;
+  if (REFERENCE_CACHE_PREFIXES.some((p) => url.startsWith(p))) return 45_000;
+  if (
+    (url.startsWith('/api/members?') || url.startsWith('/api/employees?')) &&
+    url.includes('limit=all')
+  ) {
+    return 45_000;
+  }
+  if (SHORT_CACHE_PREFIXES.some((p) => url.startsWith(p))) return 15_000;
+  return 0;
+}
+
+function getCacheKey(url, config = {}) {
+  const paramsKey = config.params ? JSON.stringify(config.params) : '';
+  return `${url}::${paramsKey}`;
+}
+
+function invalidateMatchingCache(url = '') {
+  if (!url) return;
+  const match = url.match(/^\/api\/([^/?]+)/);
+  const resource = match ? match[1] : '';
+  for (const key of responseCache.keys()) {
+    if (
+      (resource && key.startsWith(`/api/${resource}`)) ||
+      key.startsWith('/api/analytics') ||
+      key.startsWith('/api/reports') ||
+      (resource === 'pt' && key.startsWith('/api/employees')) ||
+      ((resource === 'subscriptions' || resource === 'billing') && key.startsWith('/api/members'))
+    ) {
+      responseCache.delete(key);
+    }
+  }
+}
+
+api.invalidateCache = (prefix) => {
+  if (!prefix) {
+    responseCache.clear();
+    return;
+  }
+  for (const key of responseCache.keys()) {
+    if (key.startsWith(prefix)) responseCache.delete(key);
+  }
+};
+
+const rawGet = api.get.bind(api);
+api.get = (url, config = {}) => {
+  const skipCache =
+    config.noCache ||
+    config.responseType === 'blob' ||
+    config.responseType === 'arraybuffer' ||
+    config.headers?.['Cache-Control'] === 'no-cache';
+
+  if (skipCache) {
+    return rawGet(url, config);
+  }
+
+  const key = getCacheKey(url, config);
+  const ttl = getCacheTtl(url);
+  if (ttl > 0) {
+    const cached = responseCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) {
+      return Promise.resolve(cached.response);
+    }
+  }
+
+  if (inFlightGets.has(key)) {
+    return inFlightGets.get(key);
+  }
+
+  const reqPromise = rawGet(url, config)
+    .then((res) => {
+      if (ttl > 0) {
+        responseCache.set(key, { response: res, expiresAt: Date.now() + ttl });
+      }
+      return res;
+    })
+    .finally(() => {
+      inFlightGets.delete(key);
+    });
+
+  inFlightGets.set(key, reqPromise);
+  return reqPromise;
+};
+
 // ── Request Interceptor ───────────────────────────────────────────
 // Automatically attaches the Bearer token from Zustand auth store
 // to every outgoing request. This eliminates the need to manually
@@ -20,6 +129,10 @@ api.interceptors.request.use(
     const token = useAuthStore.getState().token;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    const method = (config.method || 'get').toLowerCase();
+    if (['post', 'put', 'patch', 'delete'].includes(method)) {
+      invalidateMatchingCache(config.url);
     }
     return config;
   },
@@ -32,12 +145,19 @@ api.interceptors.request.use(
 //   - Redirects to the login page
 // This prevents stale tokens from causing cascading 401 errors.
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const method = (response.config?.method || 'get').toLowerCase();
+    if (['post', 'put', 'patch', 'delete'].includes(method)) {
+      invalidateMatchingCache(response.config?.url);
+    }
+    return response;
+  },
   (error) => {
     if (error.response && error.response.status === 401) {
       const currentPath = window.location.pathname;
       // Don't redirect if already on login page or if this IS the login request
       if (currentPath !== '/login' && !error.config?.url?.includes('/auth/login')) {
+        responseCache.clear();
         useAuthStore.getState().logout();
         window.location.href = '/login';
       }

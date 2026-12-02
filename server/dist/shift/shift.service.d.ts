@@ -24,9 +24,9 @@ export declare class ShiftService {
         code: string;
         type: string;
         breakDuration: number;
-        color: string;
         startTime: string;
         endTime: string;
+        color: string;
         gracePeriod: number;
         lateThreshold: number;
         earlyExitThreshold: number;
@@ -61,9 +61,9 @@ export declare class ShiftService {
         code: string;
         type: string;
         breakDuration: number;
-        color: string;
         startTime: string;
         endTime: string;
+        color: string;
         gracePeriod: number;
         lateThreshold: number;
         earlyExitThreshold: number;
@@ -81,9 +81,9 @@ export declare class ShiftService {
         code: string;
         type: string;
         breakDuration: number;
-        color: string;
         startTime: string;
         endTime: string;
+        color: string;
         gracePeriod: number;
         lateThreshold: number;
         earlyExitThreshold: number;
@@ -101,9 +101,9 @@ export declare class ShiftService {
         code: string;
         type: string;
         breakDuration: number;
-        color: string;
         startTime: string;
         endTime: string;
+        color: string;
         gracePeriod: number;
         lateThreshold: number;
         earlyExitThreshold: number;
@@ -143,30 +143,10 @@ export declare class ShiftService {
     updateAssignment(id: string, dto: UpdateShiftAssignmentDto): Promise<{
         employee: {
             id: string;
-            email: string;
             userId: string | null;
-            createdAt: Date;
-            updatedAt: Date;
             employeeId: string;
             firstName: string;
             lastName: string;
-            profilePicture: string | null;
-            gender: string | null;
-            dateOfBirth: Date | null;
-            bloodGroup: string | null;
-            maritalStatus: string | null;
-            nationality: string | null;
-            mobile: string | null;
-            departmentId: string | null;
-            designationId: string | null;
-            employmentTypeId: string | null;
-            joiningDate: Date;
-            probationEnd: Date | null;
-            confirmationDate: Date | null;
-            managerId: string | null;
-            workLocation: string | null;
-            status: string;
-            hashedPin: string | null;
         };
         shift: {
             id: string;
@@ -178,9 +158,9 @@ export declare class ShiftService {
             code: string;
             type: string;
             breakDuration: number;
-            color: string;
             startTime: string;
             endTime: string;
+            color: string;
             gracePeriod: number;
             lateThreshold: number;
             earlyExitThreshold: number;
@@ -211,9 +191,9 @@ export declare class ShiftService {
             code: string;
             type: string;
             breakDuration: number;
-            color: string;
             startTime: string;
             endTime: string;
+            color: string;
             gracePeriod: number;
             lateThreshold: number;
             earlyExitThreshold: number;
@@ -396,9 +376,9 @@ export declare class ShiftService {
             id: string;
             name: string;
             type: string;
-            color: string;
             startTime: string;
             endTime: string;
+            color: string;
         };
     } & {
         id: string;

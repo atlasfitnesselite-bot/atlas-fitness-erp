@@ -152,7 +152,20 @@ let PayrollService = class PayrollService {
             whereClause.year = year;
         return this.prisma.salarySlip.findMany({
             where: whereClause,
-            include: { employee: true },
+            include: {
+                employee: {
+                    select: {
+                        id: true,
+                        employeeId: true,
+                        firstName: true,
+                        lastName: true,
+                        email: true,
+                        mobile: true,
+                        designation: true,
+                        department: true,
+                    },
+                },
+            },
             orderBy: [
                 { year: 'desc' },
                 { month: 'desc' },

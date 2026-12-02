@@ -100,7 +100,18 @@ export class CafeService {
   // --- Orders ---
   async getOrders() {
     return this.prisma.cafeOrder.findMany({
-      include: { items: { include: { item: true } }, member: true },
+      include: {
+        items: { include: { item: true } },
+        member: {
+          select: {
+            id: true,
+            memberId: true,
+            firstName: true,
+            lastName: true,
+            mobile: true,
+          },
+        },
+      },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -108,7 +119,19 @@ export class CafeService {
   async getOrderById(id: string) {
     const order = await this.prisma.cafeOrder.findUnique({
       where: { id },
-      include: { items: { include: { item: true } }, member: true },
+      include: {
+        items: { include: { item: true } },
+        member: {
+          select: {
+            id: true,
+            memberId: true,
+            firstName: true,
+            lastName: true,
+            mobile: true,
+            email: true,
+          },
+        },
+      },
     });
     if (!order) throw new NotFoundException('Cafe order not found');
     return order;
@@ -145,7 +168,12 @@ export class CafeService {
         razorpayPaymentId: data.razorpayPaymentId ?? order.razorpayPaymentId,
         status: paymentStatus === 'PAID' && order.status === 'PENDING' ? 'COMPLETED' : order.status,
       },
-      include: { items: { include: { item: true } }, member: true },
+      include: {
+        items: { include: { item: true } },
+        member: {
+          select: { id: true, memberId: true, firstName: true, lastName: true, mobile: true },
+        },
+      },
     });
   }
 

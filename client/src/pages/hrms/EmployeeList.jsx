@@ -88,7 +88,7 @@ export default function EmployeeList() {
         api.get("/api/departments"),
         api.get("/api/designations"),
         api.get("/api/employment-types"),
-        api.get("/api/employees?limit=all"),
+        api.get("/api/employees?limit=all&compact=true"),
       ])
 
       if (deptsRes.data) setDepartments(deptsRes.data)
@@ -133,7 +133,10 @@ export default function EmployeeList() {
   }, [])
 
   useEffect(() => {
-    fetchEmployees()
+    const timer = setTimeout(() => {
+      fetchEmployees()
+    }, search ? 250 : 0)
+    return () => clearTimeout(timer)
   }, [search, status, page, sortBy, sortOrder])
 
   // Bulk execution handlers
@@ -155,20 +158,16 @@ export default function EmployeeList() {
 
   const handleBulkDelete = async () => {
     if (!confirm(`Are you sure you want to delete ${selectedIds.length} employees?`)) return
+    const prevEmployees = employees
+    const deletedSet = new Set(selectedIds)
+    setEmployees((prev) => prev.filter((e) => !deletedSet.has(e.id)))
+    setTotal((prev) => Math.max(0, prev - selectedIds.length))
+    setSelectedIds([])
     try {
-      const res = await api("/api/employees/bulk-delete", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
-        data: { ids: selectedIds, status: targetStatus }
-      })
-      if (res.data) {
-        setSelectedIds([])
-        fetchEmployees()
-      }
+      await api.post("/api/employees/bulk-delete", { ids: Array.from(deletedSet) })
     } catch (err) {
+      setEmployees(prevEmployees)
+      setTotal(prevEmployees.length)
       console.error(err);
       if (err.response?.data?.message) alert(err.response.data.message);
     }
@@ -176,17 +175,11 @@ export default function EmployeeList() {
 
   const handleBulkStatus = async (targetStatus) => {
     try {
-      const res = await api("/api/employees/bulk-status", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
-        data: { ids: selectedIds, status: targetStatus }
-      })
+      const res = await api.post("/api/employees/bulk-status", { ids: selectedIds, status: targetStatus })
       if (res.data) {
+        const updatedSet = new Set(selectedIds)
+        setEmployees((prev) => prev.map((e) => (updatedSet.has(e.id) ? { ...e, status: targetStatus } : e)))
         setSelectedIds([])
-        fetchEmployees()
       }
     } catch (err) {
       console.error(err);

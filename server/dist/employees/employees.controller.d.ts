@@ -8,7 +8,7 @@ export declare class EmployeesController {
         page: number;
         limit: number;
         totalPages: number;
-        items: ({
+        items: {
             department: {
                 id: string;
                 createdAt: Date;
@@ -36,13 +36,6 @@ export declare class EmployeesController {
                 status: string;
                 description: string | null;
             } | null;
-            manager: {
-                id: string;
-                employeeId: string;
-                firstName: string;
-                lastName: string;
-            } | null;
-        } & {
             id: string;
             email: string;
             userId: string | null;
@@ -51,24 +44,21 @@ export declare class EmployeesController {
             employeeId: string;
             firstName: string;
             lastName: string;
-            profilePicture: string | null;
             gender: string | null;
-            dateOfBirth: Date | null;
-            bloodGroup: string | null;
-            maritalStatus: string | null;
-            nationality: string | null;
             mobile: string | null;
             departmentId: string | null;
             designationId: string | null;
             employmentTypeId: string | null;
             joiningDate: Date;
-            probationEnd: Date | null;
-            confirmationDate: Date | null;
-            managerId: string | null;
             workLocation: string | null;
             status: string;
-            hashedPin: string | null;
-        })[];
+            manager: {
+                id: string;
+                employeeId: string;
+                firstName: string;
+                lastName: string;
+            } | null;
+        }[];
     }>;
     getOrgStructure(): Promise<{
         department: {
@@ -253,9 +243,9 @@ export declare class EmployeesController {
             code: string;
             type: string;
             breakDuration: number;
-            color: string;
             startTime: string;
             endTime: string;
+            color: string;
             gracePeriod: number;
             lateThreshold: number;
             earlyExitThreshold: number;

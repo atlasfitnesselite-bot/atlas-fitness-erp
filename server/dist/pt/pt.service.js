@@ -47,6 +47,7 @@ const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
 const email_service_1 = require("../billing/email.service");
 const pdf_service_1 = require("../billing/pdf.service");
+const prisma_selects_1 = require("../common/prisma-selects");
 const bcrypt = __importStar(require("bcrypt"));
 let PtService = class PtService {
     prisma;
@@ -70,7 +71,7 @@ let PtService = class PtService {
         return this.prisma.pTSession.findMany({
             where: { trainerId },
             include: {
-                member: true,
+                member: { select: prisma_selects_1.SLIM_MEMBER_SELECT },
             },
             orderBy: { date: 'desc' },
         });
@@ -103,8 +104,8 @@ let PtService = class PtService {
         return this.prisma.fitnessPlan.findMany({
             where,
             include: {
-                trainer: true,
-                member: true,
+                trainer: { select: prisma_selects_1.SLIM_EMPLOYEE_SELECT },
+                member: { select: prisma_selects_1.SLIM_MEMBER_SELECT },
             },
             orderBy: { createdAt: 'desc' },
         });
@@ -334,7 +335,7 @@ let PtService = class PtService {
             }),
             this.prisma.memberPTPackage.findMany({
                 where: { trainerId: employee.id, status: 'ACTIVE' },
-                include: { member: true, package: true },
+                include: { member: { select: prisma_selects_1.SLIM_MEMBER_SELECT }, package: true },
                 orderBy: [{ preferredSlotStart: 'asc' }, { createdAt: 'desc' }],
             }),
             this.prisma.pTSession.findMany({
@@ -349,7 +350,7 @@ let PtService = class PtService {
                     trainerId: employee.id,
                     date: { gte: startOfMonth, lte: endOfMonth },
                 },
-                include: { member: true },
+                include: { member: { select: prisma_selects_1.SLIM_MEMBER_SELECT } },
                 orderBy: { date: 'desc' },
             }),
             this.prisma.attendance.findMany({
@@ -576,7 +577,11 @@ let PtService = class PtService {
                     id: { not: assignmentId },
                     preferredSlotStart: { not: null },
                 },
-                include: { member: true },
+                select: {
+                    preferredSlotStart: true,
+                    preferredSlotEnd: true,
+                    member: { select: { firstName: true } },
+                },
             });
             for (const s of siblings) {
                 const sEnd = s.preferredSlotEnd || this.addMinutesToTime(s.preferredSlotStart);
@@ -588,7 +593,11 @@ let PtService = class PtService {
         return this.prisma.memberPTPackage.update({
             where: { id: assignmentId },
             data: { preferredSlotStart, preferredSlotEnd },
-            include: { member: true, package: true, trainer: true },
+            include: {
+                member: { select: prisma_selects_1.SLIM_MEMBER_SELECT },
+                package: true,
+                trainer: { select: prisma_selects_1.SLIM_EMPLOYEE_SELECT },
+            },
         });
     }
     async getMonthlyPtReport(userId, roles, query) {
@@ -596,19 +605,19 @@ let PtService = class PtService {
         const isOwnerOrManager = roles.includes('OWNER') || roles.includes('MANAGER');
         let trainers = [];
         if (!isOwnerOrManager) {
-            const emp = await this.prisma.employee.findUnique({ where: { userId } });
+            const emp = await this.prisma.employee.findUnique({ where: { userId }, select: prisma_selects_1.SLIM_EMPLOYEE_SELECT });
             if (!emp)
                 throw new common_1.NotFoundException('Trainer employee profile not found');
             trainers = [emp];
         }
         else if (query.trainerId) {
-            const emp = await this.prisma.employee.findUnique({ where: { id: query.trainerId } });
+            const emp = await this.prisma.employee.findUnique({ where: { id: query.trainerId }, select: prisma_selects_1.SLIM_EMPLOYEE_SELECT });
             if (!emp)
                 throw new common_1.NotFoundException('Trainer not found');
             trainers = [emp];
         }
         else {
-            trainers = await this.getTrainers();
+            trainers = await this.getTrainers(true);
         }
         const reports = await Promise.all(trainers.map(async (t) => {
             const [activeClientsCount, sessions, attendance, commissions] = await Promise.all([
@@ -619,7 +628,7 @@ let PtService = class PtService {
                         status: 'COMPLETED',
                         date: { gte: startOfMonth, lte: endOfMonth },
                     },
-                    include: { member: true },
+                    include: { member: { select: prisma_selects_1.SLIM_MEMBER_SELECT } },
                     orderBy: { date: 'desc' },
                 }),
                 this.prisma.attendance.findMany({
@@ -676,13 +685,20 @@ let PtService = class PtService {
         return { month: monthKey, reports };
     }
     async toggleSlotLock(assignmentId, slotLocked) {
-        const existing = await this.prisma.memberPTPackage.findUnique({ where: { id: assignmentId } });
+        const existing = await this.prisma.memberPTPackage.findUnique({
+            where: { id: assignmentId },
+            select: { id: true },
+        });
         if (!existing)
             throw new common_1.NotFoundException('PT assignment not found');
         return this.prisma.memberPTPackage.update({
             where: { id: assignmentId },
             data: { slotLocked: Boolean(slotLocked) },
-            include: { member: true, package: true, trainer: true },
+            include: {
+                member: { select: prisma_selects_1.SLIM_MEMBER_SELECT },
+                package: true,
+                trainer: { select: prisma_selects_1.SLIM_EMPLOYEE_SELECT },
+            },
         });
     }
     async getAdminDailyActivities(query) {
@@ -690,8 +706,8 @@ let PtService = class PtService {
         const { startOfDay, endOfDay } = this.getDayRange(targetDate);
         const dateKey = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, '0')}-${String(targetDate.getDate()).padStart(2, '0')}`;
         const trainers = query.trainerId
-            ? await this.prisma.employee.findMany({ where: { id: query.trainerId } })
-            : await this.getTrainers();
+            ? await this.prisma.employee.findMany({ where: { id: query.trainerId }, select: prisma_selects_1.SLIM_EMPLOYEE_SELECT })
+            : await this.getTrainers(true);
         const trainerIds = trainers.map((t) => t.id);
         const [attendances, sessions, activeAssignments] = await Promise.all([
             this.prisma.attendance.findMany({
@@ -699,7 +715,7 @@ let PtService = class PtService {
                     employeeId: { in: trainerIds },
                     date: { gte: startOfDay, lte: endOfDay },
                 },
-                include: { employee: true },
+                include: { employee: { select: prisma_selects_1.SLIM_EMPLOYEE_SELECT } },
             }),
             this.prisma.pTSession.findMany({
                 where: {
@@ -707,8 +723,8 @@ let PtService = class PtService {
                     date: { gte: startOfDay, lte: endOfDay },
                 },
                 include: {
-                    trainer: true,
-                    member: true,
+                    trainer: { select: prisma_selects_1.SLIM_EMPLOYEE_SELECT },
+                    member: { select: prisma_selects_1.SLIM_MEMBER_SELECT },
                 },
                 orderBy: [{ startTime: 'asc' }, { createdAt: 'desc' }],
             }),
@@ -954,7 +970,7 @@ let PtService = class PtService {
         })
             .slice(0, 10);
     }
-    async getTrainers() {
+    async getTrainers(compact = false) {
         const employees = await this.prisma.employee.findMany({
             where: {
                 OR: [
@@ -971,7 +987,7 @@ let PtService = class PtService {
                 lastName: true,
                 email: true,
                 mobile: true,
-                profilePicture: true,
+                profilePicture: !compact,
                 status: true,
                 designation: { select: { name: true } },
                 payrollStructure: { select: { baseSalary: true, ptCommissionPercentage: true } },
@@ -988,7 +1004,7 @@ let PtService = class PtService {
             lastName: emp.lastName,
             email: emp.email,
             mobile: emp.mobile,
-            profilePicture: emp.profilePicture,
+            profilePicture: compact ? null : emp.profilePicture,
             status: emp.status,
             designation: emp.designation?.name || 'Personal Trainer',
             baseSalary: emp.payrollStructure?.baseSalary || 0,
@@ -1162,15 +1178,40 @@ let PtService = class PtService {
         let preferredSlotEnd = preferredSlotStart
             ? this.addMinutesToTime(preferredSlotStart, this.PT_SLOT_MINUTES)
             : null;
+        const year = new Date().getFullYear();
+        const prefix = `INV-${year}-`;
+        const shouldCreateInvoice = data.createInvoice !== false && (fee > 0 || Boolean(packageId));
+        const [existingSlots, pkg, lastInvoice, payroll] = await Promise.all([
+            preferredSlotStart && preferredSlotEnd
+                ? this.prisma.memberPTPackage.findMany({
+                    where: {
+                        trainerId: data.trainerId,
+                        status: 'ACTIVE',
+                        preferredSlotStart: { not: null },
+                    },
+                    select: {
+                        preferredSlotStart: true,
+                        preferredSlotEnd: true,
+                        member: { select: { firstName: true } },
+                    },
+                })
+                : Promise.resolve([]),
+            packageId
+                ? this.prisma.pTPackage.findUnique({ where: { id: packageId } })
+                : Promise.resolve(null),
+            shouldCreateInvoice
+                ? this.prisma.invoice.findFirst({
+                    where: { invoiceNumber: { startsWith: prefix } },
+                    orderBy: { invoiceNumber: 'desc' },
+                    select: { invoiceNumber: true },
+                })
+                : Promise.resolve(null),
+            this.prisma.payrollStructure.findUnique({
+                where: { employeeId: data.trainerId },
+                select: { ptCommissionPercentage: true },
+            }),
+        ]);
         if (preferredSlotStart && preferredSlotEnd) {
-            const existingSlots = await this.prisma.memberPTPackage.findMany({
-                where: {
-                    trainerId: data.trainerId,
-                    status: 'ACTIVE',
-                    preferredSlotStart: { not: null },
-                },
-                include: { member: true },
-            });
             for (const s of existingSlots) {
                 const sEnd = s.preferredSlotEnd || this.addMinutesToTime(s.preferredSlotStart);
                 if (this.slotsOverlap(preferredSlotStart, preferredSlotEnd, s.preferredSlotStart, sEnd)) {
@@ -1179,7 +1220,6 @@ let PtService = class PtService {
             }
         }
         if (packageId) {
-            const pkg = await this.prisma.pTPackage.findUnique({ where: { id: packageId } });
             if (!pkg)
                 throw new common_1.NotFoundException('PT Package not found');
             if (!data.sessionsTotal)
@@ -1188,14 +1228,14 @@ let PtService = class PtService {
                 fee = pkg.price;
         }
         else {
-            const pkg = await this.prisma.pTPackage.create({
+            const createdPkg = await this.prisma.pTPackage.create({
                 data: {
                     name: `Custom PT (${sessionsTotal} Sessions)`,
                     numberOfSessions: sessionsTotal,
                     price: fee,
                 },
             });
-            packageId = pkg.id;
+            packageId = createdPkg.id;
         }
         const start = data.startDate ? new Date(data.startDate) : new Date();
         const expiry = data.expiryDate
@@ -1216,61 +1256,54 @@ let PtService = class PtService {
                 status: 'ACTIVE',
             },
             include: {
-                member: true,
+                member: { select: prisma_selects_1.SLIM_MEMBER_SELECT },
                 package: true,
-                trainer: true,
+                trainer: { select: prisma_selects_1.SLIM_EMPLOYEE_SELECT },
             },
-        });
-        let createdPtInvoice = null;
-        if (data.createInvoice !== false && fee > 0) {
-            const year = new Date().getFullYear();
-            const prefix = `INV-${year}-`;
-            const last = await this.prisma.invoice.findFirst({
-                where: { invoiceNumber: { startsWith: prefix } },
-                orderBy: { invoiceNumber: 'desc' },
-                select: { invoiceNumber: true },
-            });
-            const seq = (last?.invoiceNumber ? parseInt(last.invoiceNumber.split('-')[2] || '0', 10) : 0) + 1;
-            const invoiceNumber = `${prefix}${String(seq).padStart(4, '0')}`;
-            createdPtInvoice = await this.prisma.invoice.create({
-                data: {
-                    invoiceNumber,
-                    memberId: data.memberId,
-                    amount: fee,
-                    gstRate: 0,
-                    gstAmount: 0,
-                    cgst: 0,
-                    sgst: 0,
-                    totalAmount: fee,
-                    paidAmount: 0,
-                    dueDate: start,
-                    status: 'PENDING',
-                    notes: `Personal Training: ${assignment.package.name} (${assignment.trainer?.firstName || 'Trainer'})`,
-                },
-                include: { member: true, plan: true },
-            });
-        }
-        const payroll = await this.prisma.payrollStructure.findUnique({
-            where: { employeeId: data.trainerId },
         });
         const commissionPct = data.commissionPercentage !== undefined && data.commissionPercentage !== null
             ? Number(data.commissionPercentage)
             : payroll?.ptCommissionPercentage || 0;
-        if (commissionPct > 0 && fee > 0) {
-            const commissionAmt = (fee * commissionPct) / 100;
-            const now = new Date();
-            await this.prisma.trainerCommission.create({
-                data: {
-                    trainerId: data.trainerId,
-                    sourceId: assignment.id,
-                    amount: commissionAmt,
-                    status: 'PENDING',
-                    month: now.getMonth() + 1,
-                    year: now.getFullYear(),
-                },
-            });
-        }
-        const emailResult = await this.emailService.sendPtAssignmentEmail({
+        const invoiceSeq = (lastInvoice?.invoiceNumber ? parseInt(lastInvoice.invoiceNumber.split('-')[2] || '0', 10) : 0) + 1;
+        const invoiceNumber = `${prefix}${String(invoiceSeq).padStart(4, '0')}`;
+        const [createdPtInvoice] = await Promise.all([
+            data.createInvoice !== false && fee > 0
+                ? this.prisma.invoice.create({
+                    data: {
+                        invoiceNumber,
+                        memberId: data.memberId,
+                        amount: fee,
+                        gstRate: 0,
+                        gstAmount: 0,
+                        cgst: 0,
+                        sgst: 0,
+                        totalAmount: fee,
+                        paidAmount: 0,
+                        dueDate: start,
+                        status: 'PENDING',
+                        notes: `Personal Training: ${assignment.package.name} (${assignment.trainer?.firstName || 'Trainer'})`,
+                    },
+                    include: { member: { select: prisma_selects_1.SLIM_MEMBER_SELECT }, plan: true },
+                })
+                : Promise.resolve(null),
+            commissionPct > 0 && fee > 0
+                ? (() => {
+                    const now = new Date();
+                    return this.prisma.trainerCommission.create({
+                        data: {
+                            trainerId: data.trainerId,
+                            sourceId: assignment.id,
+                            amount: (fee * commissionPct) / 100,
+                            status: 'PENDING',
+                            month: now.getMonth() + 1,
+                            year: now.getFullYear(),
+                        },
+                    });
+                })()
+                : Promise.resolve(null),
+        ]);
+        void this.emailService
+            .sendPtAssignmentEmail({
             memberName: `${assignment.member.firstName} ${assignment.member.lastName !== '-' ? assignment.member.lastName : ''}`.trim(),
             memberEmail: assignment.member.email,
             memberCode: assignment.member.memberId,
@@ -1286,6 +1319,9 @@ let PtService = class PtService {
             slotLocked: Boolean(data.slotLocked),
             startDate: start,
             expiryDate: expiry,
+        })
+            .catch((err) => {
+            console.warn('Auto PT assignment email skipped/failed:', err?.message || err);
         });
         if (createdPtInvoice && createdPtInvoice.member?.email) {
             this.prisma.companySettings
@@ -1296,7 +1332,7 @@ let PtService = class PtService {
                 console.warn('Auto PT invoice PDF email skipped/failed:', err?.message || err);
             });
         }
-        return { ...assignment, emailResult };
+        return assignment;
     }
 };
 exports.PtService = PtService;

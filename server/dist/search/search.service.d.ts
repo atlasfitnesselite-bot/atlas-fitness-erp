@@ -97,13 +97,14 @@ export declare class SearchService {
             status: string;
             notes: string | null;
             memberId: string;
+            amount: number;
+            dueDate: Date;
             planId: string | null;
             gstRate: number;
             invoiceNumber: string | null;
             subscriptionId: string | null;
             memberGstNumber: string | null;
             memberPanNumber: string | null;
-            amount: number;
             gstAmount: number;
             cgst: number;
             sgst: number;
@@ -112,7 +113,6 @@ export declare class SearchService {
             discountType: string | null;
             totalAmount: number;
             paidAmount: number;
-            dueDate: Date;
             paidDate: Date | null;
             paymentMethod: string | null;
             transactionReference: string | null;
@@ -126,8 +126,8 @@ export declare class SearchService {
             name: string;
             status: string;
             notes: string | null;
-            category: string;
             location: string | null;
+            category: string;
             equipmentId: string;
             brand: string | null;
             model: string | null;
@@ -146,13 +146,13 @@ export declare class SearchService {
             description: string | null;
             category: string;
             title: string;
+            assignedTo: string | null;
+            priority: string;
+            assignedBy: string | null;
+            dueDate: Date | null;
             completedAt: Date | null;
             photoProof: string | null;
             remarks: string | null;
-            assignedTo: string | null;
-            priority: string;
-            dueDate: Date | null;
-            assignedBy: string | null;
         }[];
         documents: ({
             docType: string;
@@ -190,8 +190,8 @@ export declare class SearchService {
             fileUrl: string;
             fileSize: number | null;
             mimeType: string | null;
-            title: string;
             memberId: string;
+            title: string;
             uploadedById: string | null;
         })[];
     }>;

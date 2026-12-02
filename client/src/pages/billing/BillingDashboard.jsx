@@ -290,7 +290,7 @@ export default function BillingDashboard() {
     }
     try {
       setCreating(true);
-      await api.post('/api/billing/invoices', {
+      const res = await api.post('/api/billing/invoices', {
         memberId: form.memberId,
         planId: form.billType === 'MEMBERSHIP' ? form.planId || undefined : undefined,
         amount: parseFloat(form.amount),
@@ -313,6 +313,9 @@ export default function BillingDashboard() {
             ? parseFloat(form.commissionPercentage)
             : undefined,
       });
+      if (res.data?.id) {
+        setInvoices((prev) => [res.data, ...prev]);
+      }
       toast({ title: 'Success', description: 'Invoice generated successfully' });
       setIsCreateOpen(false);
       setForm({
@@ -335,7 +338,6 @@ export default function BillingDashboard() {
         memberAddress: '',
         notes: '',
       });
-      fetchAll();
     } catch (error) {
       toast({
         title: 'Error',
@@ -350,16 +352,18 @@ export default function BillingDashboard() {
   const handleCollectPayment = async (e) => {
     e.preventDefault();
     try {
-      await api.post('/api/billing/payments', {
+      const res = await api.post('/api/billing/payments', {
         invoiceId: selectedInvoice.id,
         amount: parseFloat(amount),
         paymentMethod,
         transactionReference: transactionRef || undefined,
       });
+      if (res.data?.id) {
+        setInvoices((prev) => prev.map((inv) => (inv.id === res.data.id ? res.data : inv)));
+      }
       toast({ title: 'Success', description: 'Payment recorded successfully' });
       setIsPaymentOpen(false);
       setTransactionRef('');
-      fetchAll();
     } catch (error) {
       toast({
         title: 'Error',
@@ -440,11 +444,13 @@ export default function BillingDashboard() {
 
   const handleDeleteInvoice = async (invoice) => {
     if (!window.confirm(`Delete invoice ${invoice.invoiceNumber || invoice.id}?`)) return;
+    const prevInvoices = invoices;
+    setInvoices((prev) => prev.filter((inv) => inv.id !== invoice.id));
     try {
       await api.delete(`/api/billing/invoices/${invoice.id}`);
       toast({ title: 'Deleted', description: 'Invoice deleted successfully' });
-      fetchAll();
     } catch (error) {
+      setInvoices(prevInvoices);
       toast({
         title: 'Error',
         description: error.response?.data?.message || 'Failed to delete invoice',
@@ -469,7 +475,7 @@ export default function BillingDashboard() {
     if (!editingInvoice) return;
     try {
       setSavingEdit(true);
-      await api.put(`/api/billing/invoices/${editingInvoice.id}`, {
+      const res = await api.put(`/api/billing/invoices/${editingInvoice.id}`, {
         amount: parseFloat(editingInvoice.amount),
         gstRate: parseFloat(editingInvoice.gstRate),
         discount: parseFloat(editingInvoice.discount) || 0,
@@ -481,9 +487,11 @@ export default function BillingDashboard() {
         memberPanNumber: editingInvoice.memberPanNumber || undefined,
         notes: editingInvoice.notes || undefined,
       });
+      if (res.data?.id) {
+        setInvoices((prev) => prev.map((inv) => (inv.id === res.data.id ? res.data : inv)));
+      }
       toast({ title: 'Updated', description: 'Invoice updated successfully' });
       setEditingInvoice(null);
-      fetchAll();
     } catch (error) {
       toast({
         title: 'Error',

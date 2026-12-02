@@ -112,8 +112,8 @@ let PtController = class PtController {
     async getLeaderboard() {
         return this.ptService.getLeaderboard();
     }
-    getTrainers() {
-        return this.ptService.getTrainers();
+    getTrainers(compact) {
+        return this.ptService.getTrainers(compact === 'true');
     }
     createTrainer(body) {
         return this.ptService.createTrainer(body);
@@ -370,8 +370,9 @@ __decorate([
 __decorate([
     (0, roles_decorator_1.Roles)('OWNER', 'MANAGER', 'RECEPTION'),
     (0, common_1.Get)('trainers'),
+    __param(0, (0, common_1.Query)('compact')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], PtController.prototype, "getTrainers", null);
 __decorate([

@@ -39,15 +39,38 @@ let AuditInterceptor = class AuditInterceptor {
         if (method === 'DELETE')
             action = 'DELETE';
         const userId = user?.id || null;
-        const safeBody = { ...body };
-        if (safeBody.password)
-            safeBody.password = '***';
+        const safeBody = {};
+        const heavyKeys = new Set([
+            'profilePicture',
+            'photo',
+            'avatar',
+            'image',
+            'fileData',
+            'document',
+            'pdf',
+        ]);
+        if (body && typeof body === 'object') {
+            for (const [key, val] of Object.entries(body)) {
+                if (key === 'password' || key === 'pin' || key === 'hashedPin') {
+                    safeBody[key] = '***';
+                }
+                else if (heavyKeys.has(key)) {
+                    safeBody[key] = val ? '[MEDIA]' : null;
+                }
+                else if (typeof val === 'string' && val.length > 200) {
+                    safeBody[key] = `${val.slice(0, 200)}...`;
+                }
+                else {
+                    safeBody[key] = val;
+                }
+            }
+        }
         await this.prisma.auditLog.create({
             data: {
                 userId,
                 action,
                 resource: url,
-                details: JSON.stringify(safeBody),
+                details: JSON.stringify(safeBody).slice(0, 1000),
             }
         });
     }

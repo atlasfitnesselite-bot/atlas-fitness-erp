@@ -102,13 +102,14 @@ export declare class BillingController {
         status: string;
         notes: string | null;
         memberId: string;
+        amount: number;
+        dueDate: Date;
         planId: string | null;
         gstRate: number;
         invoiceNumber: string | null;
         subscriptionId: string | null;
         memberGstNumber: string | null;
         memberPanNumber: string | null;
-        amount: number;
         gstAmount: number;
         cgst: number;
         sgst: number;
@@ -117,7 +118,6 @@ export declare class BillingController {
         discountType: string | null;
         totalAmount: number;
         paidAmount: number;
-        dueDate: Date;
         paidDate: Date | null;
         paymentMethod: string | null;
         transactionReference: string | null;
@@ -181,13 +181,14 @@ export declare class BillingController {
         status: string;
         notes: string | null;
         memberId: string;
+        amount: number;
+        dueDate: Date;
         planId: string | null;
         gstRate: number;
         invoiceNumber: string | null;
         subscriptionId: string | null;
         memberGstNumber: string | null;
         memberPanNumber: string | null;
-        amount: number;
         gstAmount: number;
         cgst: number;
         sgst: number;
@@ -196,7 +197,6 @@ export declare class BillingController {
         discountType: string | null;
         totalAmount: number;
         paidAmount: number;
-        dueDate: Date;
         paidDate: Date | null;
         paymentMethod: string | null;
         transactionReference: string | null;
@@ -278,13 +278,14 @@ export declare class BillingController {
         status: string;
         notes: string | null;
         memberId: string;
+        amount: number;
+        dueDate: Date;
         planId: string | null;
         gstRate: number;
         invoiceNumber: string | null;
         subscriptionId: string | null;
         memberGstNumber: string | null;
         memberPanNumber: string | null;
-        amount: number;
         gstAmount: number;
         cgst: number;
         sgst: number;
@@ -293,7 +294,6 @@ export declare class BillingController {
         discountType: string | null;
         totalAmount: number;
         paidAmount: number;
-        dueDate: Date;
         paidDate: Date | null;
         paymentMethod: string | null;
         transactionReference: string | null;
@@ -305,30 +305,13 @@ export declare class BillingController {
             id: string;
             gstNumber: string | null;
             email: string | null;
-            createdAt: Date;
-            updatedAt: Date;
             firstName: string;
             lastName: string;
-            profilePicture: string | null;
-            gender: string | null;
-            dateOfBirth: Date | null;
-            bloodGroup: string | null;
-            maritalStatus: string | null;
-            nationality: string | null;
             mobile: string;
-            joiningDate: Date;
             status: string;
-            branch: string | null;
-            aadhaarNumber: string | null;
             panNumber: string | null;
             memberId: string;
-            accessCardId: string | null;
-            occupation: string | null;
             altMobile: string | null;
-            passportNumber: string | null;
-            height: string | null;
-            weight: string | null;
-            workoutType: string | null;
         };
         plan: {
             id: string;
@@ -341,7 +324,19 @@ export declare class BillingController {
             gstRate: number;
             durationInMonths: number;
         } | null;
-        subscription: {
+        subscription: ({
+            plan: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                name: string;
+                isActive: boolean;
+                description: string | null;
+                price: number;
+                gstRate: number;
+                durationInMonths: number;
+            };
+        } & {
             id: string;
             createdAt: Date;
             updatedAt: Date;
@@ -354,7 +349,7 @@ export declare class BillingController {
             frozenDate: Date | null;
             frozenUntil: Date | null;
             agreementUrl: string | null;
-        } | null;
+        }) | null;
     } & {
         memberAddress: string | null;
         id: string;
@@ -363,13 +358,14 @@ export declare class BillingController {
         status: string;
         notes: string | null;
         memberId: string;
+        amount: number;
+        dueDate: Date;
         planId: string | null;
         gstRate: number;
         invoiceNumber: string | null;
         subscriptionId: string | null;
         memberGstNumber: string | null;
         memberPanNumber: string | null;
-        amount: number;
         gstAmount: number;
         cgst: number;
         sgst: number;
@@ -378,7 +374,6 @@ export declare class BillingController {
         discountType: string | null;
         totalAmount: number;
         paidAmount: number;
-        dueDate: Date;
         paidDate: Date | null;
         paymentMethod: string | null;
         transactionReference: string | null;
@@ -395,30 +390,13 @@ export declare class BillingController {
             id: string;
             gstNumber: string | null;
             email: string | null;
-            createdAt: Date;
-            updatedAt: Date;
             firstName: string;
             lastName: string;
-            profilePicture: string | null;
-            gender: string | null;
-            dateOfBirth: Date | null;
-            bloodGroup: string | null;
-            maritalStatus: string | null;
-            nationality: string | null;
             mobile: string;
-            joiningDate: Date;
             status: string;
-            branch: string | null;
-            aadhaarNumber: string | null;
             panNumber: string | null;
             memberId: string;
-            accessCardId: string | null;
-            occupation: string | null;
             altMobile: string | null;
-            passportNumber: string | null;
-            height: string | null;
-            weight: string | null;
-            workoutType: string | null;
         };
         plan: {
             id: string;
@@ -431,7 +409,19 @@ export declare class BillingController {
             gstRate: number;
             durationInMonths: number;
         } | null;
-        subscription: {
+        subscription: ({
+            plan: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                name: string;
+                isActive: boolean;
+                description: string | null;
+                price: number;
+                gstRate: number;
+                durationInMonths: number;
+            };
+        } & {
             id: string;
             createdAt: Date;
             updatedAt: Date;
@@ -444,7 +434,7 @@ export declare class BillingController {
             frozenDate: Date | null;
             frozenUntil: Date | null;
             agreementUrl: string | null;
-        } | null;
+        }) | null;
     } & {
         memberAddress: string | null;
         id: string;
@@ -453,13 +443,14 @@ export declare class BillingController {
         status: string;
         notes: string | null;
         memberId: string;
+        amount: number;
+        dueDate: Date;
         planId: string | null;
         gstRate: number;
         invoiceNumber: string | null;
         subscriptionId: string | null;
         memberGstNumber: string | null;
         memberPanNumber: string | null;
-        amount: number;
         gstAmount: number;
         cgst: number;
         sgst: number;
@@ -468,7 +459,6 @@ export declare class BillingController {
         discountType: string | null;
         totalAmount: number;
         paidAmount: number;
-        dueDate: Date;
         paidDate: Date | null;
         paymentMethod: string | null;
         transactionReference: string | null;
@@ -486,30 +476,13 @@ export declare class BillingController {
             id: string;
             gstNumber: string | null;
             email: string | null;
-            createdAt: Date;
-            updatedAt: Date;
             firstName: string;
             lastName: string;
-            profilePicture: string | null;
-            gender: string | null;
-            dateOfBirth: Date | null;
-            bloodGroup: string | null;
-            maritalStatus: string | null;
-            nationality: string | null;
             mobile: string;
-            joiningDate: Date;
             status: string;
-            branch: string | null;
-            aadhaarNumber: string | null;
             panNumber: string | null;
             memberId: string;
-            accessCardId: string | null;
-            occupation: string | null;
             altMobile: string | null;
-            passportNumber: string | null;
-            height: string | null;
-            weight: string | null;
-            workoutType: string | null;
         };
         plan: {
             id: string;
@@ -522,7 +495,19 @@ export declare class BillingController {
             gstRate: number;
             durationInMonths: number;
         } | null;
-        subscription: {
+        subscription: ({
+            plan: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                name: string;
+                isActive: boolean;
+                description: string | null;
+                price: number;
+                gstRate: number;
+                durationInMonths: number;
+            };
+        } & {
             id: string;
             createdAt: Date;
             updatedAt: Date;
@@ -535,7 +520,7 @@ export declare class BillingController {
             frozenDate: Date | null;
             frozenUntil: Date | null;
             agreementUrl: string | null;
-        } | null;
+        }) | null;
     } & {
         memberAddress: string | null;
         id: string;
@@ -544,13 +529,14 @@ export declare class BillingController {
         status: string;
         notes: string | null;
         memberId: string;
+        amount: number;
+        dueDate: Date;
         planId: string | null;
         gstRate: number;
         invoiceNumber: string | null;
         subscriptionId: string | null;
         memberGstNumber: string | null;
         memberPanNumber: string | null;
-        amount: number;
         gstAmount: number;
         cgst: number;
         sgst: number;
@@ -559,7 +545,6 @@ export declare class BillingController {
         discountType: string | null;
         totalAmount: number;
         paidAmount: number;
-        dueDate: Date;
         paidDate: Date | null;
         paymentMethod: string | null;
         transactionReference: string | null;
@@ -586,30 +571,13 @@ export declare class BillingController {
                 id: string;
                 gstNumber: string | null;
                 email: string | null;
-                createdAt: Date;
-                updatedAt: Date;
                 firstName: string;
                 lastName: string;
-                profilePicture: string | null;
-                gender: string | null;
-                dateOfBirth: Date | null;
-                bloodGroup: string | null;
-                maritalStatus: string | null;
-                nationality: string | null;
                 mobile: string;
-                joiningDate: Date;
                 status: string;
-                branch: string | null;
-                aadhaarNumber: string | null;
                 panNumber: string | null;
                 memberId: string;
-                accessCardId: string | null;
-                occupation: string | null;
                 altMobile: string | null;
-                passportNumber: string | null;
-                height: string | null;
-                weight: string | null;
-                workoutType: string | null;
             };
             plan: {
                 id: string;
@@ -622,7 +590,19 @@ export declare class BillingController {
                 gstRate: number;
                 durationInMonths: number;
             } | null;
-            subscription: {
+            subscription: ({
+                plan: {
+                    id: string;
+                    createdAt: Date;
+                    updatedAt: Date;
+                    name: string;
+                    isActive: boolean;
+                    description: string | null;
+                    price: number;
+                    gstRate: number;
+                    durationInMonths: number;
+                };
+            } & {
                 id: string;
                 createdAt: Date;
                 updatedAt: Date;
@@ -635,7 +615,7 @@ export declare class BillingController {
                 frozenDate: Date | null;
                 frozenUntil: Date | null;
                 agreementUrl: string | null;
-            } | null;
+            }) | null;
         } & {
             memberAddress: string | null;
             id: string;
@@ -644,13 +624,14 @@ export declare class BillingController {
             status: string;
             notes: string | null;
             memberId: string;
+            amount: number;
+            dueDate: Date;
             planId: string | null;
             gstRate: number;
             invoiceNumber: string | null;
             subscriptionId: string | null;
             memberGstNumber: string | null;
             memberPanNumber: string | null;
-            amount: number;
             gstAmount: number;
             cgst: number;
             sgst: number;
@@ -659,7 +640,6 @@ export declare class BillingController {
             discountType: string | null;
             totalAmount: number;
             paidAmount: number;
-            dueDate: Date;
             paidDate: Date | null;
             paymentMethod: string | null;
             transactionReference: string | null;

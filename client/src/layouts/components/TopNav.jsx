@@ -67,20 +67,29 @@ export default function TopNav() {
   useEffect(() => {
     if (!socket) return
 
+    let countTimer = null
+    const refreshUnread = () => {
+      if (countTimer) clearTimeout(countTimer)
+      countTimer = setTimeout(() => {
+        api.invalidateCache('/api/notifications/unread-count')
+        fetchUnreadCount()
+      }, 800)
+    }
+
     const handleLiveCheckin = (data) => {
       toast({
         title: `🎯 ${data.name || 'Member'} checked in!`,
         description: data.plan ? `Plan: ${data.plan}` : 'Checked in successfully'
       })
-      fetchUnreadCount()
+      refreshUnread()
     }
 
     const handleNewExpense = (data) => {
       toast({
-        title: `💸 New Expense: ?${data.amount}`,
+        title: `💸 New Expense: ₹${data.amount}`,
         description: data.category || 'Business expense recorded'
       })
-      fetchUnreadCount()
+      refreshUnread()
     }
 
     const handleAttendanceUpdate = (data) => {
@@ -88,7 +97,7 @@ export default function TopNav() {
         title: `👤 Staff ${data.type === 'CLOCK_IN' ? 'Clocked In' : 'Clocked Out'}`,
         description: `${data.name || 'Employee'} just ${data.type === 'CLOCK_IN' ? 'clocked in' : 'clocked out'}`
       })
-      fetchUnreadCount()
+      refreshUnread()
     }
 
     const handleNewNotification = (data) => {
@@ -96,7 +105,7 @@ export default function TopNav() {
         title: data.title || 'New Notification',
         description: data.message || '',
       })
-      fetchUnreadCount()
+      refreshUnread()
       // Optional: immediately fetch notifications again to update dropdown if it's open
       fetchNotifications()
     }
@@ -107,6 +116,7 @@ export default function TopNav() {
     socket.on('new_notification', handleNewNotification)
 
     return () => {
+      if (countTimer) clearTimeout(countTimer)
       socket.off('live_checkin', handleLiveCheckin)
       socket.off('new_expense', handleNewExpense)
       socket.off('attendance_update', handleAttendanceUpdate)

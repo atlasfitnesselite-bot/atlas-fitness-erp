@@ -1,6 +1,13 @@
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 
+function buildPooledDatabaseUrl(): string | undefined {
+  const raw = process.env.DATABASE_URL;
+  if (!raw || raw.includes('connection_limit=')) return raw;
+  const sep = raw.includes('?') ? '&' : '?';
+  return `${raw}${sep}connection_limit=15&pool_timeout=20`;
+}
+
 @Injectable()
 export class PrismaService
   extends PrismaClient
@@ -9,7 +16,8 @@ export class PrismaService
   private keepAliveTimer: NodeJS.Timeout | null = null;
 
   constructor() {
-    super();
+    const url = buildPooledDatabaseUrl();
+    super(url ? { datasources: { db: { url } } } : undefined);
   }
 
   async onModuleInit() {

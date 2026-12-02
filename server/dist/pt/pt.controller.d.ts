@@ -28,8 +28,8 @@ export declare class PtController {
         startTime: string;
         endTime: string;
         duration: number | null;
-        memberId: string;
         trainerId: string;
+        memberId: string;
         exercisesCompleted: string | null;
         intensity: string | null;
         clientFeedback: string | null;
@@ -45,8 +45,8 @@ export declare class PtController {
         startTime: string;
         endTime: string;
         duration: number | null;
-        memberId: string;
         trainerId: string;
+        memberId: string;
         exercisesCompleted: string | null;
         intensity: string | null;
         clientFeedback: string | null;
@@ -62,8 +62,8 @@ export declare class PtController {
         startTime: string;
         endTime: string;
         duration: number | null;
-        memberId: string;
         trainerId: string;
+        memberId: string;
         exercisesCompleted: string | null;
         intensity: string | null;
         clientFeedback: string | null;
@@ -72,59 +72,23 @@ export declare class PtController {
     getFitnessPlans(memberId?: string): Promise<({
         member: {
             id: string;
-            gstNumber: string | null;
             email: string | null;
-            createdAt: Date;
-            updatedAt: Date;
             firstName: string;
             lastName: string;
-            profilePicture: string | null;
-            gender: string | null;
-            dateOfBirth: Date | null;
-            bloodGroup: string | null;
-            maritalStatus: string | null;
-            nationality: string | null;
             mobile: string;
-            joiningDate: Date;
             status: string;
-            branch: string | null;
-            aadhaarNumber: string | null;
-            panNumber: string | null;
             memberId: string;
-            accessCardId: string | null;
-            occupation: string | null;
             altMobile: string | null;
-            passportNumber: string | null;
-            height: string | null;
-            weight: string | null;
-            workoutType: string | null;
         };
         trainer: {
             id: string;
             email: string;
             userId: string | null;
-            createdAt: Date;
-            updatedAt: Date;
             employeeId: string;
             firstName: string;
             lastName: string;
-            profilePicture: string | null;
-            gender: string | null;
-            dateOfBirth: Date | null;
-            bloodGroup: string | null;
-            maritalStatus: string | null;
-            nationality: string | null;
             mobile: string | null;
-            departmentId: string | null;
-            designationId: string | null;
-            employmentTypeId: string | null;
-            joiningDate: Date;
-            probationEnd: Date | null;
-            confirmationDate: Date | null;
-            managerId: string | null;
-            workLocation: string | null;
             status: string;
-            hashedPin: string | null;
         };
     } & {
         id: string;
@@ -132,9 +96,9 @@ export declare class PtController {
         updatedAt: Date;
         type: string;
         content: string;
-        title: string;
-        memberId: string;
         trainerId: string;
+        memberId: string;
+        title: string;
     })[]>;
     createFitnessPlan(dto: CreateFitnessPlanDto): Promise<{
         id: string;
@@ -142,9 +106,9 @@ export declare class PtController {
         updatedAt: Date;
         type: string;
         content: string;
-        title: string;
-        memberId: string;
         trainerId: string;
+        memberId: string;
+        title: string;
     }>;
     updateFitnessPlan(id: string, dto: any): Promise<{
         id: string;
@@ -152,9 +116,9 @@ export declare class PtController {
         updatedAt: Date;
         type: string;
         content: string;
-        title: string;
-        memberId: string;
         trainerId: string;
+        memberId: string;
+        title: string;
     }>;
     deleteFitnessPlan(id: string): Promise<{
         id: string;
@@ -162,9 +126,9 @@ export declare class PtController {
         updatedAt: Date;
         type: string;
         content: string;
-        title: string;
-        memberId: string;
         trainerId: string;
+        memberId: string;
+        title: string;
     }>;
     updateSessionStatus(id: string, status: string, notes?: string): Promise<{
         id: string;
@@ -176,8 +140,8 @@ export declare class PtController {
         startTime: string;
         endTime: string;
         duration: number | null;
-        memberId: string;
         trainerId: string;
+        memberId: string;
         exercisesCompleted: string | null;
         intensity: string | null;
         clientFeedback: string | null;
@@ -193,8 +157,8 @@ export declare class PtController {
         startTime: string;
         endTime: string;
         duration: number | null;
-        memberId: string;
         trainerId: string;
+        memberId: string;
         exercisesCompleted: string | null;
         intensity: string | null;
         clientFeedback: string | null;
@@ -210,8 +174,8 @@ export declare class PtController {
         startTime: string;
         endTime: string;
         duration: number | null;
-        memberId: string;
         trainerId: string;
+        memberId: string;
         exercisesCompleted: string | null;
         intensity: string | null;
         clientFeedback: string | null;
@@ -227,8 +191,8 @@ export declare class PtController {
         startTime: string;
         endTime: string;
         duration: number | null;
-        memberId: string;
         trainerId: string;
+        memberId: string;
         exercisesCompleted: string | null;
         intensity: string | null;
         clientFeedback: string | null;
@@ -333,8 +297,8 @@ export declare class PtController {
             startTime: string;
             endTime: string;
             duration: number | null;
-            memberId: string;
             trainerId: string;
+            memberId: string;
             exercisesCompleted: string | null;
             intensity: string | null;
             clientFeedback: string | null;
@@ -352,8 +316,8 @@ export declare class PtController {
             startTime: string;
             endTime: string;
             duration: number | null;
-            memberId: string;
             trainerId: string;
+            memberId: string;
             exercisesCompleted: string | null;
             intensity: string | null;
             clientFeedback: string | null;
@@ -480,8 +444,8 @@ export declare class PtController {
             updatedAt: Date;
             status: string;
             startDate: Date;
-            memberId: string;
             trainerId: string | null;
+            memberId: string;
             packageId: string;
             sessionsTotal: number;
             sessionsRemaining: number;
@@ -524,9 +488,9 @@ export declare class PtController {
             updatedAt: Date;
             type: string;
             content: string;
-            title: string;
-            memberId: string;
             trainerId: string;
+            memberId: string;
+            title: string;
         })[];
         measurements: {
             id: string;
@@ -597,8 +561,8 @@ export declare class PtController {
             startTime: string;
             endTime: string;
             duration: number | null;
-            memberId: string;
             trainerId: string;
+            memberId: string;
             exercisesCompleted: string | null;
             intensity: string | null;
             clientFeedback: string | null;
@@ -647,8 +611,8 @@ export declare class PtController {
             startTime: string;
             endTime: string;
             duration: number | null;
-            memberId: string;
             trainerId: string;
+            memberId: string;
             exercisesCompleted: string | null;
             intensity: string | null;
             clientFeedback: string | null;
@@ -660,9 +624,9 @@ export declare class PtController {
             updatedAt: Date;
             type: string;
             content: string;
-            title: string;
-            memberId: string;
             trainerId: string;
+            memberId: string;
+            title: string;
         }[];
         progressPhotos: {
             id: string;
@@ -671,8 +635,8 @@ export declare class PtController {
             notes: string | null;
             type: string;
             date: Date;
-            memberId: string;
             trainerId: string | null;
+            memberId: string;
             photoUrl: string;
         }[];
     }>;
@@ -696,8 +660,8 @@ export declare class PtController {
         notes: string | null;
         type: string;
         date: Date;
-        memberId: string;
         trainerId: string | null;
+        memberId: string;
         photoUrl: string;
     }>;
     uploadProgressPhoto(memberId: string, file: Express.Multer.File): Promise<{
@@ -707,8 +671,8 @@ export declare class PtController {
         notes: string | null;
         type: string;
         date: Date;
-        memberId: string;
         trainerId: string | null;
+        memberId: string;
         photoUrl: string;
     }>;
     getMyCommission(req: any): Promise<{
@@ -720,8 +684,8 @@ export declare class PtController {
             updatedAt: Date;
             status: string;
             trainerId: string;
-            amount: number;
             sourceId: string;
+            amount: number;
         }[];
         summary: {
             totalEarned: number;
@@ -738,8 +702,8 @@ export declare class PtController {
             updatedAt: Date;
             status: string;
             trainerId: string;
-            amount: number;
             sourceId: string;
+            amount: number;
         }[];
         summary: {
             totalEarned: number;
@@ -755,8 +719,8 @@ export declare class PtController {
         updatedAt: Date;
         status: string;
         trainerId: string;
-        amount: number;
         sourceId: string;
+        amount: number;
     }>;
     getLeaderboard(): Promise<{
         id: string;
@@ -767,7 +731,7 @@ export declare class PtController {
         revenueGenerated: number;
         clientCount: number;
     }[]>;
-    getTrainers(): Promise<{
+    getTrainers(compact?: string): Promise<{
         id: string;
         employeeId: string;
         firstName: string;
@@ -899,8 +863,8 @@ export declare class PtController {
         updatedAt: Date;
         status: string;
         startDate: Date;
-        memberId: string;
         trainerId: string | null;
+        memberId: string;
         packageId: string;
         sessionsTotal: number;
         sessionsRemaining: number;
@@ -910,65 +874,25 @@ export declare class PtController {
         expiryDate: Date;
     })[]>;
     assignTrainerToMember(body: any): Promise<{
-        emailResult: {
-            sent: boolean;
-            reason?: string;
-        };
         member: {
             id: string;
-            gstNumber: string | null;
             email: string | null;
-            createdAt: Date;
-            updatedAt: Date;
             firstName: string;
             lastName: string;
-            profilePicture: string | null;
-            gender: string | null;
-            dateOfBirth: Date | null;
-            bloodGroup: string | null;
-            maritalStatus: string | null;
-            nationality: string | null;
             mobile: string;
-            joiningDate: Date;
             status: string;
-            branch: string | null;
-            aadhaarNumber: string | null;
-            panNumber: string | null;
             memberId: string;
-            accessCardId: string | null;
-            occupation: string | null;
             altMobile: string | null;
-            passportNumber: string | null;
-            height: string | null;
-            weight: string | null;
-            workoutType: string | null;
         };
         trainer: {
             id: string;
             email: string;
             userId: string | null;
-            createdAt: Date;
-            updatedAt: Date;
             employeeId: string;
             firstName: string;
             lastName: string;
-            profilePicture: string | null;
-            gender: string | null;
-            dateOfBirth: Date | null;
-            bloodGroup: string | null;
-            maritalStatus: string | null;
-            nationality: string | null;
             mobile: string | null;
-            departmentId: string | null;
-            designationId: string | null;
-            employmentTypeId: string | null;
-            joiningDate: Date;
-            probationEnd: Date | null;
-            confirmationDate: Date | null;
-            managerId: string | null;
-            workLocation: string | null;
             status: string;
-            hashedPin: string | null;
         } | null;
         package: {
             id: string;
@@ -978,13 +902,14 @@ export declare class PtController {
             price: number;
             numberOfSessions: number;
         };
+    } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
         status: string;
         startDate: Date;
-        memberId: string;
         trainerId: string | null;
+        memberId: string;
         packageId: string;
         sessionsTotal: number;
         sessionsRemaining: number;
@@ -1003,8 +928,8 @@ export declare class PtController {
         updatedAt: Date;
         status: string;
         startDate: Date;
-        memberId: string;
         trainerId: string | null;
+        memberId: string;
         packageId: string;
         sessionsTotal: number;
         sessionsRemaining: number;
@@ -1016,59 +941,23 @@ export declare class PtController {
     toggleSlotLock(id: string, slotLocked: boolean): Promise<{
         member: {
             id: string;
-            gstNumber: string | null;
             email: string | null;
-            createdAt: Date;
-            updatedAt: Date;
             firstName: string;
             lastName: string;
-            profilePicture: string | null;
-            gender: string | null;
-            dateOfBirth: Date | null;
-            bloodGroup: string | null;
-            maritalStatus: string | null;
-            nationality: string | null;
             mobile: string;
-            joiningDate: Date;
             status: string;
-            branch: string | null;
-            aadhaarNumber: string | null;
-            panNumber: string | null;
             memberId: string;
-            accessCardId: string | null;
-            occupation: string | null;
             altMobile: string | null;
-            passportNumber: string | null;
-            height: string | null;
-            weight: string | null;
-            workoutType: string | null;
         };
         trainer: {
             id: string;
             email: string;
             userId: string | null;
-            createdAt: Date;
-            updatedAt: Date;
             employeeId: string;
             firstName: string;
             lastName: string;
-            profilePicture: string | null;
-            gender: string | null;
-            dateOfBirth: Date | null;
-            bloodGroup: string | null;
-            maritalStatus: string | null;
-            nationality: string | null;
             mobile: string | null;
-            departmentId: string | null;
-            designationId: string | null;
-            employmentTypeId: string | null;
-            joiningDate: Date;
-            probationEnd: Date | null;
-            confirmationDate: Date | null;
-            managerId: string | null;
-            workLocation: string | null;
             status: string;
-            hashedPin: string | null;
         } | null;
         package: {
             id: string;
@@ -1084,8 +973,8 @@ export declare class PtController {
         updatedAt: Date;
         status: string;
         startDate: Date;
-        memberId: string;
         trainerId: string | null;
+        memberId: string;
         packageId: string;
         sessionsTotal: number;
         sessionsRemaining: number;

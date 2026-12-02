@@ -9,8 +9,8 @@ export declare class EquipmentController {
         name: string;
         status: string;
         notes: string | null;
-        category: string;
         location: string | null;
+        category: string;
         equipmentId: string;
         brand: string | null;
         model: string | null;
@@ -28,8 +28,8 @@ export declare class EquipmentController {
         name: string;
         status: string;
         notes: string | null;
-        category: string;
         location: string | null;
+        category: string;
         equipmentId: string;
         brand: string | null;
         model: string | null;
@@ -47,8 +47,8 @@ export declare class EquipmentController {
         name: string;
         status: string;
         notes: string | null;
-        category: string;
         location: string | null;
+        category: string;
         equipmentId: string;
         brand: string | null;
         model: string | null;

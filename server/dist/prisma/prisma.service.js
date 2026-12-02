@@ -12,10 +12,18 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PrismaService = void 0;
 const common_1 = require("@nestjs/common");
 const client_1 = require("@prisma/client");
+function buildPooledDatabaseUrl() {
+    const raw = process.env.DATABASE_URL;
+    if (!raw || raw.includes('connection_limit='))
+        return raw;
+    const sep = raw.includes('?') ? '&' : '?';
+    return `${raw}${sep}connection_limit=15&pool_timeout=20`;
+}
 let PrismaService = class PrismaService extends client_1.PrismaClient {
     keepAliveTimer = null;
     constructor() {
-        super();
+        const url = buildPooledDatabaseUrl();
+        super(url ? { datasources: { db: { url } } } : undefined);
     }
     async onModuleInit() {
         await this.$connect();

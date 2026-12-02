@@ -76,32 +76,13 @@ export declare class SubscriptionsService {
     getSubscriptions(): Promise<({
         member: {
             id: string;
-            gstNumber: string | null;
             email: string | null;
-            createdAt: Date;
-            updatedAt: Date;
             firstName: string;
             lastName: string;
-            profilePicture: string | null;
-            gender: string | null;
-            dateOfBirth: Date | null;
-            bloodGroup: string | null;
-            maritalStatus: string | null;
-            nationality: string | null;
             mobile: string;
-            joiningDate: Date;
             status: string;
-            branch: string | null;
-            aadhaarNumber: string | null;
-            panNumber: string | null;
             memberId: string;
-            accessCardId: string | null;
-            occupation: string | null;
             altMobile: string | null;
-            passportNumber: string | null;
-            height: string | null;
-            weight: string | null;
-            workoutType: string | null;
         };
         plan: {
             id: string;

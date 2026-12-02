@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SLIM_MEMBER_SELECT } from '../common/prisma-selects';
 import { CreateMembershipPlanDto } from './dto/create-membership-plan.dto';
 import { AssignPlanDto } from './dto/assign-plan.dto';
 
@@ -51,9 +52,10 @@ export class SubscriptionsService {
   async getSubscriptions() {
     return this.prisma.memberSubscription.findMany({
       include: {
-        member: true,
+        member: { select: SLIM_MEMBER_SELECT },
         plan: true,
       },
+      orderBy: { startDate: 'desc' },
     });
   }
 }

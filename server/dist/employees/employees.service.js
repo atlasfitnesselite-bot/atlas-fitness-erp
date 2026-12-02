@@ -53,6 +53,7 @@ let EmployeesService = class EmployeesService {
     }
     async getEmployees(query) {
         const fetchAll = String(query.limit).toLowerCase() === 'all' || Number(query.limit) === 0;
+        const skipPhotos = (fetchAll && query.includePhoto !== 'true') || query.compact === 'true';
         const page = fetchAll ? 1 : Math.max(1, Number(query.page) || 1);
         const parsedLimit = Number(query.limit);
         const limit = fetchAll ? undefined : parsedLimit > 0 ? parsedLimit : 10;
@@ -84,6 +85,19 @@ let EmployeesService = class EmployeesService {
         }
         const sortBy = query.sortBy || 'createdAt';
         const sortOrder = query.sortOrder || 'desc';
+        const relationInclude = {
+            department: true,
+            designation: true,
+            employmentType: true,
+            manager: {
+                select: {
+                    id: true,
+                    firstName: true,
+                    lastName: true,
+                    employeeId: true,
+                },
+            },
+        };
         const [total, items] = await Promise.all([
             this.prisma.employee.count({ where }),
             this.prisma.employee.findMany({
@@ -91,19 +105,53 @@ let EmployeesService = class EmployeesService {
                 skip,
                 take: limit,
                 orderBy: { [sortBy]: sortOrder },
-                include: {
-                    department: true,
-                    designation: true,
-                    employmentType: true,
-                    manager: {
-                        select: {
-                            id: true,
-                            firstName: true,
-                            lastName: true,
-                            employeeId: true,
-                        },
+                select: skipPhotos
+                    ? {
+                        id: true,
+                        employeeId: true,
+                        userId: true,
+                        firstName: true,
+                        lastName: true,
+                        email: true,
+                        mobile: true,
+                        gender: true,
+                        departmentId: true,
+                        designationId: true,
+                        employmentTypeId: true,
+                        joiningDate: true,
+                        workLocation: true,
+                        status: true,
+                        createdAt: true,
+                        updatedAt: true,
+                        ...relationInclude,
+                    }
+                    : {
+                        id: true,
+                        employeeId: true,
+                        userId: true,
+                        firstName: true,
+                        lastName: true,
+                        profilePicture: true,
+                        gender: true,
+                        dateOfBirth: true,
+                        bloodGroup: true,
+                        maritalStatus: true,
+                        nationality: true,
+                        mobile: true,
+                        email: true,
+                        departmentId: true,
+                        designationId: true,
+                        employmentTypeId: true,
+                        joiningDate: true,
+                        probationEnd: true,
+                        confirmationDate: true,
+                        managerId: true,
+                        workLocation: true,
+                        status: true,
+                        createdAt: true,
+                        updatedAt: true,
+                        ...relationInclude,
                     },
-                },
             }),
         ]);
         return {
@@ -145,11 +193,32 @@ let EmployeesService = class EmployeesService {
         return employee;
     }
     async createEmployee(data) {
-        const existing = await this.prisma.employee.findFirst({
-            where: {
-                OR: [{ employeeId: data.employeeId }, { email: data.email }],
-            },
-        });
+        const roleName = (data.roleName || 'RECEPTION').toUpperCase();
+        const needsUserLookup = !data.userId && Boolean(data.email);
+        const [existing, existingUser, existingRole, hashedPassword, hashedPin] = await Promise.all([
+            this.prisma.employee.findFirst({
+                where: {
+                    OR: [{ employeeId: data.employeeId }, { email: data.email }],
+                },
+                select: { employeeId: true, email: true },
+            }),
+            needsUserLookup
+                ? this.prisma.user.findUnique({
+                    where: { email: data.email },
+                    select: { id: true },
+                })
+                : Promise.resolve(null),
+            needsUserLookup
+                ? this.prisma.role.findUnique({
+                    where: { name: roleName },
+                    select: { id: true },
+                })
+                : Promise.resolve(null),
+            needsUserLookup
+                ? bcrypt.hash(data.password || 'Password123', 10)
+                : Promise.resolve(''),
+            bcrypt.hash(data.pin || '1234', 10),
+        ]);
         if (existing) {
             if (existing.employeeId === data.employeeId)
                 throw new common_1.ConflictException('Employee ID already exists');
@@ -157,23 +226,16 @@ let EmployeesService = class EmployeesService {
                 throw new common_1.ConflictException('Email already exists');
         }
         let resolvedUserId = data.userId || null;
-        if (!resolvedUserId && data.email) {
-            const existingUser = await this.prisma.user.findUnique({
-                where: { email: data.email },
-                select: { id: true },
-            });
+        if (needsUserLookup) {
             if (existingUser) {
                 resolvedUserId = existingUser.id;
             }
             else {
-                const roleName = (data.roleName || 'RECEPTION').toUpperCase();
-                let role = await this.prisma.role.findUnique({ where: { name: roleName } });
-                if (!role) {
-                    role = await this.prisma.role.create({
+                const role = existingRole ||
+                    (await this.prisma.role.create({
                         data: { name: roleName, description: `${roleName} role` },
-                    });
-                }
-                const hashedPassword = await bcrypt.hash(data.password || 'Password123', 10);
+                        select: { id: true },
+                    }));
                 const createdUser = await this.prisma.user.create({
                     data: {
                         name: `${data.firstName} ${data.lastName || ''}`.trim(),
@@ -181,11 +243,11 @@ let EmployeesService = class EmployeesService {
                         password: hashedPassword,
                         userRoles: { create: { roleId: role.id } },
                     },
+                    select: { id: true },
                 });
                 resolvedUserId = createdUser.id;
             }
         }
-        const hashedPin = await bcrypt.hash(data.pin || '1234', 10);
         const baseSalaryVal = Number(data.baseSalary || data.salaryInfo?.basicSalary || 0);
         const employee = await this.prisma.employee.create({
             data: {
@@ -244,8 +306,24 @@ let EmployeesService = class EmployeesService {
                     : undefined,
             },
         });
+        const sideWrites = [
+            this.prisma.employeeTimeline.create({
+                data: {
+                    employeeId: employee.id,
+                    event: 'Joined Company',
+                    description: `Employee profile created for ${employee.firstName} ${employee.lastName} with ID ${employee.employeeId}.`,
+                },
+            }),
+            this.prisma.employeeStatusHistory.create({
+                data: {
+                    employeeId: employee.id,
+                    newStatus: employee.status,
+                    reason: 'Initial Employee Onboarding',
+                },
+            }),
+        ];
         if (baseSalaryVal > 0) {
-            await this.prisma.payrollStructure.upsert({
+            sideWrites.push(this.prisma.payrollStructure.upsert({
                 where: { employeeId: employee.id },
                 update: {
                     baseSalary: baseSalaryVal,
@@ -256,23 +334,11 @@ let EmployeesService = class EmployeesService {
                     baseSalary: baseSalaryVal,
                     ptCommissionPercentage: Number(data.ptCommissionPercentage || 0),
                 },
-            });
+            }));
         }
-        await this.prisma.employeeTimeline.create({
-            data: {
-                employeeId: employee.id,
-                event: 'Joined Company',
-                description: `Employee profile created for ${employee.firstName} ${employee.lastName} with ID ${employee.employeeId}.`,
-            },
-        });
-        await this.prisma.employeeStatusHistory.create({
-            data: {
-                employeeId: employee.id,
-                newStatus: employee.status,
-                reason: 'Initial Employee Onboarding',
-            },
-        });
-        await this.prisma.auditLog.create({
+        await Promise.all(sideWrites);
+        void this.prisma.auditLog
+            .create({
             data: {
                 action: 'Employee Created',
                 resource: 'Employee',
@@ -281,25 +347,39 @@ let EmployeesService = class EmployeesService {
                     name: `${employee.firstName} ${employee.lastName}`,
                 }),
             },
-        });
+        })
+            .catch(() => { });
         return employee;
     }
     async updateEmployee(id, data) {
-        const employee = await this.getEmployeeById(id);
+        const employee = await this.prisma.employee.findUnique({
+            where: { id },
+            select: {
+                id: true,
+                employeeId: true,
+                status: true,
+                departmentId: true,
+                designationId: true,
+                joiningDate: true,
+            },
+        });
+        if (!employee)
+            throw new common_1.NotFoundException('Employee not found');
         const timelineEvents = [];
+        const followUps = [];
         if (data.status && data.status !== employee.status) {
             timelineEvents.push({
                 event: 'Status Change',
                 description: `Status changed from ${employee.status} to ${data.status}.`,
             });
-            await this.prisma.employeeStatusHistory.create({
+            followUps.push(this.prisma.employeeStatusHistory.create({
                 data: {
                     employeeId: id,
                     oldStatus: employee.status,
                     newStatus: data.status,
                     reason: 'Manager update',
                 },
-            });
+            }));
         }
         if (data.departmentId && data.departmentId !== employee.departmentId) {
             timelineEvents.push({
@@ -342,7 +422,7 @@ let EmployeesService = class EmployeesService {
             },
         });
         if (data.salaryInfo) {
-            await this.prisma.salaryInformation.upsert({
+            followUps.push(this.prisma.salaryInformation.upsert({
                 where: { employeeId: id },
                 create: {
                     employeeId: id,
@@ -363,10 +443,10 @@ let EmployeesService = class EmployeesService {
                     ifscCode: data.salaryInfo.ifscCode || null,
                     upi: data.salaryInfo.upi || null,
                 },
-            });
+            }));
         }
         if (data.govDocs) {
-            await this.prisma.governmentDocument.upsert({
+            followUps.push(this.prisma.governmentDocument.upsert({
                 where: { employeeId: id },
                 create: {
                     employeeId: id,
@@ -381,55 +461,56 @@ let EmployeesService = class EmployeesService {
                     passport: data.govDocs.passport || null,
                     drivingLicense: data.govDocs.drivingLicense || null,
                 },
-            });
+            }));
         }
         if (data.addresses) {
-            await this.prisma.employeeAddress.deleteMany({
-                where: { employeeId: id },
-            });
-            await this.prisma.employeeAddress.createMany({
+            followUps.push(this.prisma.employeeAddress
+                .deleteMany({ where: { employeeId: id } })
+                .then(() => this.prisma.employeeAddress.createMany({
                 data: data.addresses.map((a) => ({ ...a, employeeId: id })),
-            });
+            })));
         }
         if (data.emergencyContacts) {
-            await this.prisma.emergencyContact.deleteMany({
-                where: { employeeId: id },
-            });
-            await this.prisma.emergencyContact.createMany({
+            followUps.push(this.prisma.emergencyContact
+                .deleteMany({ where: { employeeId: id } })
+                .then(() => this.prisma.emergencyContact.createMany({
                 data: data.emergencyContacts.map((c) => ({ ...c, employeeId: id })),
-            });
+            })));
         }
-        for (const t of timelineEvents) {
-            await this.prisma.employeeTimeline.create({
-                data: {
-                    employeeId: id,
-                    event: t.event,
-                    description: t.description,
-                },
-            });
+        const timelineRows = timelineEvents.length > 0
+            ? timelineEvents
+            : [{ event: 'Profile Update', description: 'Employee details updated.' }];
+        followUps.push(this.prisma.employeeTimeline.createMany({
+            data: timelineRows.map((t) => ({
+                employeeId: id,
+                event: t.event,
+                description: t.description,
+            })),
+        }));
+        if (followUps.length > 0) {
+            await Promise.all(followUps);
         }
-        if (timelineEvents.length === 0) {
-            await this.prisma.employeeTimeline.create({
-                data: {
-                    employeeId: id,
-                    event: 'Profile Update',
-                    description: 'Employee details updated.',
-                },
-            });
-        }
-        await this.prisma.auditLog.create({
+        void this.prisma.auditLog
+            .create({
             data: {
                 action: 'Employee Updated',
                 resource: 'Employee',
                 details: JSON.stringify({ id, employeeId: updatedEmployee.employeeId }),
             },
-        });
+        })
+            .catch(() => { });
         return updatedEmployee;
     }
     async deleteEmployee(id) {
-        const employee = await this.getEmployeeById(id);
+        const employee = await this.prisma.employee.findUnique({
+            where: { id },
+            select: { id: true, employeeId: true, firstName: true, lastName: true },
+        });
+        if (!employee)
+            throw new common_1.NotFoundException('Employee not found');
         const result = await this.prisma.employee.delete({ where: { id } });
-        await this.prisma.auditLog.create({
+        void this.prisma.auditLog
+            .create({
             data: {
                 action: 'Employee Deleted',
                 resource: 'Employee',
@@ -438,7 +519,8 @@ let EmployeesService = class EmployeesService {
                     name: `${employee.firstName} ${employee.lastName}`,
                 }),
             },
-        });
+        })
+            .catch(() => { });
         return result;
     }
     async bulkDelete(ids) {

@@ -180,9 +180,9 @@ export declare class AttendanceReportsService {
         id: string;
         createdAt: Date;
         employeeId: string;
+        attendanceId: string;
         startTime: Date;
         endTime: Date | null;
-        attendanceId: string;
         duration: number;
         exceededBy: number;
     })[]>;
@@ -210,9 +210,9 @@ export declare class AttendanceReportsService {
         employeeId: string;
         device: string | null;
         type: string;
+        attendanceId: string | null;
+        timestamp: Date;
         method: string;
         location: string | null;
-        timestamp: Date;
-        attendanceId: string | null;
     })[]>;
 }

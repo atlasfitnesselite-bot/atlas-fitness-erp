@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SLIM_EMPLOYEE_SELECT, SLIM_MEMBER_SELECT } from '../common/prisma-selects';
 
 @Injectable()
 export class DocumentsService {
@@ -7,38 +8,40 @@ export class DocumentsService {
 
   async getAllDocuments(userId: string, role: string) {
     if (role === 'OWNER' || role === 'MANAGER' || role === 'ADMIN') {
-      const companyDocs = await this.prisma.companyDocument.findMany({
-        orderBy: { createdAt: 'desc' }
-      });
-      const employeeDocs = await this.prisma.employeeDocument.findMany({
-        include: { employee: true },
-        orderBy: { createdAt: 'desc' }
-      });
-      const memberDocs = await this.prisma.memberDocument.findMany({
-        include: { member: true },
-        orderBy: { createdAt: 'desc' }
-      });
-      
+      const [companyDocs, employeeDocs, memberDocs] = await Promise.all([
+        this.prisma.companyDocument.findMany({
+          orderBy: { createdAt: 'desc' },
+        }),
+        this.prisma.employeeDocument.findMany({
+          include: { employee: { select: SLIM_EMPLOYEE_SELECT } },
+          orderBy: { createdAt: 'desc' },
+        }),
+        this.prisma.memberDocument.findMany({
+          include: { member: { select: SLIM_MEMBER_SELECT } },
+          orderBy: { createdAt: 'desc' },
+        }),
+      ]);
+
       return { companyDocs, employeeDocs, memberDocs };
     } else {
-      // Find employee
-      const employee = await this.prisma.employee.findFirst({
-        where: { userId }
-      });
-      
-      const companyDocs = await this.prisma.companyDocument.findMany({
-        orderBy: { createdAt: 'desc' }
-      });
-      
-      let employeeDocs: any[] = [];
-      if (employee) {
-        employeeDocs = await this.prisma.employeeDocument.findMany({
-          where: { employeeId: employee.id },
-          include: { employee: true },
-          orderBy: { createdAt: 'desc' }
-        });
-      }
-      
+      const [employee, companyDocs] = await Promise.all([
+        this.prisma.employee.findFirst({
+          where: { userId },
+          select: { id: true },
+        }),
+        this.prisma.companyDocument.findMany({
+          orderBy: { createdAt: 'desc' },
+        }),
+      ]);
+
+      const employeeDocs = employee
+        ? await this.prisma.employeeDocument.findMany({
+            where: { employeeId: employee.id },
+            include: { employee: { select: SLIM_EMPLOYEE_SELECT } },
+            orderBy: { createdAt: 'desc' },
+          })
+        : [];
+
       return { companyDocs, employeeDocs, memberDocs: [] };
     }
   }

@@ -14,10 +14,30 @@ const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
 let AnalyticsService = class AnalyticsService {
     prisma;
+    statsCache = null;
+    statsInFlight = null;
     constructor(prisma) {
         this.prisma = prisma;
     }
     async getDashboardStats() {
+        const nowMs = Date.now();
+        if (this.statsCache && this.statsCache.expiresAt > nowMs) {
+            return this.statsCache.data;
+        }
+        if (this.statsInFlight) {
+            return this.statsInFlight;
+        }
+        this.statsInFlight = this.computeDashboardStats()
+            .then((result) => {
+            this.statsCache = { data: result, expiresAt: Date.now() + 20_000 };
+            return result;
+        })
+            .finally(() => {
+            this.statsInFlight = null;
+        });
+        return this.statsInFlight;
+    }
+    async computeDashboardStats() {
         try {
             const now = new Date();
             const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -26,33 +46,25 @@ let AnalyticsService = class AnalyticsService {
             const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
             const todayMonth = now.getMonth();
             const todayDate = now.getDate();
-            const [monthlyRevenueAgg, monthlyExpensesAgg, todayRevenueAgg, cafeSalesTodayAgg] = await Promise.all([
+            const [monthlyRevenueAgg, monthlyExpensesAgg, todayRevenueAgg, cafeSalesTodayAgg, totalActiveMembers, newAdmissionsToday, expiredMemberships, memberCheckInsToday, totalEmployees, staffPresent, staffOnLeave, employeesAll, membersAll, ptSessionsToday, ptSessionsCompleted, pendingTasks, maintenanceAlerts, cafeItems, cleaningPending, cleaningCompleted, pendingLeaveRequests, pendingShiftRequests, unreadNotifications, activeAssets, recentActivity,] = await Promise.all([
                 this.prisma.invoice.aggregate({ where: { status: 'PAID', updatedAt: { gte: startOfMonth, lte: endOfMonth } }, _sum: { amount: true } }),
                 this.prisma.expense.aggregate({ where: { date: { gte: startOfMonth, lte: endOfMonth } }, _sum: { amount: true } }),
                 this.prisma.invoice.aggregate({ where: { status: 'PAID', updatedAt: { gte: startOfDay, lte: endOfDay } }, _sum: { amount: true } }),
                 this.prisma.cafeOrder.aggregate({ where: { createdAt: { gte: startOfDay, lte: endOfDay } }, _sum: { totalAmount: true } }),
-            ]);
-            const [totalActiveMembers, newAdmissionsToday, expiredMemberships, memberCheckInsToday] = await Promise.all([
                 this.prisma.member.count({ where: { status: 'ACTIVE' } }),
                 this.prisma.member.count({ where: { createdAt: { gte: startOfDay, lte: endOfDay } } }),
                 this.prisma.memberSubscription.count({ where: { endDate: { lt: now }, status: { not: 'CANCELLED' } } }),
                 this.prisma.memberCheckIn.count({ where: { timestamp: { gte: startOfDay, lte: endOfDay } } }),
-            ]);
-            const [totalEmployees, staffPresent, staffOnLeave, employeesAll, membersAll] = await Promise.all([
                 this.prisma.employee.count({ where: { status: 'ACTIVE' } }),
                 this.prisma.attendance.count({ where: { date: { gte: startOfDay, lte: endOfDay }, OR: [{ status: 'PRESENT' }, { clockIn: { not: null } }] } }),
                 this.prisma.leaveRequest.count({ where: { status: 'APPROVED', fromDate: { lte: endOfDay }, toDate: { gte: startOfDay } } }),
                 this.prisma.employee.findMany({ where: { status: 'ACTIVE', dateOfBirth: { not: null } }, select: { firstName: true, lastName: true, dateOfBirth: true } }),
                 this.prisma.member.findMany({ where: { status: 'ACTIVE', dateOfBirth: { not: null } }, select: { firstName: true, lastName: true, dateOfBirth: true } }),
-            ]);
-            const [ptSessionsToday, ptSessionsCompleted, pendingTasks, maintenanceAlerts, cafeItems] = await Promise.all([
                 this.prisma.pTSession.count({ where: { date: { gte: startOfDay, lte: endOfDay } } }),
                 this.prisma.pTSession.count({ where: { date: { gte: startOfDay, lte: endOfDay }, status: 'COMPLETED' } }),
                 this.prisma.maintenanceTicket.count({ where: { status: 'PENDING' } }),
                 this.prisma.maintenanceTicket.count({ where: { status: { in: ['PENDING', 'IN_PROGRESS'] } } }),
                 this.prisma.cafeItem.findMany({ select: { stock: true, minStock: true } }),
-            ]);
-            const [cleaningPending, cleaningCompleted, pendingLeaveRequests, pendingShiftRequests, unreadNotifications, activeAssets, recentActivity] = await Promise.all([
                 this.prisma.cleaningChecklist.count({ where: { status: 'PENDING' } }),
                 this.prisma.cleaningChecklist.count({ where: { status: 'COMPLETED' } }),
                 this.prisma.leaveRequest.count({ where: { status: 'PENDING' } }),

@@ -47,12 +47,12 @@ export declare class CleaningService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            checklistId: string;
-            taskName: string;
-            isCompleted: boolean;
             completedAt: Date | null;
             photoProof: string | null;
             remarks: string | null;
+            checklistId: string;
+            taskName: string;
+            isCompleted: boolean;
         }[];
         area: {
             id: string;
@@ -88,12 +88,12 @@ export declare class CleaningService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            checklistId: string;
-            taskName: string;
-            isCompleted: boolean;
             completedAt: Date | null;
             photoProof: string | null;
             remarks: string | null;
+            checklistId: string;
+            taskName: string;
+            isCompleted: boolean;
         }[];
         area: {
             id: string;
@@ -125,12 +125,12 @@ export declare class CleaningService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            checklistId: string;
-            taskName: string;
-            isCompleted: boolean;
             completedAt: Date | null;
             photoProof: string | null;
             remarks: string | null;
+            checklistId: string;
+            taskName: string;
+            isCompleted: boolean;
         }[];
         area: {
             id: string;
@@ -158,11 +158,11 @@ export declare class CleaningService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        checklistId: string;
-        taskName: string;
-        isCompleted: boolean;
         completedAt: Date | null;
         photoProof: string | null;
         remarks: string | null;
+        checklistId: string;
+        taskName: string;
+        isCompleted: boolean;
     }>;
 }

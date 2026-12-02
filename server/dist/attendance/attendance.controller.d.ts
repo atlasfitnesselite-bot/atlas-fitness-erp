@@ -304,9 +304,9 @@ export declare class AttendanceController {
         id: string;
         createdAt: Date;
         employeeId: string;
+        attendanceId: string;
         startTime: Date;
         endTime: Date | null;
-        attendanceId: string;
         duration: number;
         exceededBy: number;
     })[]>;
@@ -334,10 +334,10 @@ export declare class AttendanceController {
         employeeId: string;
         device: string | null;
         type: string;
+        attendanceId: string | null;
+        timestamp: Date;
         method: string;
         location: string | null;
-        timestamp: Date;
-        attendanceId: string | null;
     })[]>;
     getKioskEmployees(): Promise<{
         designation: {
@@ -508,12 +508,12 @@ export declare class AttendanceController {
                 employeeId: string;
                 status: string;
                 type: string;
-                correctedDate: Date;
-                correctedTime: Date;
                 attendanceId: string | null;
                 requestedById: string;
                 approvedById: string | null;
+                correctedDate: Date;
                 originalTime: Date | null;
+                correctedTime: Date;
             }[];
         } & {
             overtime: number;
@@ -780,12 +780,12 @@ export declare class AttendanceController {
         employeeId: string;
         status: string;
         type: string;
-        correctedDate: Date;
-        correctedTime: Date;
         attendanceId: string | null;
         requestedById: string;
         approvedById: string | null;
+        correctedDate: Date;
         originalTime: Date | null;
+        correctedTime: Date;
     })[]>;
     requestCorrection(req: {
         user?: {
@@ -799,12 +799,12 @@ export declare class AttendanceController {
         employeeId: string;
         status: string;
         type: string;
-        correctedDate: Date;
-        correctedTime: Date;
         attendanceId: string | null;
         requestedById: string;
         approvedById: string | null;
+        correctedDate: Date;
         originalTime: Date | null;
+        correctedTime: Date;
     }>;
     adminUpsertRecord(req: {
         user?: {
@@ -887,12 +887,12 @@ export declare class AttendanceController {
         employeeId: string;
         status: string;
         type: string;
-        correctedDate: Date;
-        correctedTime: Date;
         attendanceId: string | null;
         requestedById: string;
         approvedById: string | null;
+        correctedDate: Date;
         originalTime: Date | null;
+        correctedTime: Date;
     }>;
     getEmployeeAttendance(employeeId: string): Promise<({
         corrections: {
@@ -903,12 +903,12 @@ export declare class AttendanceController {
             employeeId: string;
             status: string;
             type: string;
-            correctedDate: Date;
-            correctedTime: Date;
             attendanceId: string | null;
             requestedById: string;
             approvedById: string | null;
+            correctedDate: Date;
             originalTime: Date | null;
+            correctedTime: Date;
         }[];
         logs: {
             id: string;
@@ -916,10 +916,10 @@ export declare class AttendanceController {
             employeeId: string;
             device: string | null;
             type: string;
+            attendanceId: string | null;
+            timestamp: Date;
             method: string;
             location: string | null;
-            timestamp: Date;
-            attendanceId: string | null;
         }[];
     } & {
         overtime: number;

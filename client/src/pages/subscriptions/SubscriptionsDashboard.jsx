@@ -108,10 +108,12 @@ export default function SubscriptionsDashboard() {
         features: planForm.features.split('\n').filter(f => f.trim())
       };
       
-      await api.post('/api/subscriptions/plans', payload);
+      const res = await api.post('/api/subscriptions/plans', payload);
+      if (res.data?.id) {
+        setPlans((prev) => [...prev, res.data]);
+      }
       toast.success('Membership plan created successfully');
       setIsPlanDialogOpen(false);
-      fetchData();
       setPlanForm({ name: '', description: '', durationMonths: 1, price: '', features: '' });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to create plan');
@@ -120,11 +122,13 @@ export default function SubscriptionsDashboard() {
 
   const handleDeletePlan = async (id) => {
     if (!window.confirm('Are you sure you want to delete this plan?')) return;
+    const prevPlans = plans;
+    setPlans((prev) => prev.filter((p) => p.id !== id));
     try {
       await api.delete(`/api/subscriptions/plans/${id}`);
       toast.success('Plan deleted successfully');
-      fetchData();
     } catch (error) {
+      setPlans(prevPlans);
       toast.error('Failed to delete plan');
     }
   };
@@ -136,10 +140,21 @@ export default function SubscriptionsDashboard() {
         ...assignForm,
         paymentAmount: parseFloat(assignForm.paymentAmount)
       };
-      await api.post('/api/subscriptions/assign', payload);
+      const res = await api.post('/api/subscriptions/assign', payload);
+      if (res.data?.id) {
+        const matchedMember = members.find((m) => m.id === assignForm.memberId);
+        const matchedPlan = plans.find((p) => p.id === assignForm.planId);
+        setSubscriptions((prev) => [
+          {
+            ...res.data,
+            member: res.data.member || matchedMember,
+            plan: res.data.plan || matchedPlan,
+          },
+          ...prev,
+        ]);
+      }
       toast.success('Plan assigned successfully');
       setIsAssignDialogOpen(false);
-      fetchData();
       setAssignForm({
         memberId: '',
         planId: '',

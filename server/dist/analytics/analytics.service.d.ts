@@ -1,42 +1,11 @@
 import { PrismaService } from '../prisma/prisma.service';
 export declare class AnalyticsService {
     private readonly prisma;
+    private statsCache;
+    private statsInFlight;
     constructor(prisma: PrismaService);
-    getDashboardStats(): Promise<{
-        todayRevenue: number;
-        monthlyRevenue: number;
-        monthlyExpenses: number;
-        cafeSalesToday: number;
-        totalActiveMembers: number;
-        newAdmissionsToday: number;
-        expiredMemberships: number;
-        memberCheckInsToday: number;
-        totalEmployees: number;
-        staffPresent: number;
-        staffAbsent: number;
-        staffOnLeave: number;
-        ptSessionsToday: number;
-        ptSessionsCompleted: number;
-        pendingTasks: number;
-        maintenanceAlerts: number;
-        lowStockAlerts: number;
-        cleaningPending: number;
-        cleaningCompleted: number;
-        pendingLeaveRequests: number;
-        pendingShiftRequests: number;
-        unreadNotifications: number;
-        todayBirthdays: {
-            name: string;
-            type: string;
-        }[];
-        activeAssets: number;
-        recentActivity: {
-            createdAt: Date;
-            action: string;
-            resource: string;
-            details: string | null;
-        }[];
-    }>;
+    getDashboardStats(): Promise<any>;
+    private computeDashboardStats;
     getManagerDashboardStats(): Promise<{
         teamAttendanceToday: {
             present: number;

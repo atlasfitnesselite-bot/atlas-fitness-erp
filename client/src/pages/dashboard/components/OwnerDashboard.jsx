@@ -52,7 +52,7 @@ export default function OwnerDashboard() {
       const [dashRes, trendRes, empRes] = await Promise.all([
         api.get('/api/analytics/dashboard').catch(() => ({ data: null })),
         api.get(`/api/attendance/analytics/trend?startDate=${startDate}&endDate=${endDate}`).catch(() => ({ data: [] })),
-        api.get('/api/employees?limit=all').catch(() => ({ data: { data: [] } }))
+        api.get('/api/employees?limit=all&compact=true').catch(() => ({ data: { data: [] } }))
       ]);
 
       if (dashRes.data) {
@@ -87,19 +87,25 @@ export default function OwnerDashboard() {
 
   useEffect(() => {
     if (!socket) return;
-    
-    const handleCheckin = () => fetchDashboardData();
-    const handleAttendance = () => fetchDashboardData();
-    const handleExpense = () => fetchDashboardData();
 
-    socket.on('live_checkin', handleCheckin);
-    socket.on('attendance_update', handleAttendance);
-    socket.on('new_expense', handleExpense);
+    let refreshTimer = null;
+    const scheduleRefresh = () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        api.invalidateCache('/api/analytics/dashboard');
+        fetchDashboardData();
+      }, 1500);
+    };
+
+    socket.on('live_checkin', scheduleRefresh);
+    socket.on('attendance_update', scheduleRefresh);
+    socket.on('new_expense', scheduleRefresh);
 
     return () => {
-      socket.off('live_checkin', handleCheckin);
-      socket.off('attendance_update', handleAttendance);
-      socket.off('new_expense', handleExpense);
+      if (refreshTimer) clearTimeout(refreshTimer);
+      socket.off('live_checkin', scheduleRefresh);
+      socket.off('attendance_update', scheduleRefresh);
+      socket.off('new_expense', scheduleRefresh);
     };
   }, [socket]);
 

@@ -146,18 +146,24 @@ export default function PersonalTrainersHub() {
   }, [dailyDate, dailyTrainerId]);
 
   const handleToggleSlotLock = async (assignment) => {
+    const nextLock = !assignment.slotLocked;
+    setAssignments((prev) =>
+      prev.map((a) => (a.id === assignment.id ? { ...a, slotLocked: nextLock } : a)),
+    );
     try {
       await api.put(`/api/pt/assignments/${assignment.id}/lock`, {
-        slotLocked: !assignment.slotLocked,
+        slotLocked: nextLock,
       });
       toast({
-        title: !assignment.slotLocked ? 'Slot Locked' : 'Slot Unlocked',
-        description: !assignment.slotLocked
+        title: nextLock ? 'Slot Locked' : 'Slot Unlocked',
+        description: nextLock
           ? 'PT cannot change this time slot now.'
           : 'PT can now update this time slot.',
       });
-      fetchAll();
     } catch {
+      setAssignments((prev) =>
+        prev.map((a) => (a.id === assignment.id ? { ...a, slotLocked: assignment.slotLocked } : a)),
+      );
       toast({ variant: 'destructive', title: 'Error', description: 'Failed to update slot lock' });
     }
   };
@@ -188,11 +194,13 @@ export default function PersonalTrainersHub() {
 
   const handleUpdateSlot = async (assignmentId, slotStart) => {
     try {
-      await api.put(`/api/pt/assignments/${assignmentId}/slot`, {
+      const res = await api.put(`/api/pt/assignments/${assignmentId}/slot`, {
         preferredSlotStart: slotStart || null,
       });
+      if (res.data?.id) {
+        setAssignments((prev) => prev.map((a) => (a.id === res.data.id ? res.data : a)));
+      }
       toast({ title: 'Updated', description: '1h 25m time slot updated' });
-      fetchAll();
     } catch (err) {
       toast({
         variant: 'destructive',
@@ -231,21 +239,38 @@ export default function PersonalTrainersHub() {
     if (!editingTrainer || isSavingEdit) return;
     setIsSavingEdit(true);
     try {
+      const salary = parseFloat(editingTrainer.baseSalary) || 0;
+      const comm = parseFloat(editingTrainer.ptCommissionPercentage) || 0;
       await api.put(`/api/pt/trainers/${editingTrainer.id}`, {
         firstName: editingTrainer.firstName,
         lastName: editingTrainer.lastName,
         email: editingTrainer.email,
         mobile: editingTrainer.mobile,
         status: editingTrainer.status,
-        baseSalary: parseFloat(editingTrainer.baseSalary) || 0,
-        ptCommissionPercentage: parseFloat(editingTrainer.ptCommissionPercentage) || 0,
+        baseSalary: salary,
+        ptCommissionPercentage: comm,
       });
+      setTrainers((prev) =>
+        prev.map((t) =>
+          t.id === editingTrainer.id
+            ? {
+                ...t,
+                firstName: editingTrainer.firstName,
+                lastName: editingTrainer.lastName,
+                email: editingTrainer.email,
+                mobile: editingTrainer.mobile,
+                status: editingTrainer.status,
+                baseSalary: salary,
+                ptCommissionPercentage: comm,
+              }
+            : t,
+        ),
+      );
       setEditingTrainer(null);
       setSuccessPopup({
         title: 'Trainer Updated',
         message: 'Personal Trainer details have been updated successfully.',
       });
-      fetchAll();
     } catch (err) {
       toast({
         variant: 'destructive',
@@ -290,12 +315,30 @@ export default function PersonalTrainersHub() {
     if (isCreatingTrainer) return;
     setIsCreatingTrainer(true);
     try {
+      const salary = parseFloat(trainerForm.baseSalary) || 0;
+      const comm = parseFloat(trainerForm.ptCommissionPercentage) || 0;
       const res = await api.post('/api/pt/trainers', {
         ...trainerForm,
-        baseSalary: parseFloat(trainerForm.baseSalary) || 0,
-        ptCommissionPercentage: parseFloat(trainerForm.ptCommissionPercentage) || 0,
+        baseSalary: salary,
+        ptCommissionPercentage: comm,
       });
       const created = res.data;
+      if (created?.id) {
+        setTrainers((prev) => [
+          {
+            ...created,
+            designation: 'Personal Trainer',
+            baseSalary: salary,
+            ptCommissionPercentage: comm,
+            activeClients: 0,
+            activePackages: 0,
+            totalSessions: 0,
+            completedSessions: 0,
+            totalCommissions: 0,
+          },
+          ...prev,
+        ]);
+      }
       setIsAddTrainerOpen(false);
       setSuccessPopup({
         title: 'Personal Trainer Created Successfully!',
@@ -309,8 +352,8 @@ export default function PersonalTrainersHub() {
         password: 'Password123',
         baseSalary: '',
         ptCommissionPercentage: '',
+        profilePicture: '',
       });
-      fetchAll();
     } catch (err) {
       toast({
         variant: 'destructive',
@@ -352,17 +395,14 @@ export default function PersonalTrainersHub() {
             ? parseFloat(assignForm.commissionPercentage)
             : undefined,
       });
+      if (res.data?.id) {
+        setAssignments((prev) => [res.data, ...prev]);
+      }
       setIsAssignOpen(false);
-      const emailInfo = res.data?.emailResult?.sent
-        ? ' Email notification has been sent to the member.'
-        : res.data?.emailResult?.reason
-          ? ` (Email not sent: ${res.data.emailResult.reason})`
-          : '';
       setSuccessPopup({
         title: 'Trainer Assigned Successfully!',
-        message: `The Personal Trainer has been linked to the member.${emailInfo}`,
+        message: 'The Personal Trainer has been linked to the member. Email notification is being delivered in the background.',
       });
-      fetchAll();
     } catch (err) {
       toast({
         variant: 'destructive',
@@ -379,15 +419,17 @@ export default function PersonalTrainersHub() {
     if (isCreatingPkg) return;
     setIsCreatingPkg(true);
     try {
-      await api.post('/api/pt/packages', {
+      const res = await api.post('/api/pt/packages', {
         name: pkgForm.name,
         numberOfSessions: parseInt(pkgForm.numberOfSessions, 10),
         price: parseFloat(pkgForm.price),
       });
+      if (res.data?.id) {
+        setPackages((prev) => [...prev, res.data]);
+      }
       toast({ title: 'Success', description: 'PT Package created!' });
       setIsPkgOpen(false);
       setPkgForm({ name: '', numberOfSessions: '12', price: '' });
-      fetchAll();
     } catch {
       toast({ variant: 'destructive', title: 'Error', description: 'Failed to create package' });
     } finally {

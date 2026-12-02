@@ -41,7 +41,10 @@ const MemberDirectory = () => {
   }, [search, sortOption, statusFilter, genderFilter, limit]);
 
   useEffect(() => {
-    fetchMembers();
+    const timer = setTimeout(() => {
+      fetchMembers();
+    }, search ? 250 : 0);
+    return () => clearTimeout(timer);
   }, [search, sortOption, statusFilter, genderFilter, page, limit]);
 
   const fetchMembers = async () => {
@@ -78,19 +81,18 @@ const MemberDirectory = () => {
 
   const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this member?')) {
+      const prevMembers = members;
+      setMembers((prev) => prev.filter((m) => m.id !== id));
+      setMeta((prev) => ({ ...prev, total: Math.max(0, (prev.total || 0) - 1) }));
       try {
-        const token = localStorage.getItem("token") || '';
-        const res = await api(`/api/members/${id}`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (!res.data) throw new Error("Failed to delete");
+        await api.delete(`/api/members/${id}`);
         toast({
           title: "Success",
           description: "Member deleted successfully"
         });
-        fetchMembers();
       } catch (error) {
+        setMembers(prevMembers);
+        setMeta((prev) => ({ ...prev, total: (prev.total || 0) + 1 }));
         toast({
           title: "Error",
           description: "Failed to delete member",

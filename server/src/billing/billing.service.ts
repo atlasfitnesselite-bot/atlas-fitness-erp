@@ -10,6 +10,7 @@ import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { PayInvoiceDto } from './dto/pay-invoice.dto';
 import { PdfService } from './pdf.service';
 import { EmailService } from './email.service';
+import { SLIM_MEMBER_SELECT } from '../common/prisma-selects';
 import Razorpay from 'razorpay';
 import * as crypto from 'crypto';
 
@@ -223,7 +224,13 @@ export class BillingService {
         paymentMethod: data.paymentMethod ?? existing.paymentMethod,
         notes: data.notes ?? existing.notes,
       },
-      include: { member: true, subscription: true, plan: true },
+      include: {
+        member: {
+          select: { ...SLIM_MEMBER_SELECT, gstNumber: true, panNumber: true },
+        },
+        subscription: { include: { plan: true } },
+        plan: true,
+      },
     });
   }
 
@@ -256,7 +263,13 @@ export class BillingService {
         razorpayPaymentId:
           payInvoiceDto.razorpayPaymentId ?? invoice.razorpayPaymentId,
       },
-      include: { member: true, subscription: true, plan: true },
+      include: {
+        member: {
+          select: { ...SLIM_MEMBER_SELECT, gstNumber: true, panNumber: true },
+        },
+        subscription: { include: { plan: true } },
+        plan: true,
+      },
     });
 
     if (updated.member?.email) {
@@ -269,7 +282,11 @@ export class BillingService {
   }
 
   async deleteInvoice(id: string) {
-    await this.getInvoiceById(id);
+    const existing = await this.prisma.invoice.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!existing) throw new NotFoundException('Invoice not found');
     await this.prisma.invoice.delete({ where: { id } });
     return { success: true, message: 'Invoice deleted successfully' };
   }
