@@ -155,7 +155,7 @@ let MembersService = class MembersService {
         return member;
     }
     async findAll(query = {}) {
-        const { search, status, gender, branch, page = 1, limit = 50, sortBy = 'memberId', sortOrder = 'asc', } = query;
+        const { search, status, gender, branch, planId, page = 1, limit = 50, sortBy = 'memberId', sortOrder = 'asc', } = query;
         const allowedSortFields = new Set(['memberId', 'firstName', 'joiningDate', 'createdAt', 'status']);
         const safeSortBy = allowedSortFields.has(sortBy) ? sortBy : 'memberId';
         const safeSortOrder = sortOrder === 'desc' ? 'desc' : 'asc';
@@ -180,35 +180,64 @@ let MembersService = class MembersService {
             where.gender = gender;
         if (branch)
             where.branch = branch;
+        if (planId) {
+            where.subscriptions = {
+                some: { planId },
+            };
+        }
         const skipPhotos = (fetchAll && query.includePhoto !== 'true') || query.compact === 'true';
+        const latestSubscriptionSelect = {
+            take: 1,
+            orderBy: { endDate: 'desc' },
+            select: {
+                id: true,
+                status: true,
+                startDate: true,
+                endDate: true,
+                plan: {
+                    select: {
+                        id: true,
+                        name: true,
+                        durationInMonths: true,
+                    },
+                },
+            },
+        };
         const [members, total] = await Promise.all([
-            this.prisma.member.findMany({
-                where,
-                skip,
-                take,
-                orderBy: { [safeSortBy]: safeSortOrder },
-                ...(skipPhotos
-                    ? {
-                        select: {
-                            id: true,
-                            memberId: true,
-                            accessCardId: true,
-                            firstName: true,
-                            lastName: true,
-                            mobile: true,
-                            altMobile: true,
-                            email: true,
-                            gender: true,
-                            branch: true,
-                            status: true,
-                            joiningDate: true,
-                            gstNumber: true,
-                            panNumber: true,
-                            createdAt: true,
-                        },
-                    }
-                    : {}),
-            }),
+            skipPhotos
+                ? this.prisma.member.findMany({
+                    where,
+                    skip,
+                    take,
+                    orderBy: { [safeSortBy]: safeSortOrder },
+                    select: {
+                        id: true,
+                        memberId: true,
+                        accessCardId: true,
+                        firstName: true,
+                        lastName: true,
+                        mobile: true,
+                        altMobile: true,
+                        email: true,
+                        gender: true,
+                        branch: true,
+                        status: true,
+                        joiningDate: true,
+                        gstNumber: true,
+                        panNumber: true,
+                        createdAt: true,
+                        subscriptions: latestSubscriptionSelect,
+                    },
+                })
+                : this.prisma.member.findMany({
+                    where,
+                    skip,
+                    take,
+                    orderBy: { [safeSortBy]: safeSortOrder },
+                    include: {
+                        subscriptions: latestSubscriptionSelect,
+                    },
+                }),
             this.prisma.member.count({ where }),
         ]);
         return {

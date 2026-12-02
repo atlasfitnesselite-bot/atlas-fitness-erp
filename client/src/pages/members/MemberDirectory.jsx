@@ -3,9 +3,9 @@ import api from '../../lib/api';
 import React, { useState, useEffect } from 'react';
 import { 
   Users, Search, Filter, Plus, Download, Printer, MoreVertical, 
-  Eye, Edit, Trash, Activity, Archive 
+  Eye, Edit, Trash, Activity, Archive, Phone 
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -21,14 +21,27 @@ import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { CustomSelect } from '@/components/ui/custom-select';
 
+const getCallablePhone = (member) => {
+  const mobile = member?.mobile ? String(member.mobile).trim() : '';
+  if (mobile && !mobile.startsWith('LEGACY-')) return mobile;
+  const alt = member?.altMobile ? String(member.altMobile).trim() : '';
+  return alt && !alt.startsWith('LEGACY-') ? alt : '';
+};
+
 const MemberDirectory = () => {
+  const [searchParams] = useSearchParams();
+  const initialStatus = (searchParams.get('status') || '').toUpperCase();
+  const initialPlanId = searchParams.get('planId') || '';
+
   const [members, setMembers] = useState([]);
+  const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [sortOption, setSortOption] = useState('memberId:asc');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState(initialStatus);
   const [genderFilter, setGenderFilter] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
+  const [planFilter, setPlanFilter] = useState(initialPlanId);
+  const [showFilters, setShowFilters] = useState(Boolean(initialStatus || initialPlanId));
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(50);
   const [meta, setMeta] = useState({ total: 0, totalPages: 1 });
@@ -37,15 +50,37 @@ const MemberDirectory = () => {
   const { toast } = useToast();
 
   useEffect(() => {
+    const urlStatus = (searchParams.get('status') || '').toUpperCase();
+    const urlPlanId = searchParams.get('planId') || '';
+    if (urlStatus) {
+      setStatusFilter(urlStatus);
+      setShowFilters(true);
+    }
+    if (urlPlanId) {
+      setPlanFilter(urlPlanId);
+      setShowFilters(true);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    api.get('/api/subscriptions/plans')
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
+        setPlans(list);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     setPage(1);
-  }, [search, sortOption, statusFilter, genderFilter, limit]);
+  }, [search, sortOption, statusFilter, genderFilter, planFilter, limit]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchMembers();
     }, search ? 250 : 0);
     return () => clearTimeout(timer);
-  }, [search, sortOption, statusFilter, genderFilter, page, limit]);
+  }, [search, sortOption, statusFilter, genderFilter, planFilter, page, limit]);
 
   const fetchMembers = async () => {
     try {
@@ -60,6 +95,7 @@ const MemberDirectory = () => {
       if (search) params.set('search', search);
       if (statusFilter) params.set('status', statusFilter);
       if (genderFilter) params.set('gender', genderFilter);
+      if (planFilter) params.set('planId', planFilter);
 
       const res = await api.get(`/api/members?${params.toString()}`);
       if (!res.data) throw new Error("Failed to fetch members");
@@ -103,16 +139,23 @@ const MemberDirectory = () => {
   };
 
   const handleExportCsv = () => {
-    const headers = ['Member ID', 'Name', 'Mobile', 'Email', 'Branch', 'Join Date', 'Status'];
-    const rows = members.map((m) => [
-      m.memberId,
-      `${m.firstName}${m.lastName && m.lastName !== '-' ? ' ' + m.lastName : ''}`,
-      m.mobile,
-      m.email || '',
-      m.branch || '',
-      m.joiningDate ? new Date(m.joiningDate).toLocaleDateString() : '',
-      m.status,
-    ]);
+    const headers = ['Member ID', 'Name', 'Mobile', 'Email', 'Package', 'Branch', 'Join Date', 'Status'];
+    const rows = members.map((m) => {
+      const latestPlan = m.subscriptions?.[0]?.plan;
+      const pkgLabel = latestPlan
+        ? `${latestPlan.name} (${latestPlan.durationInMonths}M)`
+        : '';
+      return [
+        m.memberId,
+        `${m.firstName}${m.lastName && m.lastName !== '-' ? ' ' + m.lastName : ''}`,
+        getCallablePhone(m) || m.mobile || '',
+        m.email || '',
+        pkgLabel,
+        m.branch || '',
+        m.joiningDate ? new Date(m.joiningDate).toLocaleDateString() : '',
+        m.status,
+      ];
+    });
     const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -183,7 +226,7 @@ const MemberDirectory = () => {
           </div>
 
           {showFilters && (
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-3 border-t">
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 pt-3 border-t">
               <CustomSelect
                 className="h-9 rounded-md border border-border bg-card px-3 text-sm"
                 value={statusFilter}
@@ -194,6 +237,21 @@ const MemberDirectory = () => {
                 <option value="EXPIRED">EXPIRED</option>
                 <option value="PENDING">PENDING</option>
                 <option value="INACTIVE">INACTIVE</option>
+              </CustomSelect>
+              <CustomSelect
+                className="h-9 rounded-md border border-border bg-card px-3 text-sm"
+                value={planFilter}
+                onChange={(e) => setPlanFilter(e.target.value)}
+              >
+                <option value="">All Packages</option>
+                {plans.map((p) => {
+                  const m = p.durationInMonths || 1;
+                  return (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({m} {m === 1 ? 'Month' : 'Months'})
+                    </option>
+                  );
+                })}
               </CustomSelect>
               <CustomSelect
                 className="h-9 rounded-md border border-border bg-card px-3 text-sm"
@@ -220,6 +278,7 @@ const MemberDirectory = () => {
                 size="sm"
                 onClick={() => {
                   setStatusFilter('');
+                  setPlanFilter('');
                   setGenderFilter('');
                   setSortOption('memberId:asc');
                   setSearch('');
@@ -240,6 +299,7 @@ const MemberDirectory = () => {
               <TableRow>
                 <TableHead>Member</TableHead>
                 <TableHead>Contact</TableHead>
+                <TableHead>Package / Months</TableHead>
                 <TableHead>Branch</TableHead>
                 <TableHead>Join Date</TableHead>
                 <TableHead>Status</TableHead>
@@ -249,18 +309,23 @@ const MemberDirectory = () => {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8">
+                  <TableCell colSpan={7} className="text-center py-8">
                     Loading members...
                   </TableCell>
                 </TableRow>
               ) : members.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                     No members found.
                   </TableCell>
                 </TableRow>
               ) : (
-                members.map((member) => (
+                members.map((member) => {
+                  const callablePhone = getCallablePhone(member);
+                  const latestSub = member.subscriptions?.[0];
+                  const latestPlan = latestSub?.plan;
+                  const months = latestPlan?.durationInMonths;
+                  return (
                   <TableRow key={member.id}>
                     <TableCell>
                       <div className="flex items-center gap-3 whitespace-nowrap">
@@ -283,8 +348,35 @@ const MemberDirectory = () => {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="text-sm">{member.mobile}</div>
-                      <div className="text-sm text-muted-foreground">{member.email || 'No email'}</div>
+                      {callablePhone ? (
+                        <a
+                          href={`tel:${callablePhone}`}
+                          className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-500 hover:text-emerald-400 hover:underline"
+                          title={`Call ${callablePhone}`}
+                        >
+                          <Phone className="h-3.5 w-3.5 shrink-0" />
+                          <span>{callablePhone}</span>
+                        </a>
+                      ) : (
+                        <div className="text-sm text-muted-foreground">No phone</div>
+                      )}
+                      <div className="text-xs text-muted-foreground">{member.email || 'No email'}</div>
+                    </TableCell>
+                    <TableCell>
+                      {latestPlan ? (
+                        <div>
+                          <div className="text-sm font-medium">
+                            {latestPlan.name || `${months} ${months === 1 ? 'Month' : 'Months'}`}
+                          </div>
+                          {latestSub?.endDate && (
+                            <div className="text-xs text-muted-foreground">
+                              Exp: {new Date(latestSub.endDate).toLocaleDateString()}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
                     </TableCell>
                     <TableCell>{member.branch}</TableCell>
                     <TableCell>{new Date(member.joiningDate).toLocaleDateString()}</TableCell>
@@ -294,28 +386,51 @@ const MemberDirectory = () => {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <span className="sr-only">Open menu</span>
-                            <MoreVertical className="h-4 w-4" />
+                      <div className="inline-flex items-center justify-end gap-1">
+                        {callablePhone && (
+                          <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="h-8 px-2.5 text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/10 hover:text-emerald-400"
+                          >
+                            <a href={`tel:${callablePhone}`} title={`Call ${callablePhone}`}>
+                              <Phone className="h-3.5 w-3.5 mr-1" />
+                              Call
+                            </a>
                           </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => navigate(`/members/${member.id}`)}>
-                            <Eye className="mr-2 h-4 w-4" /> View Profile
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => navigate(`/members/${member.id}/edit`)}>
-                            <Edit className="mr-2 h-4 w-4" /> Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(member.id)}>
-                            <Trash className="mr-2 h-4 w-4" /> Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                        )}
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <span className="sr-only">Open menu</span>
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            {callablePhone && (
+                              <DropdownMenuItem asChild>
+                                <a href={`tel:${callablePhone}`} className="flex items-center text-emerald-500">
+                                  <Phone className="mr-2 h-4 w-4" /> Call ({callablePhone})
+                                </a>
+                              </DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem onClick={() => navigate(`/members/${member.id}`)}>
+                              <Eye className="mr-2 h-4 w-4" /> View Profile
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => navigate(`/members/${member.id}/edit`)}>
+                              <Edit className="mr-2 h-4 w-4" /> Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(member.id)}>
+                              <Trash className="mr-2 h-4 w-4" /> Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                     </TableCell>
                   </TableRow>
-                ))
+                  );
+                })
               )}
             </TableBody>
           </Table>

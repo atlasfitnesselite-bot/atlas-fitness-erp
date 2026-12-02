@@ -213,7 +213,10 @@ export default function OwnerDashboard() {
 
       {/* 2. Key Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-card border-border rounded-xl hover:border-primary/50 transition-colors">
+        <Card
+          onClick={() => navigate('/billing')}
+          className="bg-card border-border rounded-xl hover:border-primary/50 transition-colors cursor-pointer"
+        >
           <CardContent className="p-6">
             <div className="flex justify-between items-start">
               <div>
@@ -227,12 +230,16 @@ export default function OwnerDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="bg-card border-border rounded-xl hover:border-primary/50 transition-colors">
+        <Card
+          onClick={() => navigate('/members?status=ACTIVE')}
+          className="bg-card border-border rounded-xl hover:border-primary/50 transition-colors cursor-pointer"
+        >
           <CardContent className="p-6">
             <div className="flex justify-between items-start">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Current Members</p>
                 <h3 className="text-2xl font-bold text-blue-400 mt-2">{data.totalActiveMembers}</h3>
+                <p className="text-[11px] text-blue-400/80 mt-1">View active directory →</p>
               </div>
               <div className="p-3 bg-blue-500/10 rounded-lg">
                 <Users className="w-5 h-5 text-blue-500" />
@@ -241,7 +248,10 @@ export default function OwnerDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="bg-card border-border rounded-xl hover:border-primary/50 transition-colors">
+        <Card
+          onClick={() => navigate('/attendance/history')}
+          className="bg-card border-border rounded-xl hover:border-primary/50 transition-colors cursor-pointer"
+        >
           <CardContent className="p-6">
             <div className="flex justify-between items-start">
               <div>
@@ -255,7 +265,10 @@ export default function OwnerDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="bg-card border-border rounded-xl hover:border-primary/50 transition-colors">
+        <Card
+          onClick={() => navigate('/pt/hub')}
+          className="bg-card border-border rounded-xl hover:border-primary/50 transition-colors cursor-pointer"
+        >
           <CardContent className="p-6">
             <div className="flex justify-between items-start">
               <div>
@@ -272,7 +285,10 @@ export default function OwnerDashboard() {
 
       {/* 3. Operations Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-card border-border rounded-xl hover:border-primary/50 transition-colors">
+        <Card
+          onClick={() => navigate('/cafe')}
+          className="bg-card border-border rounded-xl hover:border-primary/50 transition-colors cursor-pointer"
+        >
           <CardContent className="p-6">
             <div className="flex justify-between items-start">
               <div>
@@ -284,7 +300,10 @@ export default function OwnerDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="bg-card border-border rounded-xl hover:border-primary/50 transition-colors">
+        <Card
+          onClick={() => navigate('/members')}
+          className="bg-card border-border rounded-xl hover:border-primary/50 transition-colors cursor-pointer"
+        >
           <CardContent className="p-6">
             <div className="flex justify-between items-start">
               <div>
@@ -296,19 +315,26 @@ export default function OwnerDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="bg-card border-border rounded-xl hover:border-primary/50 transition-colors">
+        <Card
+          onClick={() => navigate('/subscriptions?status=EXPIRED')}
+          className="bg-card border-red-500/30 rounded-xl hover:border-red-500 transition-colors cursor-pointer"
+        >
           <CardContent className="p-6">
             <div className="flex justify-between items-start">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Expired Memberships</p>
                 <h3 className="text-xl font-bold text-red-500 mt-2">{data.expiredMemberships}</h3>
+                <p className="text-[11px] text-red-400/90 mt-1">View expired packages & call →</p>
               </div>
               <AlertTriangle className="w-5 h-5 text-red-500" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-card border-border rounded-xl hover:border-primary/50 transition-colors">
+        <Card
+          onClick={() => navigate('/kiosk')}
+          className="bg-card border-border rounded-xl hover:border-primary/50 transition-colors cursor-pointer"
+        >
           <CardContent className="p-6">
             <div className="flex justify-between items-start">
               <div>

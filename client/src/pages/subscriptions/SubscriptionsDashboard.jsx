@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { toast } from 'sonner';
@@ -38,18 +39,50 @@ import {
 } from '@/components/ui/select';
 import { 
   Plus, Search, Users, IndianRupee, Clock, TrendingUp, CheckCircle2, 
-  Trash2, Edit, Activity
+  Trash2, Edit, Activity, Phone, AlertTriangle, Eye, X 
 } from 'lucide-react';
 import { format } from 'date-fns';
 
+const getPlanMonths = (plan) => Number(plan?.durationInMonths || plan?.durationMonths || 1);
+
+const getMemberFullName = (member) => {
+  if (member?.firstName) {
+    const last = member.lastName && member.lastName !== '-' ? ` ${member.lastName}` : '';
+    return `${member.firstName}${last}`.trim();
+  }
+  return member?.name || 'Unknown Member';
+};
+
+const getCallablePhone = (member) => {
+  const mobile = member?.mobile ? String(member.mobile).trim() : '';
+  if (mobile && !mobile.startsWith('LEGACY-')) return mobile;
+  const alt = member?.altMobile ? String(member.altMobile).trim() : '';
+  return alt && !alt.startsWith('LEGACY-') ? alt : '';
+};
+
+const isSubscriptionExpired = (sub) => {
+  if (!sub) return false;
+  if (sub.status === 'CANCELLED') return false;
+  if (sub.status === 'EXPIRED') return true;
+  return Boolean(sub.endDate && new Date(sub.endDate) < new Date());
+};
+
 export default function SubscriptionsDashboard() {
   const { token } = useAuthStore();
-  
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const initialUrlStatus = (searchParams.get('status') || '').toUpperCase();
+  const initialUrlPlanId = searchParams.get('planId') || '';
+
   // State
   const [plans, setPlans] = useState([]);
   const [subscriptions, setSubscriptions] = useState([]);
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState(initialUrlStatus || initialUrlPlanId ? 'active' : 'active');
+  const [statusFilter, setStatusFilter] = useState(initialUrlStatus || 'ALL'); // ALL, ACTIVE, EXPIRED, EXPIRING
+  const [selectedPlanFilter, setSelectedPlanFilter] = useState(initialUrlPlanId || '');
   const [searchTerm, setSearchTerm] = useState('');
   
   // Dialog states
@@ -76,6 +109,19 @@ export default function SubscriptionsDashboard() {
   // Using global api instance from @/lib/api (handles auth automatically)
 
   useEffect(() => {
+    const urlStatus = (searchParams.get('status') || '').toUpperCase();
+    const urlPlanId = searchParams.get('planId') || '';
+    if (urlStatus) {
+      setStatusFilter(urlStatus);
+      setActiveTab('active');
+    }
+    if (urlPlanId) {
+      setSelectedPlanFilter(urlPlanId);
+      setActiveTab('active');
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
     fetchData();
   }, []);
 
@@ -98,14 +144,25 @@ export default function SubscriptionsDashboard() {
     }
   };
 
+  const openPlanMembers = (plan, filterStatus = 'ACTIVE') => {
+    setSelectedPlanFilter(plan ? plan.id : '');
+    setStatusFilter(filterStatus);
+    setActiveTab('active');
+    const nextParams = {};
+    if (filterStatus && filterStatus !== 'ALL') nextParams.status = filterStatus;
+    if (plan?.id) nextParams.planId = plan.id;
+    setSearchParams(nextParams, { replace: true });
+  };
+
   const handleCreatePlan = async (e) => {
     e.preventDefault();
     try {
+      const durationInMonths = parseInt(planForm.durationMonths, 10) || 1;
       const payload = {
-        ...planForm,
-        durationMonths: parseInt(planForm.durationMonths),
-        price: parseFloat(planForm.price),
-        features: planForm.features.split('\n').filter(f => f.trim())
+        name: planForm.name,
+        description: planForm.description || undefined,
+        durationInMonths,
+        price: parseFloat(planForm.price) || 0,
       };
       
       const res = await api.post('/api/subscriptions/plans', payload);
@@ -136,14 +193,22 @@ export default function SubscriptionsDashboard() {
   const handleAssignPlan = async (e) => {
     e.preventDefault();
     try {
+      const matchedPlan = plans.find((p) => p.id.toString() === assignForm.planId);
+      const months = getPlanMonths(matchedPlan);
+      const startObj = new Date(assignForm.startDate);
+      const endObj = new Date(startObj);
+      endObj.setMonth(endObj.getMonth() + months);
+
       const payload = {
-        ...assignForm,
-        paymentAmount: parseFloat(assignForm.paymentAmount)
+        memberId: assignForm.memberId,
+        planId: assignForm.planId,
+        startDate: startObj.toISOString(),
+        endDate: endObj.toISOString(),
+        status: 'ACTIVE',
       };
       const res = await api.post('/api/subscriptions/assign', payload);
       if (res.data?.id) {
         const matchedMember = members.find((m) => m.id === assignForm.memberId);
-        const matchedPlan = plans.find((p) => p.id === assignForm.planId);
         setSubscriptions((prev) => [
           {
             ...res.data,
@@ -167,108 +232,173 @@ export default function SubscriptionsDashboard() {
     }
   };
 
-  const getStatusBadge = (status) => {
-    switch (status) {
+  const getStatusBadge = (sub) => {
+    const expired = isSubscriptionExpired(sub);
+    const displayStatus = expired && sub.status !== 'CANCELLED' ? 'EXPIRED' : sub.status;
+    switch (displayStatus) {
       case 'ACTIVE': return <Badge className="bg-green-500/10 text-green-500 hover:bg-green-500/20">Active</Badge>;
       case 'EXPIRED': return <Badge className="bg-red-500/10 text-red-500 hover:bg-red-500/20">Expired</Badge>;
-      case 'CANCELLED': return <Badge className="bg-background0/10 text-muted-foreground hover:bg-background0/20">Cancelled</Badge>;
+      case 'CANCELLED': return <Badge className="bg-background/50 text-muted-foreground">Cancelled</Badge>;
       case 'PENDING': return <Badge className="bg-amber-500/10 text-amber-500 hover:bg-amber-500/20">Pending</Badge>;
-      default: return <Badge variant="outline">{status}</Badge>;
+      default: return <Badge variant="outline">{displayStatus}</Badge>;
     }
   };
 
-  const filteredSubs = subscriptions.filter(sub => 
-    sub.member?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    sub.plan?.name?.toLowerCase().includes(searchTerm.toLowerCase())
+  const activeSubsList = useMemo(
+    () => subscriptions.filter((s) => s.status === 'ACTIVE'),
+    [subscriptions],
   );
 
+  const expiredSubsList = useMemo(
+    () => subscriptions.filter(isSubscriptionExpired),
+    [subscriptions],
+  );
+
+  const expiringSoonList = useMemo(() => {
+    const now = Date.now();
+    const sevenDaysLater = now + 7 * 24 * 60 * 60 * 1000;
+    return subscriptions.filter((s) => {
+      if (s.status !== 'ACTIVE' || !s.endDate) return false;
+      const endMs = new Date(s.endDate).getTime();
+      return endMs >= now && endMs <= sevenDaysLater;
+    });
+  }, [subscriptions]);
+
+  const selectedPlanObj = plans.find((p) => p.id === selectedPlanFilter) || null;
+
+  const filteredSubs = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return subscriptions.filter((sub) => {
+      if (selectedPlanFilter && sub.planId !== selectedPlanFilter) return false;
+
+      if (statusFilter === 'ACTIVE' && sub.status !== 'ACTIVE') return false;
+      if (statusFilter === 'EXPIRED' && !isSubscriptionExpired(sub)) return false;
+      if (statusFilter === 'EXPIRING') {
+        const now = Date.now();
+        const sevenDaysLater = now + 7 * 24 * 60 * 60 * 1000;
+        const endMs = sub.endDate ? new Date(sub.endDate).getTime() : 0;
+        if (sub.status !== 'ACTIVE' || endMs < now || endMs > sevenDaysLater) return false;
+      }
+
+      if (!q) return true;
+      const memberName = getMemberFullName(sub.member).toLowerCase();
+      const memberCode = (sub.member?.memberId || '').toLowerCase();
+      const phone = (getCallablePhone(sub.member) || sub.member?.mobile || '').toLowerCase();
+      const planName = (sub.plan?.name || '').toLowerCase();
+      return (
+        memberName.includes(q) ||
+        memberCode.includes(q) ||
+        phone.includes(q) ||
+        planName.includes(q)
+      );
+    });
+  }, [subscriptions, selectedPlanFilter, statusFilter, searchTerm]);
+
   return (
-    <div className="p-8 space-y-8 animate-in fade-in duration-500">
-      <div className="flex justify-between items-center">
+    <div className="p-4 sm:p-8 space-y-6 animate-in fade-in duration-500">
+      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Subscriptions</h1>
-          <p className="text-muted-foreground mt-1">Manage membership plans and active subscriptions.</p>
+          <p className="text-muted-foreground mt-1">Manage membership packages, active members by month plan, and expired renewals.</p>
         </div>
       </div>
 
-      {/* Summary Stats */}
+      {/* Summary Stats (Clickable Quick Filters) */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="bg-card border-border text-slate-50">
+        <Card
+          onClick={() => openPlanMembers(null, 'ACTIVE')}
+          className="bg-card border-border cursor-pointer hover:border-emerald-500/50 transition-colors"
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Active Members</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Active Subscriptions</CardTitle>
             <Users className="h-4 w-4 text-emerald-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {subscriptions.filter(s => s.status === 'ACTIVE').length}
+            <div className="text-2xl font-bold text-foreground">
+              {activeSubsList.length}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Currently enrolled</p>
+            <p className="text-xs text-emerald-400 mt-1">Click to view all active →</p>
           </CardContent>
         </Card>
 
-        <Card className="bg-card border-border text-slate-50">
+        <Card
+          onClick={() => openPlanMembers(null, 'EXPIRED')}
+          className="bg-card border-red-500/30 cursor-pointer hover:border-red-500 transition-colors"
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Revenue This Month</CardTitle>
-            <IndianRupee className="h-4 w-4 text-blue-400" />
+            <CardTitle className="text-sm font-medium text-muted-foreground">Expired Memberships</CardTitle>
+            <AlertTriangle className="h-4 w-4 text-red-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              ₹{subscriptions.reduce((acc, sub) => acc + (sub.paymentAmount || 0), 0).toLocaleString()}
+            <div className="text-2xl font-bold text-red-500">
+              {expiredSubsList.length}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">+12% from last month</p>
+            <p className="text-xs text-red-400 mt-1">Click to view expired & call →</p>
           </CardContent>
         </Card>
 
-        <Card className="bg-card border-border text-slate-50">
+        <Card
+          onClick={() => openPlanMembers(null, 'EXPIRING')}
+          className="bg-card border-border cursor-pointer hover:border-amber-500/50 transition-colors"
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Expiring Soon</CardTitle>
             <Clock className="h-4 w-4 text-amber-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {subscriptions.filter(s => s.status === 'ACTIVE' && new Date(s.endDate) < new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)).length}
+            <div className="text-2xl font-bold text-foreground">
+              {expiringSoonList.length}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Within next 7 days</p>
+            <p className="text-xs text-amber-400 mt-1">Within next 7 days →</p>
           </CardContent>
         </Card>
 
-        <Card className="bg-card border-border text-slate-50">
+        <Card
+          onClick={() => setActiveTab('plans')}
+          className="bg-card border-border cursor-pointer hover:border-purple-500/50 transition-colors"
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">New Sign-ups</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Packages by Months</CardTitle>
             <TrendingUp className="h-4 w-4 text-purple-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {subscriptions.filter(s => new Date(s.createdAt) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)).length}
+            <div className="text-2xl font-bold text-foreground">
+              {plans.length} Plans
             </div>
-            <p className="text-xs text-muted-foreground mt-1">In the last 30 days</p>
+            <p className="text-xs text-purple-400 mt-1">Click a plan's Active count →</p>
           </CardContent>
         </Card>
       </div>
 
-      <Tabs defaultValue="active" className="space-y-6">
-        <TabsList className="bg-slate-100/50 p-1">
-          <TabsTrigger value="active" className="data-[state=active]:bg-card">Active Subscriptions</TabsTrigger>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="bg-muted/40 p-1">
+          <TabsTrigger value="active" className="data-[state=active]:bg-card">Member Subscriptions</TabsTrigger>
           <TabsTrigger value="plans" className="data-[state=active]:bg-card">Membership Plans</TabsTrigger>
         </TabsList>
 
         <TabsContent value="active" className="space-y-4 outline-none">
           <Card className="border-border shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between border-b pb-4">
-              <div>
-                <CardTitle>Member Subscriptions</CardTitle>
-                <CardDescription>View and manage all member subscriptions</CardDescription>
-              </div>
-              <div className="flex gap-3">
-                <div className="relative">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input 
-                    placeholder="Search members..." 
-                    className="pl-9 w-[250px] bg-background/50" 
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
+            <CardHeader className="space-y-4 border-b pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <span>Member Subscriptions</span>
+                    <Badge variant="secondary">{filteredSubs.length} shown</Badge>
+                  </CardTitle>
+                  <CardDescription>
+                    Filter by month package or status, or call members directly
+                  </CardDescription>
                 </div>
+                <div className="flex flex-wrap gap-3">
+                  <div className="relative">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                      placeholder="Search name, ID, mobile, or plan..." 
+                      className="pl-9 w-[250px] bg-background/50" 
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                  </div>
                 
                 <Dialog open={isAssignDialogOpen} onOpenChange={setIsAssignDialogOpen}>
                   <DialogTrigger asChild>
@@ -374,14 +504,92 @@ export default function SubscriptionsDashboard() {
                     </form>
                   </DialogContent>
                 </Dialog>
+                </div>
               </div>
+
+              {/* Status + Package (Months) Quick Filter Pills */}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {[
+                  { key: 'ALL', label: `All (${subscriptions.length})` },
+                  { key: 'ACTIVE', label: `Active (${activeSubsList.length})` },
+                  { key: 'EXPIRED', label: `Expired (${expiredSubsList.length})` },
+                  { key: 'EXPIRING', label: `Expiring Soon (${expiringSoonList.length})` },
+                ].map((tab) => (
+                  <Button
+                    key={tab.key}
+                    type="button"
+                    size="sm"
+                    variant={statusFilter === tab.key ? 'default' : 'outline'}
+                    className={
+                      statusFilter === tab.key && tab.key === 'EXPIRED'
+                        ? 'bg-red-600 hover:bg-red-700 text-white h-7 text-xs'
+                        : 'h-7 text-xs'
+                    }
+                    onClick={() => openPlanMembers(selectedPlanObj, tab.key)}
+                  >
+                    {tab.label}
+                  </Button>
+                ))}
+              </div>
+
+              {plans.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-muted-foreground font-medium mr-1">Package:</span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={!selectedPlanFilter ? 'secondary' : 'ghost'}
+                    className="h-7 text-xs"
+                    onClick={() => openPlanMembers(null, statusFilter)}
+                  >
+                    All Packages
+                  </Button>
+                  {plans.map((plan) => {
+                    const count = subscriptions.filter((s) => {
+                      if (s.planId !== plan.id) return false;
+                      if (statusFilter === 'ACTIVE') return s.status === 'ACTIVE';
+                      if (statusFilter === 'EXPIRED') return isSubscriptionExpired(s);
+                      return true;
+                    }).length;
+                    const months = getPlanMonths(plan);
+                    const isSelected = selectedPlanFilter === plan.id;
+                    return (
+                      <Button
+                        key={plan.id}
+                        type="button"
+                        size="sm"
+                        variant={isSelected ? 'default' : 'outline'}
+                        className="h-7 text-xs"
+                        onClick={() => openPlanMembers(plan, statusFilter === 'ALL' ? 'ACTIVE' : statusFilter)}
+                      >
+                        {plan.name || `${months} ${months === 1 ? 'Month' : 'Months'}`} ({count})
+                      </Button>
+                    );
+                  })}
+                  {(selectedPlanFilter || statusFilter !== 'ALL') && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 text-xs text-red-400 hover:text-red-300"
+                      onClick={() => {
+                        setSelectedPlanFilter('');
+                        setStatusFilter('ALL');
+                        setSearchParams({}, { replace: true });
+                      }}
+                    >
+                      <X className="h-3 w-3 mr-1" /> Clear Filter
+                    </Button>
+                  )}
+                </div>
+              )}
             </CardHeader>
             <CardContent className="p-0">
               <Table>
                 <TableHeader className="bg-background/50">
                   <TableRow>
                     <TableHead className="pl-6">Member</TableHead>
-                    <TableHead>Plan</TableHead>
+                    <TableHead>Plan / Months</TableHead>
                     <TableHead>Duration</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Amount</TableHead>
@@ -392,44 +600,89 @@ export default function SubscriptionsDashboard() {
                   {filteredSubs.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                        No subscriptions found.
+                        No subscriptions found matching current filters.
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredSubs.map((sub) => (
+                    filteredSubs.map((sub) => {
+                      const callablePhone = getCallablePhone(sub.member);
+                      const months = getPlanMonths(sub.plan);
+                      return (
                       <TableRow key={sub.id} className="hover:bg-background/50">
                         <TableCell className="pl-6 font-medium">
-                          <div className="flex flex-col">
-                            <span>{sub.member?.firstName ? `${sub.member.firstName} ${sub.member.lastName}` : 'Unknown Member'}</span>
-                            <span className="text-xs text-muted-foreground">{sub.member?.mobile}</span>
+                          <div className="flex flex-col gap-0.5">
+                            <span className="font-semibold text-foreground">
+                              {getMemberFullName(sub.member)}
+                              {sub.member?.memberId ? ` (${sub.member.memberId})` : ''}
+                            </span>
+                            {callablePhone ? (
+                              <a
+                                href={`tel:${callablePhone}`}
+                                className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400 hover:text-emerald-300 hover:underline w-fit"
+                                title={`Call ${callablePhone}`}
+                              >
+                                <Phone className="h-3 w-3" />
+                                <span>{callablePhone}</span>
+                              </a>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">No phone</span>
+                            )}
                           </div>
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-col">
-                            <span className="font-medium text-slate-700">{sub.plan?.name}</span>
+                            <span className="font-medium text-foreground">
+                              {sub.plan?.name || `${months} ${months === 1 ? 'Month' : 'Months'}`}
+                            </span>
                             <span className="text-xs text-muted-foreground">
-                              Expires: {new Date(sub.endDate).toLocaleDateString()}
+                              {months} {months === 1 ? 'Month' : 'Months'} · Expires: {new Date(sub.endDate).toLocaleDateString()}
                             </span>
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex items-center text-sm text-slate-600">
-                            <Activity className="mr-2 h-4 w-4 text-muted-foreground" />
+                          <div className="flex items-center text-sm text-muted-foreground">
+                            <Activity className="mr-2 h-4 w-4 text-muted-foreground shrink-0" />
                             {format(new Date(sub.startDate), 'MMM d, yyyy')} - {format(new Date(sub.endDate), 'MMM d, yyyy')}
                           </div>
                         </TableCell>
-                        <TableCell>{getStatusBadge(sub.status)}</TableCell>
+                        <TableCell>{getStatusBadge(sub)}</TableCell>
                         <TableCell className="font-medium">
-                          ₹{sub.paymentAmount?.toLocaleString() || sub.plan?.price?.toLocaleString() || '0'}
-                          <div className="text-[10px] text-muted-foreground mt-0.5 uppercase">{sub.paymentMethod}</div>
+                          ₹{(sub.paymentAmount ?? sub.plan?.price ?? 0).toLocaleString('en-IN')}
+                          {sub.paymentMethod && (
+                            <div className="text-[10px] text-muted-foreground mt-0.5 uppercase">{sub.paymentMethod}</div>
+                          )}
                         </TableCell>
                         <TableCell className="text-right pr-6">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
-                            <Edit className="h-4 w-4" />
-                          </Button>
+                          <div className="inline-flex items-center justify-end gap-1">
+                            {callablePhone && (
+                              <Button
+                                asChild
+                                variant="outline"
+                                size="sm"
+                                className="h-8 px-2 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
+                              >
+                                <a href={`tel:${callablePhone}`} title={`Call ${callablePhone}`}>
+                                  <Phone className="h-3.5 w-3.5 mr-1" />
+                                  Call
+                                </a>
+                              </Button>
+                            )}
+                            {sub.memberId && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                                title="View Member Profile"
+                                onClick={() => navigate(`/members/${sub.memberId}`)}
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
                         </TableCell>
                       </TableRow>
-                    ))
+                      );
+                    })
                   )}
                 </TableBody>
               </Table>
@@ -520,20 +773,26 @@ export default function SubscriptionsDashboard() {
           </div>
 
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {plans.map(plan => (
+            {plans.map(plan => {
+              const months = getPlanMonths(plan);
+              const activeCount = subscriptions.filter(s => s.planId === plan.id && s.status === 'ACTIVE').length;
+              const expiredCount = subscriptions.filter(s => s.planId === plan.id && isSubscriptionExpired(s)).length;
+              return (
               <Card key={plan.id} className="relative overflow-hidden group border-border transition-all hover:shadow-md">
                 <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-slate-800 to-slate-600" />
                 <CardHeader className="pb-4">
                   <div className="flex justify-between items-start">
                     <div>
-                      <Badge variant="outline" className="mb-2 bg-background">{plan.durationMonths} Months</Badge>
+                      <Badge variant="outline" className="mb-2 bg-background">
+                        {months} {months === 1 ? 'Month' : 'Months'}
+                      </Badge>
                       <CardTitle className="text-xl">{plan.name}</CardTitle>
                       <CardDescription className="mt-1.5 h-10 line-clamp-2">{plan.description}</CardDescription>
                     </div>
                     <div className="text-right">
-                      <div className="text-2xl font-bold tracking-tight text-foreground">₹{plan.price}</div>
+                      <div className="text-2xl font-bold tracking-tight text-foreground">₹{Number(plan.price || 0).toLocaleString('en-IN')}</div>
                       <div className="text-xs text-muted-foreground mt-1">
-                        ₹{Math.round(plan.price / plan.durationMonths)}/mo
+                        ₹{Math.round((Number(plan.price) || 0) / months).toLocaleString('en-IN')}/mo
                       </div>
                     </div>
                   </div>
@@ -541,7 +800,7 @@ export default function SubscriptionsDashboard() {
                 <CardContent>
                   <div className="space-y-3">
                     <div className="text-sm font-medium text-foreground">Features included:</div>
-                    <ul className="space-y-2 text-sm text-slate-600">
+                    <ul className="space-y-2 text-sm text-muted-foreground">
                       {plan.features?.length > 0 ? (
                         plan.features.map((feature, idx) => (
                           <li key={idx} className="flex items-start">
@@ -555,10 +814,31 @@ export default function SubscriptionsDashboard() {
                     </ul>
                   </div>
                 </CardContent>
-                <CardFooter className="pt-4 border-t flex justify-between bg-background/50">
-                  <div className="flex items-center text-xs font-medium text-muted-foreground">
-                    <Users className="h-3.5 w-3.5 mr-1.5" />
-                    {subscriptions.filter(s => s.planId === plan.id && s.status === 'ACTIVE').length} Active
+                <CardFooter className="pt-4 border-t flex justify-between items-center gap-2 bg-background/50">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 text-xs font-semibold border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
+                      onClick={() => openPlanMembers(plan, 'ACTIVE')}
+                      title={`View ${activeCount} active members in ${plan.name}`}
+                    >
+                      <Users className="h-3.5 w-3.5 mr-1.5" />
+                      {activeCount} Active
+                    </Button>
+                    {expiredCount > 0 && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 text-xs font-semibold border-red-500/30 text-red-400 hover:bg-red-500/10"
+                        onClick={() => openPlanMembers(plan, 'EXPIRED')}
+                        title={`View ${expiredCount} expired members in ${plan.name}`}
+                      >
+                        {expiredCount} Expired
+                      </Button>
+                    )}
                   </div>
                   <div className="flex gap-2">
                     <Button variant="outline" size="icon" className="h-8 w-8 bg-card" onClick={() => handleDeletePlan(plan.id)}>
@@ -567,7 +847,8 @@ export default function SubscriptionsDashboard() {
                   </div>
                 </CardFooter>
               </Card>
-            ))}
+              );
+            })}
           </div>
         </TabsContent>
       </Tabs>

@@ -158,7 +158,10 @@ export default function ManagerDashboard() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="shadow-sm flex flex-col justify-center items-center py-6">
+        <Card
+          onClick={() => navigate('/members?status=ACTIVE')}
+          className="shadow-sm flex flex-col justify-center items-center py-6 cursor-pointer hover:border-primary/50 transition-colors"
+        >
           <div className="h-12 w-12 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 mb-3">
             <Users className="h-6 w-6" />
           </div>
@@ -166,7 +169,10 @@ export default function ManagerDashboard() {
           <p className="text-sm font-medium text-muted-foreground">Active Members</p>
         </Card>
 
-        <Card className="shadow-sm flex flex-col justify-center items-center py-6">
+        <Card
+          onClick={() => navigate('/pt/hub')}
+          className="shadow-sm flex flex-col justify-center items-center py-6 cursor-pointer hover:border-primary/50 transition-colors"
+        >
           <div className="h-12 w-12 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 mb-3">
             <Dumbbell className="h-6 w-6" />
           </div>
@@ -174,7 +180,10 @@ export default function ManagerDashboard() {
           <p className="text-sm font-medium text-muted-foreground">PT Sessions Today</p>
         </Card>
 
-        <Card className="shadow-sm flex flex-col justify-center items-center py-6">
+        <Card
+          onClick={() => navigate('/subscriptions?status=EXPIRED')}
+          className="shadow-sm flex flex-col justify-center items-center py-6 cursor-pointer hover:border-red-500/50 transition-colors"
+        >
           <div className="h-12 w-12 rounded-full bg-pink-100 flex items-center justify-center text-pink-600 mb-3">
             <UserPlus className="h-6 w-6" />
           </div>
