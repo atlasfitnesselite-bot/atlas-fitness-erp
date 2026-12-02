@@ -1,4 +1,5 @@
 import { Outlet } from "react-router-dom"
+import FallingDumbbells from "@/components/FallingDumbbells"
 
 export default function AuthLayout() {
   return (
@@ -11,6 +12,9 @@ export default function AuthLayout() {
         className="absolute inset-0 h-full w-full object-cover scale-110 blur-3xl opacity-20 pointer-events-none select-none"
       />
       <div className="absolute inset-0 bg-gradient-to-br from-black/75 via-red-950/25 to-black/85 pointer-events-none" />
+
+      {/* Continuous falling metallic dumbbells along outer left & right flanks */}
+      <FallingDumbbells />
 
       {/* Centered Equal-Size Split Container (Left Poster = Right Form Panel) */}
       <div className="relative z-10 w-full max-w-[440px] md:w-auto md:max-w-none md:h-[min(92vh,66vw,780px)] md:aspect-[1446/1024] md:grid md:grid-cols-2 md:grid-rows-[100%] rounded-2xl overflow-hidden border border-white/10 shadow-[0_28px_90px_rgba(0,0,0,0.88)] bg-card">

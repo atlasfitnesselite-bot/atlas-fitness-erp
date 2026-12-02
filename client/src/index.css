@@ -74,3 +74,35 @@
     @apply bg-background text-foreground;
   }
 }
+
+@keyframes atlas-dumbbell-fall {
+  0% {
+    transform: translate3d(0, -16vh, 0) rotate(var(--spin-start, 0deg));
+    opacity: 0;
+  }
+  8% {
+    opacity: var(--item-opacity, 0.55);
+  }
+  92% {
+    opacity: var(--item-opacity, 0.55);
+  }
+  100% {
+    transform: translate3d(var(--drift-x, 0px), 116vh, 0) rotate(var(--spin-end, 360deg));
+    opacity: 0;
+  }
+}
+
+.atlas-dumbbell-fall {
+  will-change: transform, opacity;
+  animation-name: atlas-dumbbell-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-dumbbell-fall {
+    animation: none;
+    display: none;
+  }
+}
