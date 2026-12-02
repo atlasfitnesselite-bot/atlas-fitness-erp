@@ -2,29 +2,48 @@ import { Outlet } from "react-router-dom"
 
 export default function AuthLayout() {
   return (
-    <div className="min-h-screen bg-background flex flex-col md:flex-row">
-      {/* Left Side Branding */}
-      <div className="hidden md:flex flex-1 md:h-screen md:sticky md:top-0 bg-black text-white justify-center items-center p-2 lg:p-4 relative overflow-hidden">
-        {/* Ambient blurred poster backdrop so side margins blend seamlessly */}
-        <img
-          src="/atlas-login-poster.jpg"
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover scale-110 blur-2xl opacity-40 pointer-events-none select-none"
-        />
-        <div className="absolute inset-0 bg-gradient-to-br from-red-950/45 via-black/35 to-black/65 pointer-events-none" />
+    <div className="min-h-screen w-full bg-[#070709] flex items-center justify-center p-3 sm:p-5 relative overflow-hidden">
+      {/* Subtle atmospheric backdrop */}
+      <img
+        src="/atlas-login-poster.jpg"
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full object-cover scale-110 blur-3xl opacity-20 pointer-events-none select-none"
+      />
+      <div className="absolute inset-0 bg-gradient-to-br from-black/75 via-red-950/25 to-black/85 pointer-events-none" />
 
-        <img
-          src="/atlas-login-poster.jpg"
-          alt="Atlas Fitness - Your Fitness Journey Starts Here"
-          className="relative z-10 max-h-full max-w-full w-auto h-auto object-contain rounded-lg shadow-[0_20px_60px_rgba(0,0,0,0.75)]"
-        />
-      </div>
+      {/* Centered Equal-Size Split Container (Left Poster = Right Form Panel) */}
+      <div className="relative z-10 w-full max-w-[440px] md:w-auto md:max-w-none md:h-[min(92vh,66vw,780px)] md:aspect-[1446/1024] md:grid md:grid-cols-2 md:grid-rows-[100%] rounded-2xl overflow-hidden border border-white/10 shadow-[0_28px_90px_rgba(0,0,0,0.88)] bg-card">
+        {/* Left Side Poster Panel — edge-to-edge exact 723:1024 fit, zero empty space */}
+        <div className="hidden md:block w-full h-full min-w-0 min-h-0 bg-black overflow-hidden">
+          <img
+            src="/atlas-login-poster.jpg"
+            alt="Atlas Fitness - Your Fitness Journey Starts Here"
+            className="w-full h-full object-cover block"
+          />
+        </div>
 
-      {/* Right Side Content */}
-      <div className="flex-1 flex flex-col justify-center px-4 sm:px-6 lg:flex-none lg:px-20 xl:px-24">
-        <div className="mx-auto w-full max-w-sm lg:w-[400px]">
-          <Outlet />
+        {/* Right Side Auth Panel — exact same width and height as Left Panel */}
+        <div className="w-full h-full min-w-0 min-h-0 flex flex-col justify-between bg-card text-foreground px-6 py-7 sm:px-9 sm:py-8 overflow-y-auto">
+          <div className="flex items-center justify-between gap-3 pb-4 border-b border-border/60 shrink-0">
+            <img
+              src="/atlas-logo.png"
+              alt="Atlas Fitness"
+              className="h-9 w-auto object-contain"
+            />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-red-500 bg-red-500/10 border border-red-500/20 px-2.5 py-1 rounded-full whitespace-nowrap">
+              Admin &amp; Staff Portal
+            </span>
+          </div>
+
+          <div className="my-auto py-5 w-full max-w-[360px] mx-auto">
+            <Outlet />
+          </div>
+
+          <div className="pt-4 border-t border-border/60 flex items-center justify-between text-[11px] text-muted-foreground shrink-0">
+            <span>Atlas Fitness Elite</span>
+            <span>Mallapur, Hyderabad</span>
+          </div>
         </div>
       </div>
     </div>
