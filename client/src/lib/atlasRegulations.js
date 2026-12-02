@@ -1,0 +1,142 @@
+export const FULL_REGULATIONS_HEADER = {
+  title: 'ATLAS FITNESS',
+  subtitle: 'MEMBERSHIP TERMS, GYM RULES & MEMBER RESPONSIBILITIES',
+  tagline: 'DISCIPLINE • RESPECT • SAFETY • COMMITMENT',
+};
+
+export const FULL_GYM_RULES = [
+  {
+    n: '1',
+    label: 'GENERAL RULES',
+    text: 'All members must follow gym policies, maintain discipline, respect others, and use equipment responsibly. Entry is permitted only with a valid membership. Proper gym attire and a respectful attitude are mandatory.',
+  },
+  {
+    n: '2',
+    label: 'EQUIPMENT',
+    text: 'Re-rack weights, dumbbells, and plates after use. Avoid dropping equipment. Machines must be used correctly and only as designed. Do not occupy equipment unnecessarily during peak hours.',
+  },
+  {
+    n: '3',
+    label: 'HYGIENE',
+    text: 'Maintain strict personal hygiene. Carry a personal towel and wipe machines after use. Dispose of waste properly and avoid leaving sweat on benches or equipment.',
+  },
+  {
+    n: '4',
+    label: 'SAFETY',
+    text: 'Always warm up and cool down. Use proper techniques and seek trainer assistance when needed. Avoid lifting beyond your capacity without assistance. The gym is not responsible for injuries resulting from negligence or improper use of equipment.',
+  },
+  {
+    n: '5',
+    label: 'CONDUCT & DISCIPLINE',
+    text: 'Respect all members and staff. No fighting, arguments, abusive language, or misbehaviour will be tolerated. Any violation may result in immediate termination of membership without a refund, subject to management’s decision.',
+  },
+  {
+    n: '6',
+    label: 'BELONGINGS & FEES',
+    text: 'Store belongings in designated areas. Members are responsible for their personal belongings. Management is not responsible for loss or damage. Membership fees are non-refundable and non-transferable. No extensions or pauses unless approved by management.',
+  },
+  {
+    n: '7',
+    label: 'FOCUS ON YOUR WORKOUT',
+    text: 'Every member must concentrate on their own training. Do not interfere with, supervise, or unnecessarily comment on another member’s workout. Allow everyone to train independently and comfortably.',
+  },
+  {
+    n: '8',
+    label: 'NO UNAUTHORISED COACHING',
+    text: 'Members are strictly prohibited from training or instructing other members unless authorised by Atlas Fitness management. Personal training guidance must be provided only by authorised trainers.',
+  },
+  {
+    n: '9',
+    label: 'RESPECT & PERSONAL BOUNDARIES',
+    text: 'Respect every member, especially women. Avoid inappropriate staring, unwanted attention, comments, gestures, or behaviour that may make anyone feel uncomfortable or unsafe. Harassment of any kind will not be tolerated.',
+  },
+  {
+    n: '10',
+    label: 'PROPER WORKOUT ATTIRE',
+    text: 'Members must wear appropriate gym clothing at all times. Shirtless workouts and inappropriate attire are strictly prohibited.',
+  },
+  {
+    n: '11',
+    label: 'MAINTAIN SILENCE & DISCIPLINE',
+    text: 'Avoid shouting, speaking loudly, or disturbing others during workouts. If you need to make a personal phone call or have a loud conversation, please step outside the gym.',
+  },
+  {
+    n: '12',
+    label: 'DO NOT INTERFERE WITH OTHERS',
+    text: 'Do not involve yourself in other members’ personal matters, arguments, discussions, or workouts. Respect everyone’s privacy and personal space. Do not disturb anyone while they are training.',
+  },
+  {
+    n: '13',
+    label: 'PERSONAL TRAINING – PUNCTUALITY & ATTENDANCE',
+    text: 'Members enrolled in Personal Training must arrive on time for their scheduled sessions. Your training slot is reserved specifically for you. If you miss a scheduled session or arrive late, the missed time will not be extended, refunded, or rescheduled. Please respect your trainer’s time and maintain consistency in your training schedule.',
+  },
+  {
+    n: '14',
+    label: 'PROFESSIONAL BOUNDARIES & SOCIAL MEDIA',
+    text: 'Members are advised not to exchange personal social media accounts, Instagram IDs, or private contact details with trainers or other gym members for unofficial purposes. Maintain professional boundaries at all times. Atlas Fitness is not responsible for private interactions, communications, or transactions taking place outside officially authorised gym services.',
+  },
+  {
+    n: '15',
+    label: 'PERSONAL SAFETY & AWARENESS',
+    text: 'Always prioritise your personal safety. Do not blindly trust strangers or accept unsolicited offers, personal favours, or advice from other members. Keep your belongings secure and report any suspicious behaviour, harassment, or uncomfortable situations immediately to gym management.',
+  },
+  {
+    n: '16',
+    label: 'SUPPLEMENTS & HEALTH ADVICE',
+    text: 'Atlas Fitness does not encourage misleading health claims, unauthorised supplement promotions, or pressure to purchase products from other members. Do not accept or consume supplements recommended or offered by strangers without proper verification. Always seek advice from a qualified healthcare professional before starting any supplement or health-related product.',
+  },
+  {
+    n: '17',
+    label: 'NO UNAUTHORISED SALES OR PROMOTIONS',
+    text: 'Selling supplements, promoting outside businesses, collecting money, or advertising personal services inside the gym without management approval is strictly prohibited.',
+  },
+  {
+    n: '18',
+    label: 'RESPECT TRAINERS & GYM STAFF',
+    text: 'Treat all trainers and staff with professionalism and respect. Follow authorised training instructions and do not pressure trainers for personal favours, free sessions, or services outside their professional responsibilities.',
+  },
+  {
+    n: '19',
+    label: 'MOBILE PHONE & PHOTOGRAPHY POLICY',
+    text: 'Avoid excessive mobile phone usage while exercising. Do not photograph, record videos, or livestream other members without their clear permission. Respect everyone’s privacy, especially in changing and workout areas.',
+  },
+  {
+    n: '20',
+    label: 'CLEANLINESS & SHARED RESPONSIBILITY',
+    text: 'Return weights and equipment to their designated places after use. Do not occupy equipment unnecessarily during peak hours. Keep workout areas clean and leave the equipment ready for the next member.',
+  },
+  {
+    n: '21',
+    label: 'ZERO TOLERANCE FOR HARASSMENT',
+    text: 'Any form of harassment, intimidation, inappropriate behaviour, unwanted physical contact, or repeated disturbance towards any member or staff will be taken seriously. Atlas Fitness management reserves the right to investigate complaints and take appropriate disciplinary action, including membership suspension or termination.',
+  },
+  {
+    n: '22',
+    label: 'MANAGEMENT AUTHORITY & FINAL DECISION',
+    text: 'All members must follow the rules and instructions issued by Atlas Fitness management. Management reserves the right to issue warnings, restrict access, suspend, or terminate membership in cases of serious or repeated violations, in accordance with applicable terms and policies.',
+  },
+  {
+    n: '23',
+    label: 'STRICTLY PROHIBITED – UNAUTHORISED FREELANCE TRAINERS & OUTSIDE COACHING',
+    paragraphs: [
+      'Atlas Fitness does not permit freelance trainers, independent fitness instructors, or outside coaches to conduct personal training, provide coaching services, or train clients inside the gym without prior written approval from management.',
+      'Simply claiming to be a freelance trainer or having a personal connection with a member does not grant permission to coach or train anyone inside the premises.',
+      'All trainers must be officially authorised by Atlas Fitness management and provide valid professional fitness certifications and qualifications when requested.',
+      'Any member or outside individual found conducting unauthorised paid or unpaid training, coaching, or fitness instruction inside the gym will face immediate removal from the activity and may have their membership or access terminated, subject to management review and applicable policies.',
+      'No outside coaching. No unauthorised freelance training. No exceptions without written management approval.',
+    ],
+  },
+];
+
+export const IMPORTANT_NOTICE = {
+  title: 'IMPORTANT NOTICE',
+  paragraphs: [
+    'Atlas Fitness is a place for fitness, discipline, respect, and personal growth. Every member has the right to train in a safe, comfortable, and respectful environment.',
+    'Failure to follow these rules may result in a warning, suspension, or termination of membership, subject to management’s decision and applicable policies.',
+  ],
+};
+
+export const MEMBER_ACKNOWLEDGEMENT = {
+  title: 'MEMBER ACKNOWLEDGEMENT',
+  text: 'I confirm that I have read and understood the Atlas Fitness Membership Terms, Gym Rules, and Member Responsibilities. I agree to follow these guidelines and maintain a respectful, safe, and disciplined gym environment.',
+};

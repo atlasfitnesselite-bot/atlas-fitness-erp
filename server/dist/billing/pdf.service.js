@@ -590,9 +590,202 @@ let PdfService = class PdfService {
                     align: 'center',
                     characterSpacing: 1,
                 });
-                const botGrad = doc.linearGradient(0, PAGE_H - 5, PAGE_W, PAGE_H - 5);
-                botGrad.stop(0, CRIMSON).stop(1, CRIMSON_BRIGHT);
-                doc.rect(0, PAGE_H - 5, PAGE_W, 5).fill(botGrad);
+                const drawPageBars = () => {
+                    const tGrad = doc.linearGradient(0, 0, PAGE_W, 0);
+                    tGrad.stop(0, CRIMSON).stop(1, CRIMSON_BRIGHT);
+                    doc.rect(0, 0, PAGE_W, 7).fill(tGrad);
+                    const bGrad = doc.linearGradient(0, PAGE_H - 5, PAGE_W, PAGE_H - 5);
+                    bGrad.stop(0, CRIMSON).stop(1, CRIMSON_BRIGHT);
+                    doc.rect(0, PAGE_H - 5, PAGE_W, 5).fill(bGrad);
+                };
+                drawPageBars();
+                doc.addPage({ margin: 0, size: [PAGE_W, PAGE_H] });
+                drawPageBars();
+                let regY = 18;
+                const drawRegHeader = (continued = false) => {
+                    doc
+                        .font(BOLD)
+                        .fontSize(12)
+                        .fillColor(DARK_TEXT)
+                        .text(atlas_branding_1.ATLAS_FULL_REGULATIONS.title, MARGIN_X, regY, {
+                        width: CONTENT_W,
+                        align: 'center',
+                        characterSpacing: 2.2,
+                    });
+                    regY += 15;
+                    doc
+                        .font(BOLD)
+                        .fontSize(8.2)
+                        .fillColor(CRIMSON)
+                        .text(continued
+                        ? `${atlas_branding_1.ATLAS_FULL_REGULATIONS.subtitle} (CONTINUED)`
+                        : atlas_branding_1.ATLAS_FULL_REGULATIONS.subtitle, MARGIN_X, regY, { width: CONTENT_W, align: 'center', characterSpacing: 1 });
+                    regY += 12;
+                    doc
+                        .font(BOLD)
+                        .fontSize(6.8)
+                        .fillColor(MUTED_TEXT)
+                        .text(atlas_branding_1.ATLAS_FULL_REGULATIONS.tagline, MARGIN_X, regY, {
+                        width: CONTENT_W,
+                        align: 'center',
+                        characterSpacing: 1.5,
+                    });
+                    regY += 11;
+                    doc
+                        .moveTo(MARGIN_X, regY)
+                        .lineTo(PAGE_W - MARGIN_X, regY)
+                        .lineWidth(1.2)
+                        .strokeColor(CRIMSON)
+                        .stroke();
+                    regY += 9;
+                };
+                drawRegHeader(false);
+                const regColGap = 14;
+                const regColW = (CONTENT_W - regColGap) / 2;
+                const regTextW = regColW - 18;
+                const maxPageY = PAGE_H - 22;
+                const measureRuleRow = (rule, targetW = regTextW) => {
+                    doc.font(BOLD).fontSize(6.2);
+                    const titleH = doc.heightOfString(`${rule.label}`, {
+                        width: targetW,
+                        lineGap: 0.45,
+                    });
+                    doc.font(REG).fontSize(5.95);
+                    const bodyH = doc.heightOfString(rule.text, {
+                        width: targetW,
+                        lineGap: 0.5,
+                    });
+                    return titleH + bodyH + 4.2;
+                };
+                const drawRegRule = (rule, rx, ry, targetW = regTextW) => {
+                    doc.circle(rx + 5.5, ry + 5, 5.2).fill(CRIMSON);
+                    doc.font(BOLD).fontSize(5.8).fillColor('#ffffff').text(rule.n, rx, ry + 2.4, {
+                        width: 11,
+                        align: 'center',
+                    });
+                    doc
+                        .font(BOLD)
+                        .fontSize(6.2)
+                        .fillColor(DARK_TEXT)
+                        .text(rule.label, rx + 15, ry, { width: targetW, lineGap: 0.45 });
+                    const afterTitleY = doc.y + 0.8;
+                    doc
+                        .font(REG)
+                        .fontSize(5.95)
+                        .fillColor(BODY_TEXT)
+                        .text(rule.text, rx + 15, afterTitleY, { width: targetW, lineGap: 0.5 });
+                };
+                const regRules = atlas_branding_1.ATLAS_FULL_REGULATIONS.rules;
+                const pairedCount = regRules.length % 2 === 1 ? regRules.length - 1 : regRules.length;
+                for (let i = 0; i < pairedCount; i += 2) {
+                    const leftRule = regRules[i];
+                    const rightRule = regRules[i + 1];
+                    const leftH = leftRule ? measureRuleRow(leftRule) : 0;
+                    const rightH = rightRule ? measureRuleRow(rightRule) : 0;
+                    const rowH = Math.max(leftH, rightH);
+                    if (regY + rowH > maxPageY) {
+                        doc.addPage({ margin: 0, size: [PAGE_W, PAGE_H] });
+                        drawPageBars();
+                        regY = 18;
+                        drawRegHeader(true);
+                    }
+                    if (leftRule)
+                        drawRegRule(leftRule, MARGIN_X, regY);
+                    if (rightRule)
+                        drawRegRule(rightRule, MARGIN_X + regColW + regColGap, regY);
+                    regY += rowH;
+                }
+                if (regRules.length % 2 === 1) {
+                    const fullRule = regRules[regRules.length - 1];
+                    const fullTextW = CONTENT_W - 18;
+                    const fullH = measureRuleRow(fullRule, fullTextW) + 2;
+                    if (regY + fullH > maxPageY) {
+                        doc.addPage({ margin: 0, size: [PAGE_W, PAGE_H] });
+                        drawPageBars();
+                        regY = 18;
+                        drawRegHeader(true);
+                    }
+                    drawRegRule(fullRule, MARGIN_X, regY, fullTextW);
+                    regY += fullH;
+                }
+                const noticeBody = atlas_branding_1.ATLAS_FULL_REGULATIONS.importantNoticeParagraphs.join('  ');
+                doc.font(REG).fontSize(6.1);
+                const noticeH = doc.heightOfString(noticeBody, { width: CONTENT_W - 20, lineGap: 0.6 });
+                const ackTextH = doc.heightOfString(atlas_branding_1.ATLAS_FULL_REGULATIONS.acknowledgementText, {
+                    width: CONTENT_W - 20,
+                    lineGap: 0.6,
+                });
+                const bottomBoxesH = noticeH + 19 + ackTextH + 34 + 10;
+                if (regY + bottomBoxesH > maxPageY) {
+                    doc.addPage({ margin: 0, size: [PAGE_W, PAGE_H] });
+                    drawPageBars();
+                    regY = 18;
+                    drawRegHeader(true);
+                }
+                regY += 2;
+                const noticeBoxH = noticeH + 19;
+                doc.roundedRect(MARGIN_X, regY, CONTENT_W, noticeBoxH, 4).fillAndStroke('#fff5f5', '#f5c2c7');
+                doc.rect(MARGIN_X, regY, 3.5, noticeBoxH).fill(CRIMSON);
+                doc
+                    .font(BOLD)
+                    .fontSize(6.8)
+                    .fillColor(CRIMSON)
+                    .text(atlas_branding_1.ATLAS_FULL_REGULATIONS.importantNoticeTitle, MARGIN_X + 10, regY + 4);
+                doc
+                    .font(REG)
+                    .fontSize(6.1)
+                    .fillColor(BODY_TEXT)
+                    .text(noticeBody, MARGIN_X + 10, regY + 13, {
+                    width: CONTENT_W - 20,
+                    lineGap: 0.6,
+                });
+                regY += noticeBoxH + 5;
+                const ackBoxH = ackTextH + 34;
+                doc.roundedRect(MARGIN_X, regY, CONTENT_W, ackBoxH, 4).fillAndStroke('#fafafa', '#dddddd');
+                doc
+                    .font(BOLD)
+                    .fontSize(6.8)
+                    .fillColor(DARK_TEXT)
+                    .text(atlas_branding_1.ATLAS_FULL_REGULATIONS.acknowledgementTitle, MARGIN_X + 10, regY + 4);
+                doc
+                    .font(REG)
+                    .fontSize(6.1)
+                    .fillColor(BODY_TEXT)
+                    .text(atlas_branding_1.ATLAS_FULL_REGULATIONS.acknowledgementText, MARGIN_X + 10, regY + 13, {
+                    width: CONTENT_W - 20,
+                    lineGap: 0.6,
+                });
+                const sigRowY = regY + ackBoxH - 11;
+                doc
+                    .font(BOLD)
+                    .fontSize(6.4)
+                    .fillColor('#555555')
+                    .text(`Member Name: ${memberName} (${memberCode})`, MARGIN_X + 10, sigRowY - 1);
+                doc
+                    .moveTo(MARGIN_X + 250, sigRowY + 4)
+                    .lineTo(MARGIN_X + 390, sigRowY + 4)
+                    .lineWidth(0.8)
+                    .strokeColor('#666666')
+                    .stroke();
+                doc
+                    .font(REG)
+                    .fontSize(6)
+                    .fillColor('#777777')
+                    .text('Member Signature', MARGIN_X + 250, sigRowY + 6, { width: 140, align: 'center' });
+                doc
+                    .moveTo(MARGIN_X + 410, sigRowY + 4)
+                    .lineTo(PAGE_W - MARGIN_X - 10, sigRowY + 4)
+                    .lineWidth(0.8)
+                    .strokeColor('#666666')
+                    .stroke();
+                doc
+                    .font(REG)
+                    .fontSize(6)
+                    .fillColor('#777777')
+                    .text('Date', MARGIN_X + 410, sigRowY + 6, {
+                    width: PAGE_W - MARGIN_X - 10 - (MARGIN_X + 410),
+                    align: 'center',
+                });
                 doc.end();
             }
             catch (err) {

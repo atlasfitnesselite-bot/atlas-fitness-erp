@@ -13,6 +13,20 @@ export declare const ATLAS_GYM_RULES: {
     label: string;
     text: string;
 }[];
+export declare const ATLAS_FULL_REGULATIONS: {
+    title: string;
+    subtitle: string;
+    tagline: string;
+    rules: {
+        n: string;
+        label: string;
+        text: string;
+    }[];
+    importantNoticeTitle: string;
+    importantNoticeParagraphs: string[];
+    acknowledgementTitle: string;
+    acknowledgementText: string;
+};
 export declare function resolveCompanyBranding(companySettings?: any): {
     companyName: string;
     address: string;

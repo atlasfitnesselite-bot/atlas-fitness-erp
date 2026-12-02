@@ -1,4 +1,10 @@
 import React from 'react';
+import {
+  FULL_REGULATIONS_HEADER,
+  FULL_GYM_RULES,
+  IMPORTANT_NOTICE,
+  MEMBER_ACKNOWLEDGEMENT,
+} from '../lib/atlasRegulations';
 
 const DEFAULT_BRANDING = {
   companyName: 'Atlas Fitness',
@@ -141,6 +147,8 @@ export function printInvoiceElement(elementId = 'atlas-invoice-paper') {
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; color: #1a1a1a; }
     #${elementId} { width: 100% !important; max-width: 100% !important; box-shadow: none !important; border: none !important; border-radius: 0 !important; margin: 0 !important; }
+    .invoice-page-break { page-break-before: always !important; break-before: page !important; margin-top: 0 !important; border-top: none !important; }
+    .reg-rule-card { page-break-inside: avoid !important; break-inside: avoid !important; }
   </style>
 </head>
 <body>${htmlContent}</body>
@@ -710,8 +718,155 @@ export default function InvoiceLivePreview({
         </div>
       </div>
 
-      {/* Bottom Crimson Accent Bar */}
+      {/* Bottom Crimson Accent Bar (Page 1) */}
       <div style={{ height: '5px', background: 'linear-gradient(90deg, #c0001a, #e8002a)' }} />
+
+      {/* Page 2: Full Rules, Important Notice & Member Acknowledgement */}
+      {!compact && (
+        <div
+          className="invoice-page-break"
+          style={{
+            borderTop: '4px solid #e2e8f0',
+            background: '#fff',
+          }}
+        >
+          <div style={{ height: '7px', background: 'linear-gradient(90deg, #c0001a, #e8002a)' }} />
+          <div style={{ padding: '24px 32px' }}>
+            <div style={{ textAlign: 'center', marginBottom: '14px', paddingBottom: '10px', borderBottom: '2px solid #c0001a' }}>
+              <div style={{ fontSize: '16px', fontWeight: '900', letterSpacing: '3px', color: '#111', textTransform: 'uppercase' }}>
+                {FULL_REGULATIONS_HEADER.title}
+              </div>
+              <div style={{ fontSize: '11px', fontWeight: '800', letterSpacing: '1.5px', color: '#c0001a', textTransform: 'uppercase', marginTop: '3px' }}>
+                {FULL_REGULATIONS_HEADER.subtitle}
+              </div>
+              <div style={{ fontSize: '9.5px', fontWeight: '700', letterSpacing: '2px', color: '#666', marginTop: '4px' }}>
+                {FULL_REGULATIONS_HEADER.tagline}
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '10px 20px',
+              }}
+            >
+              {FULL_GYM_RULES.map((rule) => (
+                <div
+                  key={rule.n}
+                  className="reg-rule-card"
+                  style={{
+                    display: 'flex',
+                    gap: '7px',
+                    alignItems: 'flex-start',
+                    gridColumn: rule.paragraphs ? '1 / -1' : undefined,
+                  }}
+                >
+                  <div
+                    style={{
+                      minWidth: '18px',
+                      height: '18px',
+                      background: '#c0001a',
+                      color: '#fff',
+                      borderRadius: '50%',
+                      fontSize: '8.5px',
+                      fontWeight: '800',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                      marginTop: '1px',
+                    }}
+                  >
+                    {rule.n}
+                  </div>
+                  <div style={{ fontSize: '9.5px', color: '#444', lineHeight: 1.45 }}>
+                    <div style={{ fontWeight: '800', color: '#111', marginBottom: '2px' }}>
+                      {rule.label}
+                    </div>
+                    {rule.paragraphs ? (
+                      rule.paragraphs.map((p, idx) => (
+                        <div key={idx} style={{ marginTop: idx > 0 ? '3px' : 0, fontWeight: idx === rule.paragraphs.length - 1 ? '700' : '400' }}>
+                          {p}
+                        </div>
+                      ))
+                    ) : (
+                      <div>{rule.text}</div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Important Notice */}
+            <div
+              className="reg-rule-card"
+              style={{
+                marginTop: '14px',
+                background: '#fff5f5',
+                border: '1px solid #f5c2c7',
+                borderLeft: '4px solid #c0001a',
+                borderRadius: '6px',
+                padding: '10px 14px',
+              }}
+            >
+              <div style={{ fontSize: '10px', fontWeight: '800', color: '#c0001a', letterSpacing: '1px', marginBottom: '4px' }}>
+                {IMPORTANT_NOTICE.title}
+              </div>
+              {IMPORTANT_NOTICE.paragraphs.map((p, idx) => (
+                <div key={idx} style={{ fontSize: '9.5px', color: '#444', lineHeight: 1.45, marginTop: idx > 0 ? '3px' : 0 }}>
+                  {p}
+                </div>
+              ))}
+            </div>
+
+            {/* Member Acknowledgement */}
+            <div
+              className="reg-rule-card"
+              style={{
+                marginTop: '10px',
+                background: '#fafafa',
+                border: '1px solid #e2e8f0',
+                borderRadius: '6px',
+                padding: '10px 14px',
+              }}
+            >
+              <div style={{ fontSize: '10px', fontWeight: '800', color: '#111', letterSpacing: '1px', marginBottom: '4px' }}>
+                {MEMBER_ACKNOWLEDGEMENT.title}
+              </div>
+              <div style={{ fontSize: '9.5px', color: '#444', lineHeight: 1.45 }}>
+                {MEMBER_ACKNOWLEDGEMENT.text}
+              </div>
+              <div
+                style={{
+                  marginTop: '18px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'flex-end',
+                  gap: '16px',
+                  fontSize: '9.5px',
+                  color: '#555',
+                }}
+              >
+                <div>
+                  <b>Member:</b> {memberFullName} ({srcMember?.memberId || '—'})
+                </div>
+                <div style={{ display: 'flex', gap: '24px' }}>
+                  <div style={{ textAlign: 'center', minWidth: '140px' }}>
+                    <div style={{ borderBottom: '1px solid #666', height: '16px', marginBottom: '3px' }} />
+                    <span style={{ fontSize: '8.5px', color: '#777' }}>Member Signature</span>
+                  </div>
+                  <div style={{ textAlign: 'center', minWidth: '90px' }}>
+                    <div style={{ borderBottom: '1px solid #666', height: '16px', marginBottom: '3px' }} />
+                    <span style={{ fontSize: '8.5px', color: '#777' }}>Date</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style={{ height: '5px', background: 'linear-gradient(90deg, #c0001a, #e8002a)' }} />
+        </div>
+      )}
     </div>
   );
 }
