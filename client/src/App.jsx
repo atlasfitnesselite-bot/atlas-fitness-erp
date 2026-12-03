@@ -64,6 +64,7 @@ const KioskTerminal = lazy(() => import('./pages/kiosk/KioskTerminal'))
 const SalesReport = lazy(() => import('./pages/reports/SalesReport'))
 const FinanceReport = lazy(() => import('./pages/reports/FinanceReport'))
 const ComprehensiveReports = lazy(() => import('./pages/reports/ComprehensiveReports'))
+const AuditorReportPage = lazy(() => import('./pages/reports/AuditorReportPage'))
 const AnalyticsDashboard = lazy(() => import('./pages/analytics/AnalyticsDashboard'))
 const CafeDashboard = lazy(() => import('./pages/cafe/CafeDashboard'))
 const CleaningDashboard = lazy(() => import('./pages/cleaning/CleaningDashboard'))
@@ -195,6 +196,7 @@ function App() {
           <Route path="reports/sales" element={<RoleProtectedRoute allowedRoles={['OWNER', 'MANAGER']}><SalesReport /></RoleProtectedRoute>} />
           <Route path="reports/finance" element={<RoleProtectedRoute allowedRoles={['OWNER', 'MANAGER']}><FinanceReport /></RoleProtectedRoute>} />
           <Route path="reports/comprehensive" element={<RoleProtectedRoute allowedRoles={['OWNER', 'MANAGER', 'ADMIN']}><ComprehensiveReports /></RoleProtectedRoute>} />
+          <Route path="reports/auditor" element={<RoleProtectedRoute allowedRoles={['OWNER', 'MANAGER', 'ADMIN']}><AuditorReportPage /></RoleProtectedRoute>} />
 
           {/* Facilities */}
           <Route path="equipment" element={<RoleProtectedRoute allowedRoles={['OWNER', 'MANAGER']}><EquipmentDashboard /></RoleProtectedRoute>} />

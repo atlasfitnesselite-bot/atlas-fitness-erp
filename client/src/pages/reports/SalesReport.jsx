@@ -14,6 +14,7 @@ import {
   Calendar,
   FileSpreadsheet,
   FileText,
+  FileType2,
   Loader2,
 } from "lucide-react";
 import Chart from "react-apexcharts";
@@ -97,9 +98,11 @@ export default function SalesReport() {
         params.endDate = endDate;
       }
       const endpoint =
-        formatType === 'pdf'
-          ? '/api/reports/sales/export/pdf'
-          : '/api/reports/sales/export/csv';
+        formatType === 'docx'
+          ? '/api/reports/sales/export/docx'
+          : formatType === 'pdf'
+            ? '/api/reports/sales/export/pdf'
+            : '/api/reports/sales/export/csv';
 
       const res = await api.get(endpoint, {
         params,
@@ -109,9 +112,11 @@ export default function SalesReport() {
       const disp = res.headers?.['content-disposition'] || '';
       const match = disp.match(/filename=([^;]+)/i);
       const defaultName =
-        formatType === 'pdf'
-          ? `Atlas_Sales_Sheet_${range}.pdf`
-          : `Atlas_Sales_Sheet_${range}.csv`;
+        formatType === 'docx'
+          ? `Atlas_Sales_Sheet_${range}.docx`
+          : formatType === 'pdf'
+            ? `Atlas_Sales_Sheet_${range}.pdf`
+            : `Atlas_Sales_Sheet_${range}.csv`;
       const filename = match ? match[1].replace(/['"]/g, '').trim() : defaultName;
 
       const blobUrl = window.URL.createObjectURL(new Blob([res.data]));
@@ -124,9 +129,11 @@ export default function SalesReport() {
       window.URL.revokeObjectURL(blobUrl);
 
       toast.success(
-        formatType === 'pdf'
-          ? 'PDF Sales Sheet downloaded'
-          : 'Excel / CSV Sales Sheet downloaded',
+        formatType === 'docx'
+          ? 'Word Sales Sheet (.docx) downloaded'
+          : formatType === 'pdf'
+            ? 'PDF Sales Sheet downloaded'
+            : 'Excel / CSV Sales Sheet downloaded',
       );
     } catch (err) {
       console.error('Export failed', err);
@@ -207,6 +214,19 @@ export default function SalesReport() {
         <div className="flex flex-wrap gap-2.5">
           <Button variant="outline" className="flex gap-2 bg-card" onClick={() => window.print()}>
             <Printer className="h-4 w-4" /> Print
+          </Button>
+          <Button
+            variant="outline"
+            className="flex gap-2 bg-card border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
+            disabled={exportingType === 'docx'}
+            onClick={() => handleDownloadSheet('docx')}
+          >
+            {exportingType === 'docx' ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileType2 className="h-4 w-4" />
+            )}
+            Download Word (.docx)
           </Button>
           <Button
             variant="outline"

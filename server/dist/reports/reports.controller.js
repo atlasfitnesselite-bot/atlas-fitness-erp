@@ -36,6 +36,17 @@ let ReportsController = class ReportsController {
         res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
         res.send(csv);
     }
+    async exportSalesDocx(res, range, startDate, endDate) {
+        const { buffer, filename } = await this.reportsService.exportSalesDocx({
+            range,
+            startDate,
+            endDate,
+        });
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
+        res.setHeader('Content-Length', buffer.length);
+        res.end(buffer);
+    }
     async exportSalesPdf(res, range, startDate, endDate) {
         const { buffer, filename } = await this.reportsService.exportSalesPdf({
             range,
@@ -50,31 +61,53 @@ let ReportsController = class ReportsController {
     getComprehensiveReport(timeframe, date) {
         return this.reportsService.generateComprehensiveReport(timeframe || 'monthly', date || new Date().toISOString());
     }
-    getAuditorReport(timeframe, date, startDate, endDate) {
-        return this.reportsService.getAuditorReport({ timeframe, date, startDate, endDate });
-    }
-    async exportAuditorCsv(res, timeframe, date, startDate, endDate) {
-        const csv = await this.reportsService.exportAuditorCsv({
+    getAuditorReport(timeframe, date, startDate, endDate, month, fy, year, purpose) {
+        return this.reportsService.getAuditorReport({
             timeframe,
             date,
             startDate,
             endDate,
+            month,
+            fy,
+            year,
+            purpose,
         });
-        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-        res.setHeader('Content-Disposition', 'attachment; filename=CA_Auditor_GST_Report.csv');
-        res.send(csv);
     }
-    async exportAuditorPdf(res, timeframe, date, startDate, endDate) {
-        const buffer = await this.reportsService.exportAuditorPdf({
+    async exportAuditorDocx(res, timeframe, date, startDate, endDate, month, fy, year, purpose) {
+        const { buffer, filename } = await this.reportsService.exportAuditorDocx({
             timeframe,
             date,
             startDate,
             endDate,
+            month,
+            fy,
+            year,
+            purpose,
         });
-        res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', 'attachment; filename=CA_Auditor_GST_Report.pdf');
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
         res.setHeader('Content-Length', buffer.length);
         res.end(buffer);
+    }
+    async exportAuditorCsv(res, timeframe, date, startDate, endDate, month, fy, year, purpose) {
+        const queryParams = { timeframe, date, startDate, endDate, month, fy, year, purpose };
+        const csv = await this.reportsService.exportAuditorCsv(queryParams);
+        const filename = this.reportsService.getAuditorExportFilename(queryParams, 'csv');
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
+        res.send(csv);
+    }
+    async exportAuditorPdf(res, timeframe, date, startDate, endDate, month, fy, year, purpose) {
+        const queryParams = { timeframe, date, startDate, endDate, month, fy, year, purpose };
+        const buffer = await this.reportsService.exportAuditorPdf(queryParams);
+        const filename = this.getAuditorFilename(queryParams);
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
+        res.setHeader('Content-Length', buffer.length);
+        res.end(buffer);
+    }
+    getAuditorFilename(params) {
+        return this.reportsService.getAuditorExportFilename(params, 'pdf');
     }
 };
 exports.ReportsController = ReportsController;
@@ -99,6 +132,17 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, String, String]),
     __metadata("design:returntype", Promise)
 ], ReportsController.prototype, "exportSalesCsv", null);
+__decorate([
+    (0, common_1.Get)('sales/export/docx'),
+    (0, roles_decorator_1.Roles)('OWNER', 'MANAGER', 'ADMIN'),
+    __param(0, (0, common_1.Res)()),
+    __param(1, (0, common_1.Query)('range')),
+    __param(2, (0, common_1.Query)('startDate')),
+    __param(3, (0, common_1.Query)('endDate')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String]),
+    __metadata("design:returntype", Promise)
+], ReportsController.prototype, "exportSalesDocx", null);
 __decorate([
     (0, common_1.Get)('sales/export/pdf'),
     (0, roles_decorator_1.Roles)('OWNER', 'MANAGER', 'ADMIN'),
@@ -126,10 +170,30 @@ __decorate([
     __param(1, (0, common_1.Query)('date')),
     __param(2, (0, common_1.Query)('startDate')),
     __param(3, (0, common_1.Query)('endDate')),
+    __param(4, (0, common_1.Query)('month')),
+    __param(5, (0, common_1.Query)('fy')),
+    __param(6, (0, common_1.Query)('year')),
+    __param(7, (0, common_1.Query)('purpose')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String, String, String]),
+    __metadata("design:paramtypes", [String, String, String, String, String, String, String, String]),
     __metadata("design:returntype", void 0)
 ], ReportsController.prototype, "getAuditorReport", null);
+__decorate([
+    (0, common_1.Get)('auditor/export/docx'),
+    (0, roles_decorator_1.Roles)('OWNER', 'MANAGER', 'ADMIN'),
+    __param(0, (0, common_1.Res)()),
+    __param(1, (0, common_1.Query)('timeframe')),
+    __param(2, (0, common_1.Query)('date')),
+    __param(3, (0, common_1.Query)('startDate')),
+    __param(4, (0, common_1.Query)('endDate')),
+    __param(5, (0, common_1.Query)('month')),
+    __param(6, (0, common_1.Query)('fy')),
+    __param(7, (0, common_1.Query)('year')),
+    __param(8, (0, common_1.Query)('purpose')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String, String, String, String, String, String]),
+    __metadata("design:returntype", Promise)
+], ReportsController.prototype, "exportAuditorDocx", null);
 __decorate([
     (0, common_1.Get)('auditor/export/csv'),
     (0, roles_decorator_1.Roles)('OWNER', 'MANAGER', 'ADMIN'),
@@ -138,8 +202,12 @@ __decorate([
     __param(2, (0, common_1.Query)('date')),
     __param(3, (0, common_1.Query)('startDate')),
     __param(4, (0, common_1.Query)('endDate')),
+    __param(5, (0, common_1.Query)('month')),
+    __param(6, (0, common_1.Query)('fy')),
+    __param(7, (0, common_1.Query)('year')),
+    __param(8, (0, common_1.Query)('purpose')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String, String, String]),
+    __metadata("design:paramtypes", [Object, String, String, String, String, String, String, String, String]),
     __metadata("design:returntype", Promise)
 ], ReportsController.prototype, "exportAuditorCsv", null);
 __decorate([
@@ -150,8 +218,12 @@ __decorate([
     __param(2, (0, common_1.Query)('date')),
     __param(3, (0, common_1.Query)('startDate')),
     __param(4, (0, common_1.Query)('endDate')),
+    __param(5, (0, common_1.Query)('month')),
+    __param(6, (0, common_1.Query)('fy')),
+    __param(7, (0, common_1.Query)('year')),
+    __param(8, (0, common_1.Query)('purpose')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String, String, String]),
+    __metadata("design:paramtypes", [Object, String, String, String, String, String, String, String, String]),
     __metadata("design:returntype", Promise)
 ], ReportsController.prototype, "exportAuditorPdf", null);
 exports.ReportsController = ReportsController = __decorate([

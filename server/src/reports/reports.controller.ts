@@ -38,6 +38,28 @@ export class ReportsController {
     res.send(csv);
   }
 
+  @Get('sales/export/docx')
+  @Roles('OWNER', 'MANAGER', 'ADMIN')
+  async exportSalesDocx(
+    @Res() res: Response,
+    @Query('range') range?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+  ) {
+    const { buffer, filename } = await this.reportsService.exportSalesDocx({
+      range,
+      startDate,
+      endDate,
+    });
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
+    res.setHeader('Content-Length', buffer.length);
+    res.end(buffer);
+  }
+
   @Get('sales/export/pdf')
   @Roles('OWNER', 'MANAGER', 'ADMIN')
   async exportSalesPdf(
@@ -76,8 +98,53 @@ export class ReportsController {
     @Query('date') date?: string,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
+    @Query('month') month?: string,
+    @Query('fy') fy?: string,
+    @Query('year') year?: string,
+    @Query('purpose') purpose?: string,
   ) {
-    return this.reportsService.getAuditorReport({ timeframe, date, startDate, endDate });
+    return this.reportsService.getAuditorReport({
+      timeframe,
+      date,
+      startDate,
+      endDate,
+      month,
+      fy,
+      year,
+      purpose,
+    });
+  }
+
+  @Get('auditor/export/docx')
+  @Roles('OWNER', 'MANAGER', 'ADMIN')
+  async exportAuditorDocx(
+    @Res() res: Response,
+    @Query('timeframe') timeframe?: string,
+    @Query('date') date?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('month') month?: string,
+    @Query('fy') fy?: string,
+    @Query('year') year?: string,
+    @Query('purpose') purpose?: string,
+  ) {
+    const { buffer, filename } = await this.reportsService.exportAuditorDocx({
+      timeframe,
+      date,
+      startDate,
+      endDate,
+      month,
+      fy,
+      year,
+      purpose,
+    });
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
+    res.setHeader('Content-Length', buffer.length);
+    res.end(buffer);
   }
 
   @Get('auditor/export/csv')
@@ -88,15 +155,16 @@ export class ReportsController {
     @Query('date') date?: string,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
+    @Query('month') month?: string,
+    @Query('fy') fy?: string,
+    @Query('year') year?: string,
+    @Query('purpose') purpose?: string,
   ) {
-    const csv = await this.reportsService.exportAuditorCsv({
-      timeframe,
-      date,
-      startDate,
-      endDate,
-    });
+    const queryParams = { timeframe, date, startDate, endDate, month, fy, year, purpose };
+    const csv = await this.reportsService.exportAuditorCsv(queryParams);
+    const filename = this.reportsService.getAuditorExportFilename(queryParams, 'csv');
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename=CA_Auditor_GST_Report.csv');
+    res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
     res.send(csv);
   }
 
@@ -108,16 +176,30 @@ export class ReportsController {
     @Query('date') date?: string,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
+    @Query('month') month?: string,
+    @Query('fy') fy?: string,
+    @Query('year') year?: string,
+    @Query('purpose') purpose?: string,
   ) {
-    const buffer = await this.reportsService.exportAuditorPdf({
-      timeframe,
-      date,
-      startDate,
-      endDate,
-    });
+    const queryParams = { timeframe, date, startDate, endDate, month, fy, year, purpose };
+    const buffer = await this.reportsService.exportAuditorPdf(queryParams);
+    const filename = this.getAuditorFilename(queryParams);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'attachment; filename=CA_Auditor_GST_Report.pdf');
+    res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
     res.setHeader('Content-Length', buffer.length);
     res.end(buffer);
+  }
+
+  private getAuditorFilename(params: {
+    timeframe?: string;
+    date?: string;
+    startDate?: string;
+    endDate?: string;
+    month?: string;
+    fy?: string;
+    year?: string;
+    purpose?: string;
+  }) {
+    return this.reportsService.getAuditorExportFilename(params, 'pdf');
   }
 }

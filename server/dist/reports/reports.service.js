@@ -16,6 +16,8 @@ exports.ReportsService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
 const pdfkit_1 = __importDefault(require("pdfkit"));
+const atlas_branding_1 = require("../billing/atlas-branding");
+const auditor_document_helper_1 = require("./auditor-document.helper");
 let ReportsService = class ReportsService {
     prisma;
     constructor(prisma) {
@@ -494,6 +496,38 @@ let ReportsService = class ReportsService {
         }
         return { csv: '\uFEFF' + lines.join('\n'), filename };
     }
+    async exportSalesDocx(params) {
+        const [r, rawCompany] = await Promise.all([
+            this.computeSalesReportData(params, true),
+            this.prisma.companySettings.findFirst(),
+        ]);
+        const branding = (0, atlas_branding_1.resolveCompanyBranding)(rawCompany);
+        const fromStr = r.rangeInfo.startDate.slice(0, 10);
+        const toStr = r.rangeInfo.endDate.slice(0, 10);
+        const filename = `Atlas_Sales_Report_${fromStr}_to_${toStr}.docx`;
+        const buffer = await (0, auditor_document_helper_1.buildSalesDocxBuffer)({
+            company: {
+                name: branding.companyName,
+                gstin: branding.gstNumber,
+                address: branding.address,
+                phone: branding.companyContact,
+                email: branding.email,
+            },
+            rangeInfo: r.rangeInfo,
+            totalRevenue: r.totalRevenue,
+            invoiceRevenue: r.invoiceRevenue,
+            merchandiseSales: r.merchandiseSales,
+            newMemberships: r.newMemberships,
+            avgRevenuePerUser: r.avgRevenuePerUser,
+            operatingExpenses: r.operatingExpenses,
+            payrollExpense: r.payrollExpense,
+            netIncome: r.netIncome,
+            monthlyBreakdown: r.monthlyBreakdown,
+            categories: r.categories,
+            ledgerRows: r.ledgerRows,
+        });
+        return { buffer, filename };
+    }
     async exportSalesPdf(params) {
         const r = await this.computeSalesReportData(params, true);
         const fromStr = r.rangeInfo.startDate.slice(0, 10);
@@ -662,59 +696,151 @@ let ReportsService = class ReportsService {
         };
     }
     resolveDateRange(params) {
-        const tf = params.timeframe || 'monthly';
+        const tf = String(params.timeframe || 'monthly').toLowerCase();
+        const now = new Date();
+        const inferPurpose = (fallback) => params.purpose ? String(params.purpose).toUpperCase() : fallback;
         if (tf === 'custom' && params.startDate && params.endDate) {
-            const start = new Date(params.startDate);
-            start.setHours(0, 0, 0, 0);
-            const end = new Date(params.endDate);
-            end.setHours(23, 59, 59, 999);
-            return { start, end, timeframe: 'custom' };
+            const parsedStart = this.parseSalesDateInput(params.startDate, false) || new Date(now.getFullYear(), now.getMonth(), 1);
+            const parsedEnd = this.parseSalesDateInput(params.endDate, true) || new Date();
+            const [start, end] = parsedStart <= parsedEnd ? [parsedStart, parsedEnd] : [parsedEnd, parsedStart];
+            return {
+                start,
+                end,
+                timeframe: 'custom',
+                purpose: inferPurpose('GENERAL'),
+                label: 'Custom Date Range',
+                slug: `${this.formatYyyyMmDd(start)}_to_${this.formatYyyyMmDd(end)}`,
+            };
         }
-        const base = params.date ? new Date(params.date) : new Date();
-        const start = new Date(base);
-        const end = new Date(base);
+        if (tf === 'all') {
+            const end = new Date(now);
+            end.setHours(23, 59, 59, 999);
+            return {
+                start: null,
+                end,
+                timeframe: 'all',
+                purpose: inferPurpose('IT'),
+                label: 'Since Start (All Time)',
+                slug: 'All_Time',
+            };
+        }
+        if (tf === 'fy') {
+            let fyStartYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+            if (params.fy) {
+                const match = String(params.fy).match(/(\d{4})/);
+                if (match)
+                    fyStartYear = Number(match[1]);
+            }
+            else if (params.date) {
+                const ref = this.parseSalesDateInput(params.date, false) || now;
+                fyStartYear = ref.getMonth() >= 3 ? ref.getFullYear() : ref.getFullYear() - 1;
+            }
+            const start = new Date(fyStartYear, 3, 1, 0, 0, 0, 0);
+            const end = new Date(fyStartYear + 1, 2, 31, 23, 59, 59, 999);
+            const fyTag = `${fyStartYear}-${String(fyStartYear + 1).slice(-2)}`;
+            return {
+                start,
+                end,
+                timeframe: 'fy',
+                purpose: inferPurpose('IT'),
+                label: `FY ${fyTag} (Apr ${fyStartYear} – Mar ${fyStartYear + 1})`,
+                slug: `FY_${fyTag}`,
+            };
+        }
         if (tf === 'yearly') {
-            start.setMonth(0, 1);
-            start.setHours(0, 0, 0, 0);
-            end.setMonth(11, 31);
-            end.setHours(23, 59, 59, 999);
+            let targetYear = now.getFullYear();
+            if (params.year && /^\d{4}$/.test(String(params.year).trim())) {
+                targetYear = Number(params.year);
+            }
+            else if (params.date) {
+                const ref = this.parseSalesDateInput(params.date, false);
+                if (ref)
+                    targetYear = ref.getFullYear();
+            }
+            const start = new Date(targetYear, 0, 1, 0, 0, 0, 0);
+            const end = new Date(targetYear, 11, 31, 23, 59, 59, 999);
+            return {
+                start,
+                end,
+                timeframe: 'yearly',
+                purpose: inferPurpose('IT'),
+                label: `Calendar Year ${targetYear} (Jan – Dec)`,
+                slug: `Year_${targetYear}`,
+            };
         }
-        else {
-            start.setDate(1);
-            start.setHours(0, 0, 0, 0);
-            end.setMonth(end.getMonth() + 1, 0);
-            end.setHours(23, 59, 59, 999);
+        let mYear = now.getFullYear();
+        let mMonth = now.getMonth();
+        if (params.month && /^\d{4}-\d{2}$/.test(String(params.month).trim())) {
+            const [yStr, mStr] = String(params.month).trim().split('-');
+            mYear = Number(yStr);
+            mMonth = Math.max(0, Math.min(11, Number(mStr) - 1));
         }
-        return { start, end, timeframe: tf };
+        else if (params.date) {
+            const ref = this.parseSalesDateInput(params.date, false);
+            if (ref) {
+                mYear = ref.getFullYear();
+                mMonth = ref.getMonth();
+            }
+        }
+        const start = new Date(mYear, mMonth, 1, 0, 0, 0, 0);
+        const end = new Date(mYear, mMonth + 1, 0, 23, 59, 59, 999);
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const ym = `${mYear}-${String(mMonth + 1).padStart(2, '0')}`;
+        return {
+            start,
+            end,
+            timeframe: 'monthly',
+            purpose: inferPurpose('GST'),
+            label: `${monthNames[mMonth]} ${mYear} (Monthly GST)`,
+            slug: ym,
+        };
+    }
+    getAuditorExportFilename(params, ext) {
+        const resolved = this.resolveDateRange(params);
+        return `Atlas_CA_${resolved.purpose}_${resolved.slug}.${ext}`;
     }
     async getAuditorReport(params) {
-        const { start, end, timeframe } = this.resolveDateRange(params);
+        const { start, end, timeframe, purpose, label } = this.resolveDateRange(params);
+        const invoiceWhere = start
+            ? {
+                OR: [
+                    { paidDate: { gte: start, lte: end } },
+                    { AND: [{ paidDate: null }, { createdAt: { gte: start, lte: end } }] },
+                ],
+            }
+            : {};
+        const cafeWhere = {
+            status: { not: 'CANCELLED' },
+            ...(start ? { createdAt: { gte: start, lte: end } } : {}),
+        };
+        const expenseWhere = start ? { date: { gte: start, lte: end } } : {};
+        const payrollWhere = start ? { createdAt: { gte: start, lte: end } } : {};
         const [company, invoices, cafeOrders, expenses, payrolls] = await Promise.all([
             this.prisma.companySettings.findFirst(),
             this.prisma.invoice.findMany({
-                where: {
-                    OR: [
-                        { paidDate: { gte: start, lte: end } },
-                        { AND: [{ paidDate: null }, { createdAt: { gte: start, lte: end } }] },
-                    ],
+                where: invoiceWhere,
+                include: {
+                    member: true,
+                    plan: true,
+                    subscription: { include: { plan: true } },
                 },
-                include: { member: true, plan: true },
                 orderBy: { createdAt: 'asc' },
             }),
             this.prisma.cafeOrder.findMany({
-                where: { createdAt: { gte: start, lte: end } },
+                where: cafeWhere,
                 include: { items: true },
                 orderBy: { createdAt: 'asc' },
             }),
             this.prisma.expense.findMany({
-                where: { date: { gte: start, lte: end } },
+                where: expenseWhere,
                 include: { category: true },
                 orderBy: { date: 'asc' },
             }),
             this.prisma.salarySlip.findMany({
-                where: { createdAt: { gte: start, lte: end } },
+                where: payrollWhere,
             }),
         ]);
+        const branding = (0, atlas_branding_1.resolveCompanyBranding)(company);
         let invBase = 0;
         let invDiscount = 0;
         let invTaxable = 0;
@@ -727,21 +853,75 @@ let ReportsService = class ReportsService {
         const b2b = { count: 0, taxable: 0, cgst: 0, sgst: 0, total: 0 };
         const b2c = { count: 0, taxable: 0, cgst: 0, sgst: 0, total: 0 };
         const paymentModes = {};
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const monthlyMap = new Map();
+        const ensureMonthBucket = (rawDate) => {
+            const d = new Date(rawDate);
+            const y = d.getFullYear();
+            const m = d.getMonth();
+            const monthKey = `${y}-${String(m + 1).padStart(2, '0')}`;
+            if (!monthlyMap.has(monthKey)) {
+                monthlyMap.set(monthKey, {
+                    monthKey,
+                    label: `${monthNames[m]} ${y}`,
+                    invoiceCount: 0,
+                    cafeCount: 0,
+                    membershipTaxable: 0,
+                    cafeTaxable: 0,
+                    totalTaxable: 0,
+                    cgst: 0,
+                    sgst: 0,
+                    totalGst: 0,
+                    grossTotal: 0,
+                    collected: 0,
+                    outflow: 0,
+                    netProfit: 0,
+                });
+            }
+            return monthlyMap.get(monthKey);
+        };
         const invoiceLedger = invoices.map((inv) => {
-            const base = Number(inv.amount || 0);
-            const discVal = inv.discount > 0
-                ? inv.discountType === 'PERCENTAGE'
-                    ? (base * inv.discount) / 100
-                    : inv.discount
-                : 0;
-            const taxable = Math.max(0, base - discVal);
-            const cgst = Number(inv.cgst || 0);
-            const sgst = Number(inv.sgst || 0);
+            const rawAmount = Number(inv.amount || 0);
+            const discSetting = Number(inv.discount || 0);
             const lateFee = Number(inv.lateFee || 0);
-            const total = Number(inv.totalAmount > 0 ? inv.totalAmount : taxable + cgst + sgst + lateFee);
-            const paid = Number(inv.paidAmount || 0);
-            const due = Math.max(0, total - paid);
-            const isB2B = Boolean(inv.memberGstNumber && inv.memberGstNumber.trim());
+            const rawGst = Number(inv.gstAmount || 0);
+            let cgst = Number(inv.cgst || 0);
+            let sgst = Number(inv.sgst || 0);
+            if (cgst === 0 && sgst === 0 && rawGst > 0) {
+                cgst = this.round2(rawGst / 2);
+                sgst = this.round2(rawGst / 2);
+            }
+            const gstTotal = this.round2(cgst + sgst);
+            const total = this.round2(Number(inv.totalAmount > 0 ? inv.totalAmount : rawAmount + gstTotal + lateFee));
+            const isOldNetAmount = Math.abs(total - (rawAmount + gstTotal + lateFee)) < 0.1;
+            let base = rawAmount;
+            let discVal = 0;
+            if (discSetting > 0) {
+                if (isOldNetAmount) {
+                    if (inv.discountType === 'PERCENTAGE' && discSetting < 100) {
+                        base = rawAmount / (1 - discSetting / 100);
+                        discVal = base * (discSetting / 100);
+                    }
+                    else {
+                        discVal = discSetting;
+                        base = rawAmount + discSetting;
+                    }
+                }
+                else {
+                    discVal =
+                        inv.discountType === 'PERCENTAGE' ? (base * discSetting) / 100 : discSetting;
+                }
+            }
+            base = this.round2(base);
+            discVal = this.round2(discVal);
+            const taxable = this.round2(Math.max(0, base - discVal));
+            let paid = Number(inv.paidAmount || 0);
+            if (paid === 0 && String(inv.status || '').toUpperCase() === 'PAID') {
+                paid = total;
+            }
+            paid = this.round2(paid);
+            const due = this.round2(Math.max(0, total - paid));
+            const isB2B = Boolean(inv.memberGstNumber && String(inv.memberGstNumber).trim());
             invBase += base;
             invDiscount += discVal;
             invTaxable += taxable;
@@ -764,25 +944,40 @@ let ReportsService = class ReportsService {
                 paymentModes[mode].count += 1;
                 paymentModes[mode].amount += paid;
             }
+            const mb = ensureMonthBucket(inv.paidDate || inv.createdAt);
+            mb.invoiceCount += 1;
+            mb.membershipTaxable = this.round2(mb.membershipTaxable + taxable);
+            mb.totalTaxable = this.round2(mb.totalTaxable + taxable);
+            mb.cgst = this.round2(mb.cgst + cgst);
+            mb.sgst = this.round2(mb.sgst + sgst);
+            mb.totalGst = this.round2(mb.totalGst + gstTotal);
+            mb.grossTotal = this.round2(mb.grossTotal + total);
+            mb.collected = this.round2(mb.collected + paid);
+            const cleanLast = inv.member?.lastName && inv.member.lastName !== '-' ? inv.member.lastName : '';
+            const memberName = inv.member
+                ? `${inv.member.firstName || ''} ${cleanLast}`.trim() || 'Unknown'
+                : 'Unknown';
             return {
                 id: inv.id,
                 invoiceNumber: inv.invoiceNumber || inv.id.slice(0, 8).toUpperCase(),
                 invoiceDate: inv.createdAt,
                 paidDate: inv.paidDate,
                 memberCode: inv.member?.memberId || 'N/A',
-                memberName: inv.member
-                    ? `${inv.member.firstName} ${inv.member.lastName}`.trim()
-                    : 'Unknown',
-                memberGstin: inv.memberGstNumber || '',
+                memberName,
+                memberPhone: inv.member?.mobile || '',
+                memberGstin: inv.memberGstNumber || inv.member?.gstNumber || '',
+                memberPan: inv.memberPanNumber || inv.member?.panNumber || '',
                 supplyType: isB2B ? 'B2B' : 'B2C',
-                planName: inv.plan?.name || 'Custom / Membership',
+                planName: inv.plan?.name ||
+                    inv.subscription?.plan?.name ||
+                    (this.isPtInvoice(inv) ? 'Personal Training' : 'Membership / Bill'),
                 base,
                 discount: discVal,
                 taxable,
-                gstRate: inv.gstRate ?? 18,
+                gstRate: inv.gstRate ?? 5,
                 cgst,
                 sgst,
-                totalGst: cgst + sgst,
+                totalGst: gstTotal,
                 lateFee,
                 total,
                 paid,
@@ -800,11 +995,15 @@ let ReportsService = class ReportsService {
         const cafeLedger = cafeOrders.map((ord) => {
             const subtotal = Number(ord.subtotal || ord.totalAmount || 0);
             const disc = Number(ord.discount || 0);
-            const taxable = Math.max(0, subtotal - disc);
-            const cgst = Number(ord.cgst || 0);
-            const sgst = Number(ord.sgst || 0);
-            const total = Number(ord.totalAmount || 0);
-            const paid = Number(ord.paidAmount || 0);
+            const taxable = this.round2(Math.max(0, subtotal - disc));
+            const cgst = this.round2(Number(ord.cgst || 0));
+            const sgst = this.round2(Number(ord.sgst || 0));
+            const total = this.round2(Number(ord.totalAmount || 0));
+            let paid = Number(ord.paidAmount || 0);
+            if (paid === 0 && (ord.paymentStatus === 'PAID' || ord.status === 'COMPLETED')) {
+                paid = total;
+            }
+            paid = this.round2(paid);
             cafeTaxable += taxable;
             cafeCgst += cgst;
             cafeSgst += sgst;
@@ -817,6 +1016,15 @@ let ReportsService = class ReportsService {
                 paymentModes[mode].count += 1;
                 paymentModes[mode].amount += paid;
             }
+            const mb = ensureMonthBucket(ord.createdAt);
+            mb.cafeCount += 1;
+            mb.cafeTaxable = this.round2(mb.cafeTaxable + taxable);
+            mb.totalTaxable = this.round2(mb.totalTaxable + taxable);
+            mb.cgst = this.round2(mb.cgst + cgst);
+            mb.sgst = this.round2(mb.sgst + sgst);
+            mb.totalGst = this.round2(mb.totalGst + cgst + sgst);
+            mb.grossTotal = this.round2(mb.grossTotal + total);
+            mb.collected = this.round2(mb.collected + paid);
             return {
                 orderNumber: ord.orderNumber,
                 date: ord.createdAt,
@@ -830,70 +1038,103 @@ let ReportsService = class ReportsService {
                 paymentMethod: ord.paymentMethod || 'N/A',
             };
         });
-        const totalExpenses = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
-        const totalPayroll = payrolls.reduce((s, p) => s + Number(p.netPay || 0), 0);
-        const totalOutflow = totalExpenses + totalPayroll;
-        const totalTaxableRevenue = invTaxable + cafeTaxable;
-        const totalCgst = invCgst + cafeCgst;
-        const totalSgst = invSgst + cafeSgst;
-        const totalGstLiability = totalCgst + totalSgst;
-        const totalGrossInvoiced = invTotal + cafeTotal;
-        const totalCollected = invPaid + cafePaid;
-        const totalReceivable = invDue + Math.max(0, cafeTotal - cafePaid);
+        expenses.forEach((exp) => {
+            const mb = ensureMonthBucket(exp.date);
+            mb.outflow = this.round2(mb.outflow + Number(exp.amount || 0));
+        });
+        payrolls.forEach((pay) => {
+            const mb = ensureMonthBucket(pay.createdAt);
+            mb.outflow = this.round2(mb.outflow + Number(pay.netPay || 0));
+        });
+        const monthlySummary = Array.from(monthlyMap.values())
+            .sort((a, b) => a.monthKey.localeCompare(b.monthKey))
+            .map((mb) => ({
+            ...mb,
+            netProfit: this.round2(mb.totalTaxable - mb.outflow),
+        }));
+        const totalExpenses = this.round2(expenses.reduce((s, e) => s + Number(e.amount || 0), 0));
+        const totalPayroll = this.round2(payrolls.reduce((s, p) => s + Number(p.netPay || 0), 0));
+        const totalOutflow = this.round2(totalExpenses + totalPayroll);
+        const totalTaxableRevenue = this.round2(invTaxable + cafeTaxable);
+        const totalCgst = this.round2(invCgst + cafeCgst);
+        const totalSgst = this.round2(invSgst + cafeSgst);
+        const totalGstLiability = this.round2(totalCgst + totalSgst);
+        const totalGrossInvoiced = this.round2(invTotal + cafeTotal);
+        const totalCollected = this.round2(invPaid + cafePaid);
+        const totalReceivable = this.round2(invDue + Math.max(0, cafeTotal - cafePaid));
+        let effectiveStart = start || new Date();
+        if (!start) {
+            const allDates = [
+                ...invoices.map((i) => new Date(i.paidDate || i.createdAt)),
+                ...cafeOrders.map((c) => new Date(c.createdAt)),
+                ...expenses.map((e) => new Date(e.date)),
+            ].filter((d) => !Number.isNaN(d.getTime()));
+            if (allDates.length > 0) {
+                effectiveStart = new Date(Math.min(...allDates.map((d) => d.getTime())));
+            }
+        }
         return {
             company: {
-                name: company?.companyName || 'Atlas Fitness',
-                gstin: company?.gstNumber || 'Not Configured',
-                address: company?.address || '',
-                email: company?.email || '',
-                phone: company?.companyContact || '',
+                name: branding.companyName,
+                gstin: branding.gstNumber,
+                address: branding.address,
+                email: branding.email,
+                phone: branding.companyContact,
             },
-            period: { timeframe, startDate: start, endDate: end },
+            period: { timeframe, purpose, label, startDate: effectiveStart, endDate: end },
             summary: {
-                membershipBase: invBase,
-                membershipDiscount: invDiscount,
-                membershipTaxable: invTaxable,
-                cafeTaxable,
+                membershipBase: this.round2(invBase),
+                membershipDiscount: this.round2(invDiscount),
+                membershipTaxable: this.round2(invTaxable),
+                cafeTaxable: this.round2(cafeTaxable),
                 totalTaxableRevenue,
                 totalCgst,
                 totalSgst,
                 totalGstLiability,
-                invLateFee,
+                invLateFee: this.round2(invLateFee),
                 totalGrossInvoiced,
                 totalCollected,
                 totalReceivable,
                 operatingExpenses: totalExpenses,
                 payrollExpense: totalPayroll,
                 totalOutflow,
-                netAccrualProfit: totalTaxableRevenue - totalOutflow,
-                netCashFlow: totalCollected - totalOutflow,
+                netAccrualProfit: this.round2(totalTaxableRevenue - totalOutflow),
+                netCashFlow: this.round2(totalCollected - totalOutflow),
             },
             gstBreakdown: { b2b, b2c },
             paymentModes: Object.entries(paymentModes).map(([mode, v]) => ({
                 mode,
                 count: v.count,
-                amount: v.amount,
+                amount: this.round2(v.amount),
             })),
+            monthlySummary,
             invoiceLedger,
             cafeLedger,
             expenseLedger: expenses.map((e) => ({
                 date: e.date,
                 category: e.category?.name || 'General',
                 description: e.description || '',
-                amount: e.amount,
+                amount: this.round2(Number(e.amount || 0)),
             })),
         };
+    }
+    async exportAuditorDocx(params) {
+        const r = await this.getAuditorReport(params);
+        const buffer = await (0, auditor_document_helper_1.buildAuditorDocxBuffer)(r);
+        const filename = this.getAuditorExportFilename(params, 'docx');
+        return { buffer, filename };
     }
     async exportAuditorCsv(params) {
         const r = await this.getAuditorReport(params);
         const s = r.summary;
         const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
         const lines = [];
-        lines.push([esc('ATLAS FITNESS - CA AUDITOR & GST FINANCIAL REPORT')].join(','));
-        lines.push([esc('Company'), esc(r.company.name), esc('GSTIN'), esc(r.company.gstin)].join(','));
+        lines.push([esc(`${r.company.name} - CA AUDITOR, GST & IT FINANCIAL REPORT`)].join(','));
+        lines.push([esc('Company'), esc(r.company.name), esc('GSTIN'), esc(r.company.gstin), esc('Phone'), esc(r.company.phone)].join(','));
+        lines.push([esc('Address'), esc(r.company.address)].join(','));
         lines.push([
             esc('Period'),
-            esc(`${new Date(r.period.startDate).toLocaleDateString('en-IN')} to ${new Date(r.period.endDate).toLocaleDateString('en-IN')}`),
+            esc(`${r.period.label} (${new Date(r.period.startDate).toLocaleDateString('en-IN')} to ${new Date(r.period.endDate).toLocaleDateString('en-IN')})`),
         ].join(','));
         lines.push('');
         lines.push([esc('SECTION A: EXECUTIVE P&L & TAX SUMMARY (INR)')].join(','));
@@ -925,13 +1166,57 @@ let ReportsService = class ReportsService {
             lines.push([esc(pm.mode), pm.count, pm.amount.toFixed(2)].join(','));
         }
         lines.push('');
-        lines.push([esc('SECTION D: ITEMIZED INVOICE LEDGER')].join(','));
+        if (r.monthlySummary.length > 0) {
+            lines.push([esc('SECTION D: MONTH-BY-MONTH GST & IT SUMMARY')].join(','));
+            lines.push([
+                'Month', 'Bills', 'Membership Taxable', 'Cafe Taxable', 'Total Taxable',
+                'CGST', 'SGST', 'Total GST', 'Gross Total', 'Collected', 'Outflow', 'Net Profit',
+            ].map(esc).join(','));
+            for (const mb of r.monthlySummary) {
+                lines.push([
+                    esc(mb.label),
+                    mb.invoiceCount + mb.cafeCount,
+                    mb.membershipTaxable.toFixed(2),
+                    mb.cafeTaxable.toFixed(2),
+                    mb.totalTaxable.toFixed(2),
+                    mb.cgst.toFixed(2),
+                    mb.sgst.toFixed(2),
+                    mb.totalGst.toFixed(2),
+                    mb.grossTotal.toFixed(2),
+                    mb.collected.toFixed(2),
+                    mb.outflow.toFixed(2),
+                    mb.netProfit.toFixed(2),
+                ].join(','));
+            }
+            lines.push('');
+        }
+        lines.push([esc('SECTION E: ITEMIZED INVOICE LEDGER')].join(','));
         lines.push([
-            'Invoice #', 'Invoice Date', 'Paid Date', 'Member ID', 'Member Name', 'Member GSTIN',
+            'Invoice #', 'Invoice Date', 'Paid Date', 'Member ID', 'Member Name', 'Member GSTIN', 'Member PAN',
             'Supply', 'Plan', 'Base', 'Discount', 'Taxable Value', 'GST %', 'CGST', 'SGST',
             'Total GST', 'Late Fee', 'Grand Total', 'Paid', 'Balance Due', 'Status', 'Method', 'Txn Ref',
         ].map(esc).join(','));
+        let tBase = 0;
+        let tDisc = 0;
+        let tTax = 0;
+        let tCgst = 0;
+        let tSgst = 0;
+        let tGst = 0;
+        let tLate = 0;
+        let tTotal = 0;
+        let tPaid = 0;
+        let tDue = 0;
         for (const inv of r.invoiceLedger) {
+            tBase += inv.base;
+            tDisc += inv.discount;
+            tTax += inv.taxable;
+            tCgst += inv.cgst;
+            tSgst += inv.sgst;
+            tGst += inv.totalGst;
+            tLate += inv.lateFee;
+            tTotal += inv.total;
+            tPaid += inv.paid;
+            tDue += inv.due;
             lines.push([
                 esc(inv.invoiceNumber),
                 esc(new Date(inv.invoiceDate).toLocaleDateString('en-IN')),
@@ -939,6 +1224,7 @@ let ReportsService = class ReportsService {
                 esc(inv.memberCode),
                 esc(inv.memberName),
                 esc(inv.memberGstin),
+                esc(inv.memberPan || ''),
                 esc(inv.supplyType),
                 esc(inv.planName),
                 inv.base.toFixed(2),
@@ -957,76 +1243,50 @@ let ReportsService = class ReportsService {
                 esc(inv.transactionRef),
             ].join(','));
         }
+        lines.push([
+            esc('TOTALS'), '', '', '', '', '', '', '', '',
+            tBase.toFixed(2), tDisc.toFixed(2), tTax.toFixed(2), '',
+            tCgst.toFixed(2), tSgst.toFixed(2), tGst.toFixed(2), tLate.toFixed(2),
+            tTotal.toFixed(2), tPaid.toFixed(2), tDue.toFixed(2), '', '', '',
+        ].join(','));
+        lines.push('');
+        if (r.cafeLedger.length > 0) {
+            lines.push([esc('SECTION F: CAFETERIA SALES LEDGER')].join(','));
+            lines.push(['Order #', 'Date', 'Customer', 'Taxable', 'CGST', 'SGST', 'Total', 'Paid', 'Status', 'Method'].map(esc).join(','));
+            for (const c of r.cafeLedger) {
+                lines.push([
+                    esc(c.orderNumber),
+                    esc(new Date(c.date).toLocaleDateString('en-IN')),
+                    esc(c.customerName),
+                    c.taxable.toFixed(2),
+                    c.cgst.toFixed(2),
+                    c.sgst.toFixed(2),
+                    c.total.toFixed(2),
+                    c.paid.toFixed(2),
+                    esc(c.paymentStatus),
+                    esc(c.paymentMethod),
+                ].join(','));
+            }
+            lines.push('');
+        }
+        lines.push([esc('SECTION G: OPERATING EXPENSES & PAYROLL SCHEDULE')].join(','));
+        lines.push(['Date', 'Category', 'Description', 'Amount (INR)'].map(esc).join(','));
+        for (const e of r.expenseLedger) {
+            lines.push([
+                esc(new Date(e.date).toLocaleDateString('en-IN')),
+                esc(e.category),
+                esc(e.description),
+                e.amount.toFixed(2),
+            ].join(','));
+        }
+        lines.push([esc('TOTAL OPERATING EXPENSES'), '', '', s.operatingExpenses.toFixed(2)].join(','));
+        lines.push([esc('STAFF PAYROLL'), '', '', s.payrollExpense.toFixed(2)].join(','));
+        lines.push([esc('TOTAL DEDUCTIBLE OUTFLOW'), '', '', s.totalOutflow.toFixed(2)].join(','));
         return '\uFEFF' + lines.join('\n');
     }
     async exportAuditorPdf(params) {
         const r = await this.getAuditorReport(params);
-        const s = r.summary;
-        return new Promise((resolve, reject) => {
-            try {
-                const doc = new pdfkit_1.default({ margin: 35, layout: 'landscape', size: 'A4' });
-                const chunks = [];
-                doc.on('data', (c) => chunks.push(c));
-                doc.on('end', () => resolve(Buffer.concat(chunks)));
-                doc.on('error', reject);
-                doc.fontSize(16).fillColor('#DC2626').text(r.company.name, { align: 'center' });
-                doc.fontSize(9).fillColor('#475569').text(`GSTIN: ${r.company.gstin} | ${r.company.address}`, { align: 'center' });
-                doc.moveDown(0.3);
-                doc.fontSize(13).fillColor('#0F172A').text('CA AUDITOR & GST FINANCIAL REPORT', { align: 'center' });
-                doc.fontSize(9).fillColor('#475569').text(`Period: ${new Date(r.period.startDate).toLocaleDateString('en-IN')} to ${new Date(r.period.endDate).toLocaleDateString('en-IN')} | Generated: ${new Date().toLocaleDateString('en-IN')}`, { align: 'center' });
-                doc.moveDown(0.8);
-                doc.fontSize(10.5).fillColor('#0F172A').text('Executive P&L & GST Summary', { underline: true });
-                doc.fontSize(9).fillColor('#334155');
-                doc.text(`Total Taxable Revenue: Rs. ${s.totalTaxableRevenue.toFixed(2)}  |  Output CGST: Rs. ${s.totalCgst.toFixed(2)}  |  Output SGST: Rs. ${s.totalSgst.toFixed(2)}  |  Total GST: Rs. ${s.totalGstLiability.toFixed(2)}`);
-                doc.text(`Gross Invoiced: Rs. ${s.totalGrossInvoiced.toFixed(2)}  |  Collected: Rs. ${s.totalCollected.toFixed(2)}  |  Receivable: Rs. ${s.totalReceivable.toFixed(2)}`);
-                doc.text(`Operating Expenses: Rs. ${s.operatingExpenses.toFixed(2)}  |  Payroll: Rs. ${s.payrollExpense.toFixed(2)}  |  Net Accrual Profit: Rs. ${s.netAccrualProfit.toFixed(2)}`);
-                doc.moveDown(0.8);
-                const drawHeader = (y) => {
-                    doc.rect(35, y, 770, 18).fill('#F1F5F9');
-                    doc.fillColor('#0F172A').fontSize(8);
-                    doc.text('Invoice #', 40, y + 5);
-                    doc.text('Date', 110, y + 5);
-                    doc.text('Member', 170, y + 5);
-                    doc.text('Type', 285, y + 5);
-                    doc.text('Taxable', 330, y + 5, { width: 65, align: 'right' });
-                    doc.text('CGST', 405, y + 5, { width: 55, align: 'right' });
-                    doc.text('SGST', 465, y + 5, { width: 55, align: 'right' });
-                    doc.text('Total', 525, y + 5, { width: 65, align: 'right' });
-                    doc.text('Paid', 595, y + 5, { width: 65, align: 'right' });
-                    doc.text('Due', 665, y + 5, { width: 60, align: 'right' });
-                    doc.text('Status', 735, y + 5);
-                };
-                let y = doc.y;
-                drawHeader(y);
-                y += 22;
-                doc.fontSize(8).fillColor('#334155');
-                for (const inv of r.invoiceLedger) {
-                    if (y > 540) {
-                        doc.addPage({ layout: 'landscape', margin: 35 });
-                        y = 40;
-                        drawHeader(y);
-                        y += 22;
-                        doc.fontSize(8).fillColor('#334155');
-                    }
-                    doc.text(inv.invoiceNumber, 40, y, { width: 68 });
-                    doc.text(new Date(inv.invoiceDate).toLocaleDateString('en-IN'), 110, y, { width: 58 });
-                    doc.text(inv.memberName.slice(0, 20), 170, y, { width: 112 });
-                    doc.text(inv.supplyType, 285, y, { width: 40 });
-                    doc.text(inv.taxable.toFixed(2), 330, y, { width: 65, align: 'right' });
-                    doc.text(inv.cgst.toFixed(2), 405, y, { width: 55, align: 'right' });
-                    doc.text(inv.sgst.toFixed(2), 465, y, { width: 55, align: 'right' });
-                    doc.text(inv.total.toFixed(2), 525, y, { width: 65, align: 'right' });
-                    doc.text(inv.paid.toFixed(2), 595, y, { width: 65, align: 'right' });
-                    doc.text(inv.due.toFixed(2), 665, y, { width: 60, align: 'right' });
-                    doc.text(inv.status, 735, y, { width: 65 });
-                    y += 16;
-                }
-                doc.end();
-            }
-            catch (err) {
-                reject(err);
-            }
-        });
+        return (0, auditor_document_helper_1.buildAuditorPdfBuffer)(r);
     }
 };
 exports.ReportsService = ReportsService;

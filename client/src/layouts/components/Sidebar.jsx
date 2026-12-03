@@ -58,6 +58,7 @@ export default function Sidebar() {
     'Operations': false,
     'Training': false,
     'Personal Trainers': true,
+    'Payroll & Finance': true,
     'Facilities': true,
   })
 
@@ -169,6 +170,7 @@ export default function Sidebar() {
         { name: "Analytics Dashboard", href: "/analytics", icon: BarChart2, roles: ['OWNER', 'MANAGER'] },
         { name: "Payroll", href: "/payroll", icon: Calculator, roles: ['OWNER', 'MANAGER'] },
         { name: "Comprehensive Reports", href: "/reports/comprehensive", icon: LayoutDashboard, roles: ['OWNER', 'MANAGER', 'ADMIN'] },
+        { name: "CA Auditor (GST / IT)", href: "/reports/auditor", icon: FileText, roles: ['OWNER', 'MANAGER', 'ADMIN'] },
         { name: "Sales Report", href: "/reports/sales", icon: LineChart, roles: ['OWNER', 'MANAGER'] },
         { name: "Finance Report", href: "/reports/finance", icon: IndianRupee, roles: ['OWNER', 'MANAGER'] },
       ]

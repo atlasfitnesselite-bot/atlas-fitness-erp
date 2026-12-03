@@ -56,6 +56,7 @@ export declare class ReportsController {
         }[] | undefined;
     }>;
     exportSalesCsv(res: Response, range?: string, startDate?: string, endDate?: string): Promise<void>;
+    exportSalesDocx(res: Response, range?: string, startDate?: string, endDate?: string): Promise<void>;
     exportSalesPdf(res: Response, range?: string, startDate?: string, endDate?: string): Promise<void>;
     getComprehensiveReport(timeframe: 'daily' | 'weekly' | 'monthly' | 'yearly', date: string): Promise<{
         timeframe: "daily" | "weekly" | "monthly" | "yearly";
@@ -95,103 +96,9 @@ export declare class ReportsController {
             };
         };
     }>;
-    getAuditorReport(timeframe?: string, date?: string, startDate?: string, endDate?: string): Promise<{
-        company: {
-            name: string;
-            gstin: string;
-            address: string;
-            email: string;
-            phone: string;
-        };
-        period: {
-            timeframe: string;
-            startDate: Date;
-            endDate: Date;
-        };
-        summary: {
-            membershipBase: number;
-            membershipDiscount: number;
-            membershipTaxable: number;
-            cafeTaxable: number;
-            totalTaxableRevenue: number;
-            totalCgst: number;
-            totalSgst: number;
-            totalGstLiability: number;
-            invLateFee: number;
-            totalGrossInvoiced: number;
-            totalCollected: number;
-            totalReceivable: number;
-            operatingExpenses: number;
-            payrollExpense: number;
-            totalOutflow: number;
-            netAccrualProfit: number;
-            netCashFlow: number;
-        };
-        gstBreakdown: {
-            b2b: {
-                count: number;
-                taxable: number;
-                cgst: number;
-                sgst: number;
-                total: number;
-            };
-            b2c: {
-                count: number;
-                taxable: number;
-                cgst: number;
-                sgst: number;
-                total: number;
-            };
-        };
-        paymentModes: {
-            mode: string;
-            count: number;
-            amount: number;
-        }[];
-        invoiceLedger: {
-            id: string;
-            invoiceNumber: string;
-            invoiceDate: Date;
-            paidDate: Date | null;
-            memberCode: string;
-            memberName: string;
-            memberGstin: string;
-            supplyType: string;
-            planName: string;
-            base: number;
-            discount: number;
-            taxable: number;
-            gstRate: number;
-            cgst: number;
-            sgst: number;
-            totalGst: number;
-            lateFee: number;
-            total: number;
-            paid: number;
-            due: number;
-            status: string;
-            paymentMethod: string;
-            transactionRef: string;
-        }[];
-        cafeLedger: {
-            orderNumber: string;
-            date: Date;
-            customerName: string;
-            taxable: number;
-            cgst: number;
-            sgst: number;
-            total: number;
-            paid: number;
-            paymentStatus: string;
-            paymentMethod: string;
-        }[];
-        expenseLedger: {
-            date: Date;
-            category: string;
-            description: string;
-            amount: number;
-        }[];
-    }>;
-    exportAuditorCsv(res: Response, timeframe?: string, date?: string, startDate?: string, endDate?: string): Promise<void>;
-    exportAuditorPdf(res: Response, timeframe?: string, date?: string, startDate?: string, endDate?: string): Promise<void>;
+    getAuditorReport(timeframe?: string, date?: string, startDate?: string, endDate?: string, month?: string, fy?: string, year?: string, purpose?: string): Promise<import("./auditor-document.helper").AuditorReportData>;
+    exportAuditorDocx(res: Response, timeframe?: string, date?: string, startDate?: string, endDate?: string, month?: string, fy?: string, year?: string, purpose?: string): Promise<void>;
+    exportAuditorCsv(res: Response, timeframe?: string, date?: string, startDate?: string, endDate?: string, month?: string, fy?: string, year?: string, purpose?: string): Promise<void>;
+    exportAuditorPdf(res: Response, timeframe?: string, date?: string, startDate?: string, endDate?: string, month?: string, fy?: string, year?: string, purpose?: string): Promise<void>;
+    private getAuditorFilename;
 }
