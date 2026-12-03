@@ -63,10 +63,10 @@ let PtController = class PtController {
     async updateSessionFeedback(id, clientFeedback) {
         return this.ptService.updateSessionFeedback(id, clientFeedback);
     }
-    async getTrainerStats(req) {
+    async getTrainerStats(req, trainerId) {
         if (!req.user || !req.user.id)
             throw new common_1.UnauthorizedException();
-        return this.ptService.getTrainerStats(req.user.id);
+        return this.ptService.getTrainerStats(req.user.id, req.user.roles || [], trainerId);
     }
     async getTrainerDashboard(req, trainerId, month) {
         if (!req.user || !req.user.id)
@@ -103,11 +103,16 @@ let PtController = class PtController {
         const photoUrl = `/uploads/pt/${file.filename}`;
         return this.ptService.addProgressPhoto(memberId, photoUrl);
     }
-    async getMyCommission(req) {
-        return this.ptService.getMyCommission(req.user.id);
+    async getMyCommission(req, trainerId) {
+        if (!req.user || !req.user.id)
+            throw new common_1.UnauthorizedException();
+        return this.ptService.getMyCommission(req.user.id, req.user.roles || [], trainerId);
     }
     async getCommission(trainerId) {
         return this.ptService.getCommission(trainerId);
+    }
+    async markCommissionPaid(id) {
+        return this.ptService.markCommissionPaid(id);
     }
     async createCommission(dto) {
         return this.ptService.createCommission(dto);
@@ -256,11 +261,12 @@ __decorate([
 ], PtController.prototype, "updateSessionFeedback", null);
 __decorate([
     (0, common_1.UseGuards)((0, passport_1.AuthGuard)('jwt'), roles_guard_1.RolesGuard),
-    (0, roles_decorator_1.Roles)('TRAINER'),
+    (0, roles_decorator_1.Roles)('TRAINER', 'OWNER', 'MANAGER'),
     (0, common_1.Get)('trainer/stats'),
     __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Query)('trainerId')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", Promise)
 ], PtController.prototype, "getTrainerStats", null);
 __decorate([
@@ -348,11 +354,12 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], PtController.prototype, "uploadProgressPhoto", null);
 __decorate([
-    (0, roles_decorator_1.Roles)('TRAINER'),
+    (0, roles_decorator_1.Roles)('TRAINER', 'OWNER', 'MANAGER'),
     (0, common_1.Get)('trainer/commission'),
     __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Query)('trainerId')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", Promise)
 ], PtController.prototype, "getMyCommission", null);
 __decorate([
@@ -363,6 +370,14 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", Promise)
 ], PtController.prototype, "getCommission", null);
+__decorate([
+    (0, roles_decorator_1.Roles)('OWNER', 'MANAGER'),
+    (0, common_1.Put)('commission/:id/pay'),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], PtController.prototype, "markCommissionPaid", null);
 __decorate([
     (0, roles_decorator_1.Roles)('OWNER', 'MANAGER'),
     (0, common_1.Post)('commission'),

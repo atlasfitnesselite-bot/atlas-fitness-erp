@@ -369,8 +369,9 @@ export declare class PtController {
     getTrainerStats(req: {
         user?: {
             id?: string;
+            roles?: string[];
         };
-    }): Promise<{
+    }, trainerId?: string): Promise<{
         completedSessions: number;
         cancelledSessions: number;
         upcomingSessions: number;
@@ -843,8 +844,24 @@ export declare class PtController {
         memberId: string;
         photoUrl: string;
     }>;
-    getMyCommission(req: any): Promise<{
-        commissions: {
+    getMyCommission(req: {
+        user?: {
+            id?: string;
+            roles?: string[];
+        };
+    }, trainerId?: string): Promise<{
+        commissions: ({
+            trainer: {
+                id: string;
+                email: string;
+                userId: string | null;
+                employeeId: string;
+                firstName: string;
+                lastName: string;
+                mobile: string | null;
+                status: string;
+            };
+        } & {
             month: number | null;
             year: number | null;
             id: string;
@@ -854,7 +871,7 @@ export declare class PtController {
             trainerId: string;
             sourceId: string;
             amount: number;
-        }[];
+        })[];
         summary: {
             totalEarned: number;
             totalPending: number;
@@ -862,7 +879,18 @@ export declare class PtController {
         };
     }>;
     getCommission(trainerId: string): Promise<{
-        commissions: {
+        commissions: ({
+            trainer: {
+                id: string;
+                email: string;
+                userId: string | null;
+                employeeId: string;
+                firstName: string;
+                lastName: string;
+                mobile: string | null;
+                status: string;
+            };
+        } & {
             month: number | null;
             year: number | null;
             id: string;
@@ -872,12 +900,34 @@ export declare class PtController {
             trainerId: string;
             sourceId: string;
             amount: number;
-        }[];
+        })[];
         summary: {
             totalEarned: number;
             totalPending: number;
             totalPaid: number;
         };
+    }>;
+    markCommissionPaid(id: string): Promise<{
+        trainer: {
+            id: string;
+            email: string;
+            userId: string | null;
+            employeeId: string;
+            firstName: string;
+            lastName: string;
+            mobile: string | null;
+            status: string;
+        };
+    } & {
+        month: number | null;
+        year: number | null;
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        status: string;
+        trainerId: string;
+        sourceId: string;
+        amount: number;
     }>;
     createCommission(dto: CreateCommissionDto): Promise<{
         month: number | null;

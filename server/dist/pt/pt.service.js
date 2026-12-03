@@ -311,13 +311,34 @@ let PtService = class PtService {
         }
         return updatedSession;
     }
-    async getTrainerStats(userId) {
-        const employee = await this.prisma.employee.findUnique({ where: { userId } });
-        if (!employee)
-            throw new common_1.NotFoundException('Employee not found for this user');
-        const sessions = await this.prisma.pTSession.findMany({
-            where: { trainerId: employee.id },
-        });
+    async getTrainerStats(userId, roles = [], trainerIdParam) {
+        const isAdmin = roles.includes('OWNER') || roles.includes('MANAGER');
+        let filterTrainerId = undefined;
+        if (isAdmin) {
+            if (trainerIdParam && trainerIdParam !== 'ALL') {
+                filterTrainerId = trainerIdParam;
+            }
+        }
+        else {
+            const employee = await this.prisma.employee.findUnique({ where: { userId } });
+            if (!employee) {
+                return {
+                    completedSessions: 0,
+                    cancelledSessions: 0,
+                    upcomingSessions: 0,
+                    totalClients: 0,
+                    totalEarnings: 0,
+                    performanceScore: 0,
+                    sessionsThisMonth: 0,
+                };
+            }
+            filterTrainerId = employee.id;
+        }
+        const whereClause = filterTrainerId ? { trainerId: filterTrainerId } : {};
+        const [sessions, commissions] = await Promise.all([
+            this.prisma.pTSession.findMany({ where: whereClause }),
+            this.prisma.trainerCommission.findMany({ where: whereClause }),
+        ]);
         const completedSessions = sessions.filter(s => s.status === 'COMPLETED').length;
         const cancelledSessions = sessions.filter(s => s.status === 'CANCELLED' || s.status === 'NO_SHOW').length;
         const upcomingSessions = sessions.filter(s => s.status === 'SCHEDULED' && new Date(s.date) >= new Date()).length;
@@ -327,9 +348,6 @@ let PtService = class PtService {
             const d = new Date(s.date);
             return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
         }).length;
-        const commissions = await this.prisma.trainerCommission.findMany({
-            where: { trainerId: employee.id },
-        });
         const totalEarnings = commissions.reduce((sum, c) => sum + c.amount, 0);
         const noShowSessions = cancelledSessions;
         const performanceScore = (completedSessions + noShowSessions) > 0
@@ -954,27 +972,53 @@ let PtService = class PtService {
         });
     }
     async getCommission(trainerId) {
+        const where = !trainerId || trainerId === 'ALL' ? {} : { trainerId };
         const commissions = await this.prisma.trainerCommission.findMany({
-            where: { trainerId },
+            where,
+            include: {
+                trainer: { select: prisma_selects_1.SLIM_EMPLOYEE_SELECT },
+            },
             orderBy: { createdAt: 'desc' },
         });
-        const totalEarned = commissions.reduce((sum, c) => sum + c.amount, 0);
-        const totalPending = commissions.filter(c => c.status === 'PENDING').reduce((sum, c) => sum + c.amount, 0);
-        const totalPaid = commissions.filter(c => c.status === 'PAID').reduce((sum, c) => sum + c.amount, 0);
+        const totalEarned = commissions.reduce((sum, c) => sum + Number(c.amount || 0), 0);
+        const totalPending = commissions
+            .filter((c) => c.status === 'PENDING')
+            .reduce((sum, c) => sum + Number(c.amount || 0), 0);
+        const totalPaid = commissions
+            .filter((c) => c.status === 'PAID')
+            .reduce((sum, c) => sum + Number(c.amount || 0), 0);
         return {
             commissions,
             summary: {
                 totalEarned,
                 totalPending,
                 totalPaid,
-            }
+            },
         };
     }
-    async getMyCommission(userId) {
+    async getMyCommission(userId, roles = [], trainerIdParam) {
+        const isAdmin = roles.includes('OWNER') || roles.includes('MANAGER');
+        if (isAdmin) {
+            return this.getCommission(trainerIdParam || 'ALL');
+        }
         const employee = await this.prisma.employee.findUnique({ where: { userId } });
-        if (!employee)
-            throw new common_1.NotFoundException('Employee not found');
+        if (!employee) {
+            return {
+                commissions: [],
+                summary: { totalEarned: 0, totalPending: 0, totalPaid: 0 },
+            };
+        }
         return this.getCommission(employee.id);
+    }
+    async markCommissionPaid(id) {
+        const existing = await this.prisma.trainerCommission.findUnique({ where: { id } });
+        if (!existing)
+            throw new common_1.NotFoundException('Commission record not found');
+        return this.prisma.trainerCommission.update({
+            where: { id },
+            data: { status: 'PAID' },
+            include: { trainer: { select: prisma_selects_1.SLIM_EMPLOYEE_SELECT } },
+        });
     }
     async createCommission(dto) {
         const trainer = await this.prisma.employee.findUnique({ where: { id: dto.trainerId } });

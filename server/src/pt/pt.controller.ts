@@ -99,11 +99,14 @@ export class PtController {
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  @Roles('TRAINER')
+  @Roles('TRAINER', 'OWNER', 'MANAGER')
   @Get('trainer/stats')
-  async getTrainerStats(@Req() req: { user?: { id?: string } }) {
+  async getTrainerStats(
+    @Req() req: { user?: { id?: string; roles?: string[] } },
+    @Query('trainerId') trainerId?: string,
+  ) {
     if (!req.user || !req.user.id) throw new UnauthorizedException();
-    return this.ptService.getTrainerStats(req.user.id);
+    return this.ptService.getTrainerStats(req.user.id, req.user.roles || [], trainerId);
   }
 
   @UseGuards(AuthGuard('jwt'), RolesGuard)
@@ -192,16 +195,26 @@ export class PtController {
     return this.ptService.addProgressPhoto(memberId, photoUrl);
   }
 
-  @Roles('TRAINER')
+  @Roles('TRAINER', 'OWNER', 'MANAGER')
   @Get('trainer/commission')
-  async getMyCommission(@Req() req: any) {
-    return this.ptService.getMyCommission(req.user.id);
+  async getMyCommission(
+    @Req() req: { user?: { id?: string; roles?: string[] } },
+    @Query('trainerId') trainerId?: string,
+  ) {
+    if (!req.user || !req.user.id) throw new UnauthorizedException();
+    return this.ptService.getMyCommission(req.user.id, req.user.roles || [], trainerId);
   }
 
   @Roles('OWNER', 'MANAGER')
   @Get('commission/:trainerId')
   async getCommission(@Param('trainerId') trainerId: string) {
     return this.ptService.getCommission(trainerId);
+  }
+
+  @Roles('OWNER', 'MANAGER')
+  @Put('commission/:id/pay')
+  async markCommissionPaid(@Param('id') id: string) {
+    return this.ptService.markCommissionPaid(id);
   }
 
   @Roles('OWNER', 'MANAGER')

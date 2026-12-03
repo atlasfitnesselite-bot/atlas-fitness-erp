@@ -1,22 +1,35 @@
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useAuthStore } from "@/store/useAuthStore"
 import api from "../../lib/api"
 import { Activity, Target, Trophy, CheckCircle, XCircle, Loader2 } from "lucide-react"
 
 export default function TrainerPerformance() {
-  const { user } = useAuthStore()
+  const { hasRole } = useAuthStore()
+  const isAdmin = hasRole("OWNER") || hasRole("MANAGER")
   const [stats, setStats] = useState(null)
+  const [trainers, setTrainers] = useState([])
+  const [selectedTrainerId, setSelectedTrainerId] = useState("ALL")
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetchStats()
-  }, [])
+    if (isAdmin) {
+      api.get("/api/pt/trainers")
+        .then((res) => setTrainers(Array.isArray(res.data) ? res.data : res.data?.data || []))
+        .catch(() => {})
+    }
+  }, [isAdmin])
 
-  const fetchStats = async () => {
+  useEffect(() => {
+    fetchStats(isAdmin ? selectedTrainerId : undefined)
+  }, [isAdmin, selectedTrainerId])
+
+  const fetchStats = async (trainerId) => {
     setLoading(true)
     try {
-      const res = await api.get("/api/pt/trainer/stats")
+      const params = trainerId ? { trainerId } : {}
+      const res = await api.get("/api/pt/trainer/stats", { params })
       setStats(res.data)
     } catch (error) {
       console.error("Error fetching stats", error)
@@ -25,7 +38,7 @@ export default function TrainerPerformance() {
     }
   }
 
-  if (loading) {
+  if (loading && !stats) {
     return <div className="p-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-red-600" /></div>
   }
 
@@ -35,9 +48,28 @@ export default function TrainerPerformance() {
 
   return (
     <div className="p-8 max-w-6xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Trainer Performance</h1>
-        <p className="text-muted-foreground">Track your PT session metrics, client retention, and overall performance.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Trainer Performance</h1>
+          <p className="text-muted-foreground">Track PT session metrics, client retention, and overall performance.</p>
+        </div>
+        {isAdmin && (
+          <div className="w-full sm:w-64">
+            <Select value={selectedTrainerId} onValueChange={setSelectedTrainerId}>
+              <SelectTrigger className="bg-card border-border">
+                <SelectValue placeholder="Select Trainer" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Trainers (Overall)</SelectItem>
+                {trainers.map((t) => (
+                  <SelectItem key={t.id} value={t.id.toString()}>
+                    {t.firstName} {t.lastName && t.lastName !== "-" ? t.lastName : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
