@@ -128,6 +128,7 @@ export declare class SearchController {
             notes: string | null;
             location: string | null;
             category: string;
+            photoUrl: string | null;
             equipmentId: string;
             brand: string | null;
             model: string | null;

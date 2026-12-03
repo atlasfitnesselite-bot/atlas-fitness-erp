@@ -2,7 +2,19 @@ import { EquipmentService } from './equipment.service';
 export declare class EquipmentController {
     private readonly equipmentService;
     constructor(equipmentService: EquipmentService);
-    getEquipment(category?: string, status?: string, location?: string): Promise<{
+    getEquipment(category?: string, status?: string, location?: string): Promise<({
+        _count: {
+            faultReports: number;
+        };
+        faultReports: {
+            id: string;
+            createdAt: Date;
+            description: string;
+            status: string;
+            photoUrl: string | null;
+            severity: string;
+        }[];
+    } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
@@ -11,6 +23,7 @@ export declare class EquipmentController {
         notes: string | null;
         location: string | null;
         category: string;
+        photoUrl: string | null;
         equipmentId: string;
         brand: string | null;
         model: string | null;
@@ -20,7 +33,7 @@ export declare class EquipmentController {
         lastServiceDate: Date | null;
         nextServiceDate: Date | null;
         qrCode: string | null;
-    }[]>;
+    })[]>;
     createEquipment(data: any): Promise<{
         id: string;
         createdAt: Date;
@@ -30,6 +43,7 @@ export declare class EquipmentController {
         notes: string | null;
         location: string | null;
         category: string;
+        photoUrl: string | null;
         equipmentId: string;
         brand: string | null;
         model: string | null;
@@ -49,6 +63,7 @@ export declare class EquipmentController {
         notes: string | null;
         location: string | null;
         category: string;
+        photoUrl: string | null;
         equipmentId: string;
         brand: string | null;
         model: string | null;
@@ -65,15 +80,18 @@ export declare class EquipmentController {
         updatedAt: Date;
         description: string;
         status: string;
+        photoUrl: string | null;
         equipmentId: string;
         resolvedAt: Date | null;
         reportedBy: string;
         severity: string;
+        resolvedPhotoUrl: string | null;
         technicianNotes: string | null;
     }[]>;
     reportFault(id: string, data: any, req: {
         user?: {
             id?: string;
+            email?: string;
         };
     }): Promise<{
         id: string;
@@ -81,22 +99,30 @@ export declare class EquipmentController {
         updatedAt: Date;
         description: string;
         status: string;
+        photoUrl: string | null;
         equipmentId: string;
         resolvedAt: Date | null;
         reportedBy: string;
         severity: string;
+        resolvedPhotoUrl: string | null;
         technicianNotes: string | null;
     }>;
-    resolveFault(faultId: string, technicianNotes?: string): Promise<{
+    resolveFault(faultId: string, body: {
+        technicianNotes?: string;
+        resolvedPhotoUrl?: string;
+        nextServiceDate?: string;
+    }): Promise<{
         id: string;
         createdAt: Date;
         updatedAt: Date;
         description: string;
         status: string;
+        photoUrl: string | null;
         equipmentId: string;
         resolvedAt: Date | null;
         reportedBy: string;
         severity: string;
+        resolvedPhotoUrl: string | null;
         technicianNotes: string | null;
     }>;
 }

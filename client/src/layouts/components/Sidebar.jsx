@@ -207,20 +207,26 @@ export default function Sidebar() {
           : "hidden md:flex relative w-20 flex-shrink-0"
       )}
     >
-      <div className="flex h-16 items-center justify-center border-b border-border px-4 flex-shrink-0">
-        {sidebarOpen ? (
-          <img
-            src="/atlas-logo.png"
-            alt="Atlas Fitness"
-            className="h-10 w-auto max-w-[165px] object-contain"
-          />
-        ) : (
-          <img
-            src="/atlas-logo.png"
-            alt="AF"
-            className="h-7 w-auto object-contain"
-          />
-        )}
+      <div className="flex h-20 items-center justify-center border-b border-border px-4 flex-shrink-0 bg-card/95">
+        <Link
+          to="/"
+          onClick={handleLinkClick}
+          className="flex h-full w-full items-center justify-center focus:outline-none"
+        >
+          {sidebarOpen ? (
+            <img
+              src="/atlas-logo.png"
+              alt="Atlas Fitness"
+              className="h-14 w-auto max-w-[196px] object-contain mx-auto block"
+            />
+          ) : (
+            <img
+              src="/atlas-logo.png"
+              alt="AF"
+              className="h-9 w-auto max-w-[56px] object-contain mx-auto block"
+            />
+          )}
+        </Link>
       </div>
 
       <div className="py-4 px-3 flex flex-col gap-2 flex-1 overflow-y-auto no-scrollbar">

@@ -38,10 +38,10 @@ let EquipmentController = class EquipmentController {
     async reportFault(id, data, req) {
         if (!req.user || !req.user.id)
             throw new common_1.UnauthorizedException();
-        return this.equipmentService.reportFault(id, data, req.user.id);
+        return this.equipmentService.reportFault(id, data, req.user.id || req.user.email);
     }
-    async resolveFault(faultId, technicianNotes) {
-        return this.equipmentService.resolveFault(faultId, technicianNotes);
+    async resolveFault(faultId, body) {
+        return this.equipmentService.resolveFault(faultId, body);
     }
 };
 exports.EquipmentController = EquipmentController;
@@ -91,9 +91,9 @@ __decorate([
     (0, roles_decorator_1.Roles)('OWNER', 'MANAGER'),
     (0, common_1.Put)('faults/:faultId/resolve'),
     __param(0, (0, common_1.Param)('faultId')),
-    __param(1, (0, common_1.Body)('technicianNotes')),
+    __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:paramtypes", [String, Object]),
     __metadata("design:returntype", Promise)
 ], EquipmentController.prototype, "resolveFault", null);
 exports.EquipmentController = EquipmentController = __decorate([

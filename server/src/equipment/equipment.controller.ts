@@ -39,18 +39,18 @@ export class EquipmentController {
   async reportFault(
     @Param('id') id: string,
     @Body() data: any,
-    @Req() req: { user?: { id?: string } },
+    @Req() req: { user?: { id?: string; email?: string } },
   ) {
     if (!req.user || !req.user.id) throw new UnauthorizedException();
-    return this.equipmentService.reportFault(id, data, req.user.id);
+    return this.equipmentService.reportFault(id, data, req.user.id || req.user.email);
   }
 
   @Roles('OWNER', 'MANAGER')
   @Put('faults/:faultId/resolve')
   async resolveFault(
     @Param('faultId') faultId: string,
-    @Body('technicianNotes') technicianNotes?: string,
+    @Body() body: { technicianNotes?: string; resolvedPhotoUrl?: string; nextServiceDate?: string },
   ) {
-    return this.equipmentService.resolveFault(faultId, technicianNotes);
+    return this.equipmentService.resolveFault(faultId, body);
   }
 }

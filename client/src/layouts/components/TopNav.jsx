@@ -179,7 +179,7 @@ export default function TopNav() {
   }
 
   return (
-    <header className="h-16 bg-card border-b border-border flex items-center justify-between px-4 md:px-6 shadow-sm z-10 flex-shrink-0">
+    <header className="h-20 bg-card border-b border-border flex items-center justify-between px-4 md:px-6 shadow-sm z-10 flex-shrink-0">
       <div className="flex items-center gap-4">
         <Button variant="ghost" size="icon" onClick={toggleSidebar} className="text-muted-foreground flex">
           <Menu className="h-5 w-5" />
