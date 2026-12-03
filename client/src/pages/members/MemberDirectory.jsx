@@ -300,6 +300,7 @@ const MemberDirectory = () => {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-16">S.No.</TableHead>
                 <TableHead>Member</TableHead>
                 <TableHead>Contact</TableHead>
                 <TableHead>Package / Months</TableHead>
@@ -312,24 +313,28 @@ const MemberDirectory = () => {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-8">
+                  <TableCell colSpan={8} className="text-center py-8">
                     Loading members...
                   </TableCell>
                 </TableRow>
               ) : members.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                     No members found.
                   </TableCell>
                 </TableRow>
               ) : (
-                members.map((member) => {
+                members.map((member, idx) => {
                   const callablePhone = getCallablePhone(member);
                   const latestSub = member.subscriptions?.[0];
                   const latestPlan = latestSub?.plan;
                   const months = latestPlan?.durationInMonths;
+                  const serialNo = String((page - 1) * limit + idx + 1).padStart(3, '0');
                   return (
                   <TableRow key={member.id}>
+                    <TableCell className="font-mono text-xs font-semibold text-muted-foreground">
+                      {serialNo}
+                    </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-3 whitespace-nowrap">
                         <Avatar>

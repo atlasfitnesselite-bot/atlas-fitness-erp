@@ -16,34 +16,43 @@ import { DocumentDto } from './document.dto';
 import { NoteDto } from './note.dto';
 
 class AddressDto {
+  @IsOptional()
   @IsString()
-  type: string;
+  type?: string;
 
+  @IsOptional()
   @IsString()
-  addressLine: string;
+  addressLine?: string;
 
+  @IsOptional()
   @IsString()
-  city: string;
+  city?: string;
 
+  @IsOptional()
   @IsString()
-  state: string;
+  state?: string;
 
+  @IsOptional()
   @IsString()
-  country: string;
+  country?: string;
 
+  @IsOptional()
   @IsString()
-  postalCode: string;
+  postalCode?: string;
 }
 
 class EmergencyContactDto {
+  @IsOptional()
   @IsString()
-  name: string;
+  name?: string;
 
+  @IsOptional()
   @IsString()
-  relationship: string;
+  relationship?: string;
 
+  @IsOptional()
   @IsString()
-  mobile: string;
+  mobile?: string;
 
   @IsOptional()
   @IsString()

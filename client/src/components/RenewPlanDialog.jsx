@@ -82,7 +82,7 @@ const RenewPlanDialog = ({
   const [createInvoice, setCreateInvoice] = useState(true);
   const [amount, setAmount] = useState('');
   const [discount, setDiscount] = useState('0');
-  const [discountType, setDiscountType] = useState('AMOUNT');
+  const [discountType, setDiscountType] = useState('PERCENTAGE');
   const [gstRate, setGstRate] = useState('5');
   const [lateFee, setLateFee] = useState('0');
   const [paymentStatus, setPaymentStatus] = useState('PAID');
@@ -190,7 +190,7 @@ const RenewPlanDialog = ({
     setCustomStartDate(toDateInput(new Date()));
     setCreateInvoice(true);
     setDiscount('0');
-    setDiscountType('AMOUNT');
+    setDiscountType('PERCENTAGE');
     setGstRate('5');
     setLateFee('0');
     setPaymentStatus('PAID');
@@ -654,11 +654,15 @@ const RenewPlanDialog = ({
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">Discount</Label>
+                    <Label className="text-xs">
+                      Discount ({discountType === 'PERCENTAGE' ? '%' : '₹'})
+                    </Label>
                     <div className="flex gap-1">
                       <Input
                         type="number"
                         min="0"
+                        max={discountType === 'PERCENTAGE' ? '100' : undefined}
+                        step="0.1"
                         value={discount}
                         onChange={(e) => setDiscount(e.target.value)}
                         className="w-full"
@@ -666,12 +670,17 @@ const RenewPlanDialog = ({
                       <select
                         value={discountType}
                         onChange={(e) => setDiscountType(e.target.value)}
-                        className="px-2 rounded-md border border-input bg-background text-xs"
+                        className="px-2 rounded-md border border-input bg-background text-xs font-semibold"
                       >
-                        <option value="AMOUNT">₹</option>
                         <option value="PERCENTAGE">%</option>
+                        <option value="AMOUNT">₹</option>
                       </select>
                     </div>
+                    {discountType === 'PERCENTAGE' && Number(discount || 0) > 0 && (
+                      <p className="text-[11px] text-emerald-400">
+                        {discount}% = -{formatInr(totals.discountVal)}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs">GST %</Label>

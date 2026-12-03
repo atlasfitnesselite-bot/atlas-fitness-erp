@@ -4,17 +4,17 @@ import { MeasurementDto } from './measurement.dto';
 import { DocumentDto } from './document.dto';
 import { NoteDto } from './note.dto';
 declare class AddressDto {
-    type: string;
-    addressLine: string;
-    city: string;
-    state: string;
-    country: string;
-    postalCode: string;
+    type?: string;
+    addressLine?: string;
+    city?: string;
+    state?: string;
+    country?: string;
+    postalCode?: string;
 }
 declare class EmergencyContactDto {
-    name: string;
-    relationship: string;
-    mobile: string;
+    name?: string;
+    relationship?: string;
+    mobile?: string;
     altMobile?: string;
     email?: string;
     address?: string;

@@ -61,6 +61,11 @@ const getCallablePhone = (member) => {
   return alt && !alt.startsWith('LEGACY-') ? alt : '';
 };
 
+const parseMemberSerial = (memberId) => {
+  const m = String(memberId || '').match(/(\d+)$/);
+  return m ? parseInt(m[1], 10) : Number.MAX_SAFE_INTEGER;
+};
+
 const isSubscriptionExpired = (sub) => {
   if (!sub) return false;
   if (sub.status === 'CANCELLED') return false;
@@ -91,6 +96,7 @@ export default function SubscriptionsDashboard() {
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
   const [isRenewDialogOpen, setIsRenewDialogOpen] = useState(false);
   const [renewTarget, setRenewTarget] = useState(null);
+  const [sortOrder, setSortOrder] = useState('SERIAL_ASC');
   
   // Forms state
   const [planForm, setPlanForm] = useState({
@@ -291,7 +297,7 @@ export default function SubscriptionsDashboard() {
 
   const filteredSubs = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    return subscriptions.filter((sub) => {
+    const list = subscriptions.filter((sub) => {
       if (selectedPlanFilter && sub.planId !== selectedPlanFilter) return false;
 
       if (statusFilter === 'ACTIVE' && (sub.status !== 'ACTIVE' || isSubscriptionExpired(sub))) return false;
@@ -315,7 +321,20 @@ export default function SubscriptionsDashboard() {
         planName.includes(q)
       );
     });
-  }, [subscriptions, selectedPlanFilter, statusFilter, searchTerm]);
+
+    return [...list].sort((a, b) => {
+      if (sortOrder === 'EXPIRY_DESC') {
+        return new Date(b.endDate || 0) - new Date(a.endDate || 0);
+      }
+      if (sortOrder === 'EXPIRY_ASC') {
+        return new Date(a.endDate || 0) - new Date(b.endDate || 0);
+      }
+      const serialA = parseMemberSerial(a.member?.memberId);
+      const serialB = parseMemberSerial(b.member?.memberId);
+      if (serialA !== serialB) return serialA - serialB;
+      return new Date(b.endDate || 0) - new Date(a.endDate || 0);
+    });
+  }, [subscriptions, selectedPlanFilter, statusFilter, searchTerm, sortOrder, activeMemberIds]);
 
   return (
     <div className="p-4 sm:p-8 space-y-6 animate-in fade-in duration-500">
@@ -417,11 +436,20 @@ export default function SubscriptionsDashboard() {
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input 
                       placeholder="Search name, ID, mobile, or plan..." 
-                      className="pl-9 w-[250px] bg-background/50" 
+                      className="pl-9 w-[230px] bg-background/50" 
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />
                   </div>
+                  <select
+                    value={sortOrder}
+                    onChange={(e) => setSortOrder(e.target.value)}
+                    className="h-9 rounded-md border border-border bg-background/50 px-2.5 text-xs font-medium text-foreground"
+                  >
+                    <option value="SERIAL_ASC">Serial Order (001, 002...)</option>
+                    <option value="EXPIRY_DESC">Latest Expiry First</option>
+                    <option value="EXPIRY_ASC">Earliest Expiry First</option>
+                  </select>
                 
                 <Dialog open={isAssignDialogOpen} onOpenChange={setIsAssignDialogOpen}>
                   <DialogTrigger asChild>
@@ -611,7 +639,8 @@ export default function SubscriptionsDashboard() {
               <Table>
                 <TableHeader className="bg-background/50">
                   <TableRow>
-                    <TableHead className="pl-6">Member</TableHead>
+                    <TableHead className="pl-6 w-16">S.No.</TableHead>
+                    <TableHead>Member</TableHead>
                     <TableHead>Plan / Months</TableHead>
                     <TableHead>Duration</TableHead>
                     <TableHead>Status</TableHead>
@@ -622,17 +651,21 @@ export default function SubscriptionsDashboard() {
                 <TableBody>
                   {filteredSubs.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                         No subscriptions found matching current filters.
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredSubs.map((sub) => {
+                    filteredSubs.map((sub, idx) => {
                       const callablePhone = getCallablePhone(sub.member);
                       const months = getPlanMonths(sub.plan);
+                      const serialNo = String(idx + 1).padStart(3, '0');
                       return (
                       <TableRow key={sub.id} className="hover:bg-background/50">
-                        <TableCell className="pl-6 font-medium">
+                        <TableCell className="pl-6 font-mono text-xs text-muted-foreground font-semibold">
+                          {serialNo}
+                        </TableCell>
+                        <TableCell className="font-medium">
                           <div className="flex flex-col gap-0.5">
                             <span className="font-semibold text-foreground">
                               {getMemberFullName(sub.member)}

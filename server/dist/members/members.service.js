@@ -26,19 +26,22 @@ let MembersService = class MembersService {
             ...rawMemberData,
             lastName: (rawMemberData.lastName || '').trim() || '-',
         };
-        const [existingMobile, existingEmail, afeMembers, selectedPlan] = await Promise.all([
+        const cleanedEmail = memberData.email && String(memberData.email).trim()
+            ? String(memberData.email).trim()
+            : undefined;
+        memberData.email = cleanedEmail;
+        const [existingMobile, existingEmail, allMemberIds, selectedPlan] = await Promise.all([
             this.prisma.member.findUnique({
                 where: { mobile: createMemberDto.mobile },
                 select: { id: true },
             }),
-            createMemberDto.email
+            cleanedEmail
                 ? this.prisma.member.findUnique({
-                    where: { email: createMemberDto.email },
+                    where: { email: cleanedEmail },
                     select: { id: true },
                 })
                 : Promise.resolve(null),
             this.prisma.member.findMany({
-                where: { memberId: { startsWith: 'AFE-' } },
                 select: { memberId: true },
             }),
             planId
@@ -52,14 +55,47 @@ let MembersService = class MembersService {
             throw new common_1.ConflictException('A member with this email already exists');
         }
         let maxNum = 0;
-        for (const m of afeMembers) {
-            const num = parseInt(m.memberId.replace('AFE-', ''), 10);
-            if (!Number.isNaN(num) && num > maxNum) {
-                maxNum = num;
+        for (const m of allMemberIds) {
+            const code = String(m.memberId || '').trim().toUpperCase();
+            if (!code.startsWith('AF'))
+                continue;
+            const match = code.match(/(\d+)$/);
+            if (match) {
+                const num = parseInt(match[1], 10);
+                if (!Number.isNaN(num) && num > maxNum) {
+                    maxNum = num;
+                }
             }
         }
         const memberId = `AFE-${(maxNum + 1).toString().padStart(3, '0')}`;
         const refs = references || reference;
+        const normalizedAddresses = Array.isArray(addresses)
+            ? addresses
+                .filter((a) => a &&
+                (a.addressLine || a.city || a.state || a.country || a.postalCode))
+                .map((a) => ({
+                type: a.type || 'HOME',
+                addressLine: a.addressLine || '',
+                city: a.city || '',
+                state: a.state || '',
+                country: a.country || '',
+                postalCode: a.postalCode || '',
+            }))
+            : [];
+        const normalizedEmergencyContacts = Array.isArray(emergencyContacts)
+            ? emergencyContacts
+                .filter((c) => c && (c.name || c.relationship || c.mobile))
+                .map((c) => ({
+                name: c.name || '',
+                relationship: c.relationship || '',
+                mobile: c.mobile || '',
+                altMobile: c.altMobile || undefined,
+                email: c.email || undefined,
+                address: c.address || undefined,
+                priority: c.priority ?? 1,
+                notes: c.notes || undefined,
+            }))
+            : [];
         let subscriptionCreate = undefined;
         if (selectedPlan) {
             const start = planStartDate ? new Date(planStartDate) : new Date();
@@ -80,14 +116,14 @@ let MembersService = class MembersService {
             data: {
                 ...memberData,
                 memberId,
-                addresses: addresses && addresses.length > 0
+                addresses: normalizedAddresses.length > 0
                     ? {
-                        create: addresses,
+                        create: normalizedAddresses,
                     }
                     : undefined,
-                emergencyContacts: emergencyContacts && emergencyContacts.length > 0
+                emergencyContacts: normalizedEmergencyContacts.length > 0
                     ? {
-                        create: emergencyContacts,
+                        create: normalizedEmergencyContacts,
                     }
                     : undefined,
                 references: refs && (Array.isArray(refs) ? refs.length > 0 : true)

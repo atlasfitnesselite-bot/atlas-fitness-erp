@@ -80,7 +80,7 @@ export default function BillingDashboard() {
     amount: '',
     gstRate: '5',
     discount: '0',
-    discountType: 'AMOUNT',
+    discountType: 'PERCENTAGE',
     lateFee: '0',
     dueDate: new Date().toISOString().split('T')[0],
     status: 'PENDING',
@@ -328,7 +328,7 @@ export default function BillingDashboard() {
         amount: '',
         gstRate: '5',
         discount: '0',
-        discountType: 'AMOUNT',
+        discountType: 'PERCENTAGE',
         lateFee: '0',
         dueDate: new Date().toISOString().split('T')[0],
         status: 'PENDING',
@@ -1043,8 +1043,8 @@ export default function BillingDashboard() {
                   value={form.discountType}
                   onChange={(e) => setForm({ ...form, discountType: e.target.value })}
                 >
-                  <option value="AMOUNT">₹ Amount</option>
                   <option value="PERCENTAGE">% Percent</option>
+                  <option value="AMOUNT">₹ Amount</option>
                 </CustomSelect>
               </div>
             </div>

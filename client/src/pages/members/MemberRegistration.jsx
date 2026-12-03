@@ -176,11 +176,71 @@ const MemberRegistration = () => {
 
     try {
       setLoading(true);
-      // Clean up empty objects
+      // Clean up empty objects & optional strings
       const dataToSubmit = { ...formData };
-      if (!dataToSubmit.addresses[0].addressLine) dataToSubmit.addresses = undefined;
-      if (!dataToSubmit.emergencyContacts[0].name) dataToSubmit.emergencyContacts = undefined;
-      if (!dataToSubmit.reference.leadSource && !dataToSubmit.reference.referredBy) dataToSubmit.reference = undefined;
+      const addr = dataToSubmit.addresses?.[0];
+      const hasAnyAddress =
+        addr &&
+        Boolean(
+          addr.addressLine?.trim() ||
+            addr.city?.trim() ||
+            addr.state?.trim() ||
+            addr.country?.trim() ||
+            addr.postalCode?.trim(),
+        );
+      if (!hasAnyAddress) {
+        dataToSubmit.addresses = undefined;
+      } else {
+        dataToSubmit.addresses = [
+          {
+            type: addr.type || 'HOME',
+            addressLine: addr.addressLine?.trim() || '',
+            city: addr.city?.trim() || '',
+            state: addr.state?.trim() || '',
+            country: addr.country?.trim() || '',
+            postalCode: addr.postalCode?.trim() || '',
+          },
+        ];
+      }
+
+      const em = dataToSubmit.emergencyContacts?.[0];
+      const hasAnyEmergency =
+        em && Boolean(em.name?.trim() || em.relationship?.trim() || em.mobile?.trim());
+      if (!hasAnyEmergency) {
+        dataToSubmit.emergencyContacts = undefined;
+      } else {
+        dataToSubmit.emergencyContacts = [
+          {
+            name: em.name?.trim() || '',
+            relationship: em.relationship?.trim() || '',
+            mobile: em.mobile?.trim() || '',
+          },
+        ];
+      }
+
+      if (!dataToSubmit.reference?.leadSource && !dataToSubmit.reference?.referredBy) {
+        dataToSubmit.reference = undefined;
+      }
+
+      [
+        'email',
+        'altMobile',
+        'gender',
+        'bloodGroup',
+        'nationality',
+        'occupation',
+        'height',
+        'weight',
+        'workoutType',
+        'gstNumber',
+        'panNumber',
+        'planId',
+        'profilePicture',
+      ].forEach((field) => {
+        if (typeof dataToSubmit[field] === 'string' && !dataToSubmit[field].trim()) {
+          delete dataToSubmit[field];
+        }
+      });
 
       // Make sure DOB is valid ISO string
       if (dataToSubmit.dateOfBirth) {
@@ -302,12 +362,12 @@ const MemberRegistration = () => {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="nationality">Nationality</Label>
-              <Input id="nationality" name="nationality" value={formData.nationality} onChange={handleChange} />
+              <Label htmlFor="nationality">Nationality (Optional)</Label>
+              <Input id="nationality" name="nationality" placeholder="Optional" value={formData.nationality} onChange={handleChange} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="occupation">Occupation</Label>
-              <Input id="occupation" name="occupation" value={formData.occupation} onChange={handleChange} />
+              <Label htmlFor="occupation">Occupation (Optional)</Label>
+              <Input id="occupation" name="occupation" placeholder="Optional" value={formData.occupation} onChange={handleChange} />
             </div>
             <div className="md:col-span-2 lg:col-span-3 pt-2">
               <PhotoUploader
@@ -337,8 +397,8 @@ const MemberRegistration = () => {
               <Input id="altMobile" name="altMobile" placeholder="Optional" value={formData.altMobile} onChange={handleChange} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email Address</Label>
-              <Input type="email" id="email" name="email" value={formData.email} onChange={handleChange} />
+              <Label htmlFor="email">Email Address (Optional)</Label>
+              <Input type="email" id="email" name="email" placeholder="Optional" value={formData.email} onChange={handleChange} />
             </div>
           </CardContent>
         </Card>
@@ -347,29 +407,29 @@ const MemberRegistration = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <MapPin className="h-5 w-5 text-primary" /> Address Details
+              <MapPin className="h-5 w-5 text-primary" /> Address Details (Optional)
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="addressLine">Address Line</Label>
-              <Input id="addressLine" name="addressLine" value={formData.addresses[0].addressLine} onChange={handleAddressChange} />
+              <Label htmlFor="addressLine">Address Line (Optional)</Label>
+              <Input id="addressLine" name="addressLine" placeholder="Optional" value={formData.addresses[0].addressLine} onChange={handleAddressChange} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="city">City</Label>
-              <Input id="city" name="city" value={formData.addresses[0].city} onChange={handleAddressChange} />
+              <Label htmlFor="city">City (Optional)</Label>
+              <Input id="city" name="city" placeholder="Optional" value={formData.addresses[0].city} onChange={handleAddressChange} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="state">State/Province</Label>
-              <Input id="state" name="state" value={formData.addresses[0].state} onChange={handleAddressChange} />
+              <Label htmlFor="state">State/Province (Optional)</Label>
+              <Input id="state" name="state" placeholder="Optional" value={formData.addresses[0].state} onChange={handleAddressChange} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="country">Country</Label>
-              <Input id="country" name="country" value={formData.addresses[0].country} onChange={handleAddressChange} />
+              <Label htmlFor="country">Country (Optional)</Label>
+              <Input id="country" name="country" placeholder="Optional" value={formData.addresses[0].country} onChange={handleAddressChange} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="postalCode">Postal Code</Label>
-              <Input id="postalCode" name="postalCode" value={formData.addresses[0].postalCode} onChange={handleAddressChange} />
+              <Label htmlFor="postalCode">Postal Code (Optional)</Label>
+              <Input id="postalCode" name="postalCode" placeholder="Optional" value={formData.addresses[0].postalCode} onChange={handleAddressChange} />
             </div>
           </CardContent>
         </Card>
@@ -379,21 +439,21 @@ const MemberRegistration = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <HeartPulse className="h-5 w-5 text-primary" /> Emergency Contact
+                <HeartPulse className="h-5 w-5 text-primary" /> Emergency Contact (Optional)
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="em_name">Contact Name</Label>
-                <Input id="em_name" name="name" value={formData.emergencyContacts[0].name} onChange={handleEmergencyChange} />
+                <Label htmlFor="em_name">Contact Name (Optional)</Label>
+                <Input id="em_name" name="name" placeholder="Optional" value={formData.emergencyContacts[0].name} onChange={handleEmergencyChange} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="em_rel">Relationship</Label>
-                <Input id="em_rel" name="relationship" value={formData.emergencyContacts[0].relationship} onChange={handleEmergencyChange} />
+                <Label htmlFor="em_rel">Relationship (Optional)</Label>
+                <Input id="em_rel" name="relationship" placeholder="Optional" value={formData.emergencyContacts[0].relationship} onChange={handleEmergencyChange} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="em_mob">Mobile Number</Label>
-                <Input id="em_mob" name="mobile" value={formData.emergencyContacts[0].mobile} onChange={handleEmergencyChange} />
+                <Label htmlFor="em_mob">Mobile Number (Optional)</Label>
+                <Input id="em_mob" name="mobile" placeholder="Optional" value={formData.emergencyContacts[0].mobile} onChange={handleEmergencyChange} />
               </div>
             </CardContent>
           </Card>
@@ -402,16 +462,16 @@ const MemberRegistration = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <User className="h-5 w-5 text-primary" /> Fitness &amp; Tax Details
+                <User className="h-5 w-5 text-primary" /> Fitness &amp; Tax Details (Optional)
               </CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="height">Height</Label>
+                <Label htmlFor="height">Height (Optional)</Label>
                 <Input id="height" name="height" placeholder="e.g. 5'10 or 178cm" value={formData.height || ''} onChange={handleChange} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="weight">Weight</Label>
+                <Label htmlFor="weight">Weight (Optional)</Label>
                 <Input id="weight" name="weight" placeholder="e.g. 75kg" value={formData.weight || ''} onChange={handleChange} />
               </div>
               <div className="space-y-2 sm:col-span-2">
