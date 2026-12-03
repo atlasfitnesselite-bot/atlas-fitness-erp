@@ -2,6 +2,7 @@ import { CustomSelect } from '@/components/ui/custom-select';
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../lib/api';
 import InvoiceLivePreview, { printInvoiceElement } from '../../components/InvoiceLivePreview';
+import RenewPlanDialog from '../../components/RenewPlanDialog';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,8 @@ import {
   Printer,
   Share2,
   RefreshCw,
+  Phone,
+  UserPlus,
 } from 'lucide-react';
 
 const getMemberFullName = (inv) => {
@@ -98,6 +101,73 @@ export default function BillingDashboard() {
   const [editingInvoice, setEditingInvoice] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [syncingOld, setSyncingOld] = useState(false);
+
+  // Quick Add Member & Renewal from Billing
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
+  const [creatingMember, setCreatingMember] = useState(false);
+  const [quickMember, setQuickMember] = useState({
+    firstName: '',
+    lastName: '',
+    mobile: '',
+    email: '',
+    planId: '',
+  });
+  const [isRenewOpen, setIsRenewOpen] = useState(false);
+  const [renewMember, setRenewMember] = useState(null);
+  const [renewSub, setRenewSub] = useState(null);
+
+  const handleQuickAddMember = async (e) => {
+    e.preventDefault();
+    const cleanMobile = String(quickMember.mobile || '').replace(/\D/g, '');
+    if (!quickMember.firstName.trim()) {
+      toast({ title: 'Validation', description: 'First name is required', variant: 'destructive' });
+      return;
+    }
+    if (cleanMobile.length !== 10) {
+      toast({ title: 'Validation', description: 'Mobile number must be 10 digits', variant: 'destructive' });
+      return;
+    }
+    try {
+      setCreatingMember(true);
+      const payload = {
+        firstName: quickMember.firstName.trim(),
+        lastName: quickMember.lastName.trim() || undefined,
+        mobile: cleanMobile,
+        email: quickMember.email.trim() || undefined,
+        planId: quickMember.planId || undefined,
+      };
+      const res = await api.post('/api/members', payload);
+      const created = res.data;
+      if (created?.id) {
+        setMembers((prev) => [created, ...prev]);
+        setForm((prev) => ({
+          ...prev,
+          memberId: created.id,
+        }));
+        if (quickMember.planId) {
+          handlePlanChange(quickMember.planId);
+        }
+      }
+      toast({
+        title: 'Member Added',
+        description: `${created.firstName} (${created.memberId || ''}) added and selected for billing!`,
+      });
+      setIsQuickAddOpen(false);
+      setQuickMember({ firstName: '', lastName: '', mobile: '', email: '', planId: '' });
+      if (!isCreateOpen) {
+        setIsCreateOpen(true);
+      }
+    } catch (error) {
+      const msg = error.response?.data?.message;
+      toast({
+        title: 'Error',
+        description: Array.isArray(msg) ? msg.join(', ') : msg || 'Failed to add member',
+        variant: 'destructive',
+      });
+    } finally {
+      setCreatingMember(false);
+    }
+  };
 
   // Total Collected PIN lock
   const [showTotalCollected, setShowTotalCollected] = useState(false);
@@ -569,10 +639,18 @@ export default function BillingDashboard() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Invoices &amp; Bills</h1>
           <p className="text-muted-foreground">GST invoices, partial &amp; Razorpay payments, PDF &amp; email receipts</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={handleSyncOldDb} disabled={syncingOld} className="gap-2">
             <RefreshCw className={`h-4 w-4 ${syncingOld ? 'animate-spin' : ''}`} />
             {syncingOld ? 'Syncing...' : 'Sync Old DB'}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setIsQuickAddOpen(true)}
+            className="gap-2 border-emerald-500/40 text-emerald-500 hover:bg-emerald-500/10"
+          >
+            <UserPlus className="h-4 w-4" />
+            Add Member
           </Button>
           <Button onClick={() => setIsCreateOpen(true)} className="bg-red-600 hover:bg-red-700 text-white gap-2">
             <Plus className="h-4 w-4" />
@@ -675,12 +753,12 @@ export default function BillingDashboard() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Invoice #</TableHead>
+                  <TableHead className="whitespace-nowrap">Invoice #</TableHead>
                   <TableHead>Member</TableHead>
-                  <TableHead>Plan</TableHead>
-                  <TableHead>Total (incl. GST)</TableHead>
-                  <TableHead>Paid</TableHead>
-                  <TableHead>Due Date</TableHead>
+                  <TableHead className="whitespace-nowrap">Plan</TableHead>
+                  <TableHead className="whitespace-nowrap">Total (incl. GST)</TableHead>
+                  <TableHead className="whitespace-nowrap">Paid</TableHead>
+                  <TableHead className="whitespace-nowrap">Due Date</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -703,29 +781,64 @@ export default function BillingDashboard() {
                 ) : (
                   filteredInvoices.map((invoice) => {
                     const total = getEffectiveTotal(invoice);
+                    const callablePhone = getMemberPhone(invoice.member);
                     return (
                       <TableRow key={invoice.id}>
-                        <TableCell className="font-medium">
+                        <TableCell className="font-mono font-semibold whitespace-nowrap">
                           {invoice.invoiceNumber || invoice.id.slice(0, 8).toUpperCase()}
                         </TableCell>
                         <TableCell>
-                          <div className="font-medium">{getMemberFullName(invoice)}</div>
-                          <div className="text-xs text-muted-foreground font-mono flex flex-wrap gap-x-2">
+                          <div className="font-medium whitespace-nowrap">{getMemberFullName(invoice)}</div>
+                          <div className="text-xs text-muted-foreground font-mono flex flex-wrap items-center gap-x-2">
                             {invoice.member?.memberId && <span>ID: {invoice.member.memberId}</span>}
-                            {getMemberPhone(invoice.member) && (
-                              <span>Phone: {getMemberPhone(invoice.member)}</span>
+                            {callablePhone && (
+                              <a
+                                href={`tel:${callablePhone}`}
+                                className="text-emerald-500 hover:text-emerald-400 hover:underline whitespace-nowrap"
+                                title={`Call ${callablePhone}`}
+                              >
+                                Phone: {callablePhone}
+                              </a>
                             )}
                           </div>
                         </TableCell>
-                        <TableCell>{invoice.plan?.name || '-'}</TableCell>
-                        <TableCell>₹{total.toFixed(2)}</TableCell>
-                        <TableCell>₹{(invoice.paidAmount || 0).toFixed(2)}</TableCell>
-                        <TableCell>
+                        <TableCell className="whitespace-nowrap">{invoice.plan?.name || '-'}</TableCell>
+                        <TableCell className="whitespace-nowrap">₹{total.toFixed(2)}</TableCell>
+                        <TableCell className="whitespace-nowrap">₹{(invoice.paidAmount || 0).toFixed(2)}</TableCell>
+                        <TableCell className="whitespace-nowrap">
                           {invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : 'N/A'}
                         </TableCell>
                         <TableCell>{getStatusBadge(invoice.status)}</TableCell>
                         <TableCell className="text-right">
-                          <div className="flex justify-end gap-1">
+                          <div className="flex justify-end items-center gap-1 whitespace-nowrap">
+                            {callablePhone && (
+                              <Button
+                                asChild
+                                variant="outline"
+                                size="sm"
+                                className="h-8 px-2 text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/10 hover:text-emerald-400"
+                              >
+                                <a href={`tel:${callablePhone}`} title={`Call ${callablePhone}`}>
+                                  <Phone className="h-3.5 w-3.5 mr-1" />
+                                  Call
+                                </a>
+                              </Button>
+                            )}
+                            {invoice.member && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                title="Renew / Change Member Plan"
+                                onClick={() => {
+                                  setRenewMember(invoice.member);
+                                  setRenewSub(invoice.subscription || null);
+                                  setIsRenewOpen(true);
+                                }}
+                                className="text-amber-400 hover:text-amber-300"
+                              >
+                                <RefreshCw className="h-4 w-4" />
+                              </Button>
+                            )}
                             <Button
                               variant="ghost"
                               size="icon"
@@ -904,7 +1017,16 @@ export default function BillingDashboard() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Member *</Label>
+                <div className="flex items-center justify-between">
+                  <Label>Member *</Label>
+                  <button
+                    type="button"
+                    onClick={() => setIsQuickAddOpen(true)}
+                    className="text-xs font-medium text-emerald-500 hover:text-emerald-400 flex items-center gap-1"
+                  >
+                    <UserPlus className="h-3 w-3" /> + New Member
+                  </button>
+                </div>
                 <CustomSelect
                   className="flex h-10 w-full rounded-md border border-border bg-card px-3 py-2 text-sm"
                   value={form.memberId}
@@ -1358,6 +1480,92 @@ export default function BillingDashboard() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Quick Add Member Directly from Billing */}
+      <Dialog open={isQuickAddOpen} onOpenChange={setIsQuickAddOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserPlus className="h-5 w-5 text-emerald-500" />
+              Quick Add Member
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleQuickAddMember} className="space-y-4 pt-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>First Name *</Label>
+                <Input
+                  required
+                  placeholder="First name"
+                  value={quickMember.firstName}
+                  onChange={(e) => setQuickMember({ ...quickMember, firstName: e.target.value })}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Last Name (Optional)</Label>
+                <Input
+                  placeholder="Optional"
+                  value={quickMember.lastName}
+                  onChange={(e) => setQuickMember({ ...quickMember, lastName: e.target.value })}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Mobile Number *</Label>
+                <Input
+                  required
+                  maxLength={10}
+                  placeholder="10-digit mobile"
+                  value={quickMember.mobile}
+                  onChange={(e) => setQuickMember({ ...quickMember, mobile: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Email (Optional)</Label>
+                <Input
+                  type="email"
+                  placeholder="Optional"
+                  value={quickMember.email}
+                  onChange={(e) => setQuickMember({ ...quickMember, email: e.target.value })}
+                />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label>Initial Membership Plan (Optional)</Label>
+              <CustomSelect
+                className="flex h-10 w-full rounded-md border border-border bg-card px-3 py-2 text-sm"
+                value={quickMember.planId}
+                onChange={(e) => setQuickMember({ ...quickMember, planId: e.target.value })}
+              >
+                <option value="">Assign Later / Select in Invoice</option>
+                {plans.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.durationInMonths}m - ₹{p.price})
+                  </option>
+                ))}
+              </CustomSelect>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setIsQuickAddOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={creatingMember} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                {creatingMember ? 'Adding...' : 'Add Member & Bill'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <RenewPlanDialog
+        open={isRenewOpen}
+        onOpenChange={setIsRenewOpen}
+        member={renewMember}
+        currentSubscription={renewSub}
+        plans={plans}
+        onSuccess={fetchAll}
+      />
     </div>
   );
 }
