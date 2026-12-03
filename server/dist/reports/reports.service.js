@@ -43,62 +43,227 @@ let ReportsService = class ReportsService {
         const notes = String(inv.notes || '');
         return /personal training|\bpt\b/i.test(notes);
     }
-    async getSalesOverview() {
-        const [expenseList, salaryAggregate, cafeOrdersList, invoices, activeMembersCount, newMemberships,] = await Promise.all([
+    formatYyyyMmDd(d) {
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+    parseSalesDateInput(raw, endOfDay = false) {
+        if (!raw)
+            return null;
+        const trimmed = String(raw).trim();
+        const d = /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+            ? new Date(`${trimmed}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}`)
+            : new Date(trimmed);
+        if (Number.isNaN(d.getTime()))
+            return null;
+        if (endOfDay) {
+            d.setHours(23, 59, 59, 999);
+        }
+        else {
+            d.setHours(0, 0, 0, 0);
+        }
+        return d;
+    }
+    resolveSalesRange(params) {
+        const now = new Date();
+        const endOfToday = new Date(now);
+        endOfToday.setHours(23, 59, 59, 999);
+        const rawRange = String(params?.range || '').toUpperCase();
+        const customStart = this.parseSalesDateInput(params?.startDate, false);
+        const customEnd = this.parseSalesDateInput(params?.endDate, true);
+        if ((rawRange === 'CUSTOM' || (customStart && customEnd)) &&
+            customStart &&
+            customEnd) {
+            const [start, end] = customStart <= customEnd
+                ? [customStart, customEnd]
+                : [customEnd, customStart];
+            return {
+                range: 'CUSTOM',
+                label: `${start.toLocaleDateString('en-IN')} to ${end.toLocaleDateString('en-IN')}`,
+                filterStart: start,
+                filterEnd: end,
+            };
+        }
+        if (rawRange === '6M') {
+            const start = new Date(now.getFullYear(), now.getMonth() - 5, 1, 0, 0, 0, 0);
+            return { range: '6M', label: 'Last 6 Months', filterStart: start, filterEnd: endOfToday };
+        }
+        if (rawRange === '7M') {
+            const start = new Date(now.getFullYear(), now.getMonth() - 6, 1, 0, 0, 0, 0);
+            return { range: '7M', label: 'Last 7 Months', filterStart: start, filterEnd: endOfToday };
+        }
+        if (rawRange === '12M') {
+            const start = new Date(now.getFullYear(), now.getMonth() - 11, 1, 0, 0, 0, 0);
+            return { range: '12M', label: 'Last 12 Months', filterStart: start, filterEnd: endOfToday };
+        }
+        if (rawRange === 'THIS_YEAR') {
+            const start = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
+            return { range: 'THIS_YEAR', label: `Year ${now.getFullYear()}`, filterStart: start, filterEnd: endOfToday };
+        }
+        if (rawRange === 'FY') {
+            const fyStartYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+            const start = new Date(fyStartYear, 3, 1, 0, 0, 0, 0);
+            return {
+                range: 'FY',
+                label: `FY ${fyStartYear}-${String(fyStartYear + 1).slice(-2)} (Apr Onwards)`,
+                filterStart: start,
+                filterEnd: endOfToday,
+            };
+        }
+        return {
+            range: 'ALL',
+            label: 'From Day One (All Time)',
+            filterStart: null,
+            filterEnd: endOfToday,
+        };
+    }
+    async computeSalesReportData(params, includeLedger = false) {
+        const resolved = this.resolveSalesRange(params);
+        const { filterStart, filterEnd } = resolved;
+        const invoiceWhere = { status: { in: ['PAID', 'PARTIAL'] } };
+        const cafeWhere = {
+            status: { not: 'CANCELLED' },
+            OR: [
+                { paymentStatus: { in: ['PAID', 'PARTIAL'] } },
+                { status: 'COMPLETED' },
+            ],
+        };
+        const expenseWhere = {};
+        const salaryWhere = {};
+        const membershipWhere = {};
+        if (filterStart) {
+            invoiceWhere.AND = [
+                {
+                    OR: [
+                        { paidDate: { gte: filterStart, lte: filterEnd } },
+                        { AND: [{ paidDate: null }, { createdAt: { gte: filterStart, lte: filterEnd } }] },
+                    ],
+                },
+            ];
+            cafeWhere.createdAt = { gte: filterStart, lte: filterEnd };
+            expenseWhere.date = { gte: filterStart, lte: filterEnd };
+            salaryWhere.createdAt = { gte: filterStart, lte: filterEnd };
+            membershipWhere.startDate = { gte: filterStart, lte: filterEnd };
+        }
+        const [expenseList, salaryAggregate, cafeOrdersList, invoices, activeMembersCount, newMemberships, earliestInvAgg, earliestCafeAgg,] = await Promise.all([
             this.prisma.expense.findMany({
+                where: expenseWhere,
                 include: { category: { select: { name: true } } },
             }),
             this.prisma.salarySlip.aggregate({
+                where: salaryWhere,
                 _sum: { netPay: true },
             }),
             this.prisma.cafeOrder.findMany({
-                where: {
-                    status: { not: 'CANCELLED' },
-                    OR: [
-                        { paymentStatus: { in: ['PAID', 'PARTIAL'] } },
-                        { status: 'COMPLETED' },
-                    ],
-                },
+                where: cafeWhere,
+                orderBy: { createdAt: 'asc' },
             }),
             this.prisma.invoice.findMany({
-                where: { status: { in: ['PAID', 'PARTIAL'] } },
+                where: invoiceWhere,
                 include: {
                     plan: true,
                     subscription: { include: { plan: true } },
+                    ...(includeLedger
+                        ? {
+                            member: {
+                                select: { id: true, memberId: true, firstName: true, lastName: true },
+                            },
+                        }
+                        : {}),
                 },
+                orderBy: { createdAt: 'asc' },
             }),
             this.prisma.member.count({ where: { status: 'ACTIVE' } }),
-            this.prisma.memberSubscription.count({
-                where: {
-                    createdAt: {
-                        gte: new Date(new Date().setDate(new Date().getDate() - 30)),
+            this.prisma.memberSubscription.count({ where: membershipWhere }),
+            filterStart && typeof this.prisma.invoice.aggregate === 'function'
+                ? this.prisma.invoice.aggregate({
+                    where: { status: { in: ['PAID', 'PARTIAL'] } },
+                    _min: { paidDate: true, createdAt: true },
+                })
+                : Promise.resolve(null),
+            filterStart && typeof this.prisma.cafeOrder.aggregate === 'function'
+                ? this.prisma.cafeOrder.aggregate({
+                    where: {
+                        status: { not: 'CANCELLED' },
+                        OR: [{ paymentStatus: { in: ['PAID', 'PARTIAL'] } }, { status: 'COMPLETED' }],
                     },
-                },
-            }),
+                    _min: { createdAt: true },
+                })
+                : Promise.resolve(null),
         ]);
         let invoiceRevenue = 0;
         let ptSales = 0;
         let otherInvoiceSales = 0;
         const planSales = {};
+        const minCandidateDates = [];
+        if (earliestInvAgg?._min?.paidDate)
+            minCandidateDates.push(new Date(earliestInvAgg._min.paidDate));
+        if (earliestInvAgg?._min?.createdAt)
+            minCandidateDates.push(new Date(earliestInvAgg._min.createdAt));
+        if (earliestCafeAgg?._min?.createdAt)
+            minCandidateDates.push(new Date(earliestCafeAgg._min.createdAt));
+        let earliestTxInFiltered = null;
+        const registerFilteredDate = (d) => {
+            if (!earliestTxInFiltered || d < earliestTxInFiltered) {
+                earliestTxInFiltered = d;
+            }
+        };
+        const ledgerRows = [];
         invoices.forEach((inv) => {
             const collected = this.getInvoiceCollectedAmount(inv);
             if (collected <= 0)
                 return;
+            const txDate = new Date(inv.paidDate || inv.createdAt);
+            registerFilteredDate(txDate);
             invoiceRevenue += collected;
             const planName = inv.plan?.name || inv.subscription?.plan?.name;
+            let categoryLabel = 'Membership & Other Bills';
             if (planName) {
                 planSales[planName] = this.round2((planSales[planName] || 0) + collected);
+                categoryLabel = planName;
             }
             else if (this.isPtInvoice(inv)) {
                 ptSales = this.round2(ptSales + collected);
+                categoryLabel = 'Personal Training';
             }
             else {
                 otherInvoiceSales = this.round2(otherInvoiceSales + collected);
+            }
+            if (includeLedger) {
+                const mName = inv.member
+                    ? `${inv.member.firstName || ''} ${inv.member.lastName && inv.member.lastName !== '-' ? inv.member.lastName : ''}`.trim()
+                    : 'Walk-in / Unknown';
+                ledgerRows.push({
+                    date: txDate.toISOString(),
+                    number: inv.invoiceNumber || inv.id?.slice(0, 8) || '-',
+                    memberCode: inv.member?.memberId || '-',
+                    memberName: mName,
+                    category: categoryLabel,
+                    paymentMethod: inv.paymentMethod || '-',
+                    amount: this.round2(collected),
+                });
             }
         });
         const merchandiseSales = this.round2(cafeOrdersList.reduce((sum, co) => {
             const paid = Number(co.paidAmount || 0);
             const amt = paid > 0 ? paid : Number(co.totalAmount || 0);
+            if (amt > 0) {
+                const txDate = new Date(co.createdAt);
+                registerFilteredDate(txDate);
+                if (includeLedger) {
+                    ledgerRows.push({
+                        date: txDate.toISOString(),
+                        number: co.orderNumber || co.id?.slice(0, 8) || 'CAFE',
+                        memberCode: '-',
+                        memberName: co.customerName || 'Cafe Customer',
+                        category: 'Merchandise & Cafe',
+                        paymentMethod: co.paymentMethod || 'CASH',
+                        amount: this.round2(amt),
+                    });
+                }
+            }
             return sum + amt;
         }, 0));
         const totalRevenue = this.round2(invoiceRevenue + merchandiseSales);
@@ -124,37 +289,75 @@ let ReportsService = class ReportsService {
             amount: this.round2(amount),
             pct: totalExpenses > 0 ? Math.round((amount / totalExpenses) * 100) : 0,
         }));
-        const trendMap = new Map();
-        const months = [];
+        const overallEarliestDate = minCandidateDates.length > 0
+            ? new Date(Math.min(...minCandidateDates.map((d) => d.getTime())))
+            : earliestTxInFiltered;
+        const trendStartSource = filterStart ||
+            overallEarliestDate ||
+            new Date(filterEnd.getFullYear(), filterEnd.getMonth() - 6, 1);
+        const trendStart = new Date(trendStartSource.getFullYear(), trendStartSource.getMonth(), 1, 0, 0, 0, 0);
+        const trendEnd = new Date(filterEnd.getFullYear(), filterEnd.getMonth(), 1, 0, 0, 0, 0);
         const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        for (let i = 6; i >= 0; i--) {
-            const d = new Date();
-            d.setDate(1);
-            d.setMonth(d.getMonth() - i);
-            const key = `${d.getFullYear()}-${d.getMonth()}`;
-            trendMap.set(key, 0);
-            months.push(monthNames[d.getMonth()]);
+        const bucketMap = new Map();
+        const cursor = new Date(trendStart);
+        let safety = 0;
+        while (cursor <= trendEnd && safety < 120) {
+            safety++;
+            const y = cursor.getFullYear();
+            const m = cursor.getMonth();
+            const key = `${y}-${String(m + 1).padStart(2, '0')}`;
+            const label = `${monthNames[m]} ${String(y).slice(-2)}`;
+            bucketMap.set(key, {
+                monthKey: key,
+                label,
+                membershipRevenue: 0,
+                ptRevenue: 0,
+                otherRevenue: 0,
+                cafeSales: 0,
+                totalRevenue: 0,
+                collectionCount: 0,
+            });
+            cursor.setMonth(cursor.getMonth() + 1);
         }
         invoices.forEach((inv) => {
             const collected = this.getInvoiceCollectedAmount(inv);
             if (collected <= 0)
                 return;
             const d = new Date(inv.paidDate || inv.createdAt);
-            const key = `${d.getFullYear()}-${d.getMonth()}`;
-            if (trendMap.has(key)) {
-                trendMap.set(key, this.round2((trendMap.get(key) || 0) + collected));
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            const bucket = bucketMap.get(key);
+            if (!bucket)
+                return;
+            const planName = inv.plan?.name || inv.subscription?.plan?.name;
+            if (planName) {
+                bucket.membershipRevenue = this.round2(bucket.membershipRevenue + collected);
             }
+            else if (this.isPtInvoice(inv)) {
+                bucket.ptRevenue = this.round2(bucket.ptRevenue + collected);
+            }
+            else {
+                bucket.otherRevenue = this.round2(bucket.otherRevenue + collected);
+            }
+            bucket.totalRevenue = this.round2(bucket.totalRevenue + collected);
+            bucket.collectionCount += 1;
         });
         cafeOrdersList.forEach((co) => {
             const paid = Number(co.paidAmount || 0);
             const amt = paid > 0 ? paid : Number(co.totalAmount || 0);
+            if (amt <= 0)
+                return;
             const d = new Date(co.createdAt);
-            const key = `${d.getFullYear()}-${d.getMonth()}`;
-            if (trendMap.has(key)) {
-                trendMap.set(key, this.round2((trendMap.get(key) || 0) + amt));
-            }
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            const bucket = bucketMap.get(key);
+            if (!bucket)
+                return;
+            bucket.cafeSales = this.round2(bucket.cafeSales + amt);
+            bucket.totalRevenue = this.round2(bucket.totalRevenue + amt);
+            bucket.collectionCount += 1;
         });
-        const trendData = Array.from(trendMap.values()).map((v) => this.round2(v));
+        const monthlyBreakdown = Array.from(bucketMap.values());
+        const months = monthlyBreakdown.map((b) => b.label);
+        const trendData = monthlyBreakdown.map((b) => this.round2(b.totalRevenue));
         const categories = Object.keys(planSales)
             .sort((a, b) => planSales[b] - planSales[a])
             .map((name) => ({
@@ -201,8 +404,153 @@ let ReportsService = class ReportsService {
             expenseBreakdown,
             trendMonths: months,
             trendData,
+            monthlyBreakdown,
             categories,
+            rangeInfo: {
+                range: resolved.range,
+                label: resolved.label,
+                startDate: this.formatYyyyMmDd(filterStart || trendStart),
+                endDate: this.formatYyyyMmDd(filterEnd),
+                earliestDate: overallEarliestDate
+                    ? this.formatYyyyMmDd(overallEarliestDate)
+                    : null,
+                monthCount: monthlyBreakdown.length,
+            },
+            ledgerRows: includeLedger
+                ? ledgerRows.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+                : undefined,
         };
+    }
+    async getSalesOverview(params) {
+        return this.computeSalesReportData(params, false);
+    }
+    async exportSalesCsv(params) {
+        const r = await this.computeSalesReportData(params, true);
+        const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const fromStr = r.rangeInfo.startDate.slice(0, 10);
+        const toStr = r.rangeInfo.endDate.slice(0, 10);
+        const filename = `Atlas_Sales_Report_${fromStr}_to_${toStr}.csv`;
+        const lines = [];
+        lines.push([esc('ATLAS FITNESS ELITE - SALES & REVENUE SHEET')].join(','));
+        lines.push([esc('Selected Period'), esc(`${r.rangeInfo.label} (${fromStr} to ${toStr})`)].join(','));
+        lines.push([esc('Months Covered'), r.rangeInfo.monthCount].join(','));
+        lines.push([esc('Total Revenue (INR)'), r.totalRevenue.toFixed(2)].join(','));
+        lines.push([esc('Membership & Invoice Collections (INR)'), r.invoiceRevenue.toFixed(2)].join(','));
+        lines.push([esc('Cafe & Merchandise Sales (INR)'), r.merchandiseSales.toFixed(2)].join(','));
+        lines.push([esc('New Memberships'), r.newMemberships].join(','));
+        lines.push([esc('Avg Revenue / Active User (INR)'), r.avgRevenuePerUser.toFixed(2)].join(','));
+        lines.push('');
+        lines.push([esc('SECTION 1: MONTH-BY-MONTH REVENUE SHEET')].join(','));
+        lines.push([
+            'Month',
+            'Memberships (INR)',
+            'Personal Training (INR)',
+            'Other Bills (INR)',
+            'Cafe & Merchandise (INR)',
+            'Total Revenue (INR)',
+            'Collections Count',
+            'Share %',
+        ].map(esc).join(','));
+        for (const m of r.monthlyBreakdown) {
+            const share = r.totalRevenue > 0 ? `${Math.round((m.totalRevenue / r.totalRevenue) * 100)}%` : '0%';
+            lines.push([
+                esc(m.label),
+                m.membershipRevenue.toFixed(2),
+                m.ptRevenue.toFixed(2),
+                m.otherRevenue.toFixed(2),
+                m.cafeSales.toFixed(2),
+                m.totalRevenue.toFixed(2),
+                m.collectionCount,
+                esc(share),
+            ].join(','));
+        }
+        lines.push('');
+        lines.push([esc('SECTION 2: SALES BY PLAN / CATEGORY')].join(','));
+        lines.push([esc('Category'), esc('Revenue (INR)'), esc('Percentage')].join(','));
+        for (const cat of r.categories) {
+            lines.push([esc(cat.name), Number(cat.rawValue || 0).toFixed(2), esc(cat.pct)].join(','));
+        }
+        lines.push('');
+        lines.push([esc('SECTION 3: ITEMIZED COLLECTIONS LEDGER')].join(','));
+        lines.push([
+            'Date',
+            'Receipt / Invoice #',
+            'Member ID',
+            'Member Name',
+            'Plan / Category',
+            'Payment Method',
+            'Collected Amount (INR)',
+        ].map(esc).join(','));
+        for (const tx of r.ledgerRows || []) {
+            lines.push([
+                esc(new Date(tx.date).toLocaleDateString('en-IN')),
+                esc(tx.number),
+                esc(tx.memberCode),
+                esc(tx.memberName),
+                esc(tx.category),
+                esc(tx.paymentMethod),
+                tx.amount.toFixed(2),
+            ].join(','));
+        }
+        return { csv: '\uFEFF' + lines.join('\n'), filename };
+    }
+    async exportSalesPdf(params) {
+        const r = await this.computeSalesReportData(params, true);
+        const fromStr = r.rangeInfo.startDate.slice(0, 10);
+        const toStr = r.rangeInfo.endDate.slice(0, 10);
+        const filename = `Atlas_Sales_Report_${fromStr}_to_${toStr}.pdf`;
+        return new Promise((resolve, reject) => {
+            try {
+                const doc = new pdfkit_1.default({ margin: 35, layout: 'landscape', size: 'A4' });
+                const chunks = [];
+                doc.on('data', (c) => chunks.push(c));
+                doc.on('end', () => resolve({ buffer: Buffer.concat(chunks), filename }));
+                doc.on('error', reject);
+                doc.fontSize(16).fillColor('#DC2626').text('ATLAS FITNESS ELITE - SALES & REVENUE SHEET', { align: 'center' });
+                doc.fontSize(9).fillColor('#475569').text(`Period: ${r.rangeInfo.label} (${fromStr} to ${toStr})  |  Generated: ${new Date().toLocaleDateString('en-IN')}`, { align: 'center' });
+                doc.moveDown(0.7);
+                doc.fontSize(10).fillColor('#0F172A').text(`Total Revenue: Rs. ${r.totalRevenue.toLocaleString('en-IN')}   |   Memberships: ${r.newMemberships}   |   Avg/User: Rs. ${r.avgRevenuePerUser.toLocaleString('en-IN')}   |   Cafe: Rs. ${r.merchandiseSales.toLocaleString('en-IN')}`);
+                doc.moveDown(0.7);
+                doc.fontSize(11).fillColor('#0F172A').text('Month-by-Month Revenue Breakdown', { underline: true });
+                doc.moveDown(0.3);
+                const drawMonthlyHeader = (yPos) => {
+                    doc.rect(35, yPos, 770, 18).fill('#F1F5F9');
+                    doc.fillColor('#0F172A').fontSize(8.5);
+                    doc.text('Month', 42, yPos + 5);
+                    doc.text('Memberships', 140, yPos + 5, { width: 100, align: 'right' });
+                    doc.text('Personal Training', 255, yPos + 5, { width: 100, align: 'right' });
+                    doc.text('Other Bills', 370, yPos + 5, { width: 90, align: 'right' });
+                    doc.text('Cafe Sales', 475, yPos + 5, { width: 90, align: 'right' });
+                    doc.text('Total Revenue', 580, yPos + 5, { width: 110, align: 'right' });
+                    doc.text('Count', 710, yPos + 5, { width: 70, align: 'right' });
+                };
+                let y = doc.y;
+                drawMonthlyHeader(y);
+                y += 22;
+                doc.fontSize(8.5).fillColor('#334155');
+                for (const m of r.monthlyBreakdown) {
+                    if (y > 540) {
+                        doc.addPage({ layout: 'landscape', margin: 35 });
+                        y = 40;
+                        drawMonthlyHeader(y);
+                        y += 22;
+                        doc.fontSize(8.5).fillColor('#334155');
+                    }
+                    doc.text(m.label, 42, y);
+                    doc.text(`Rs. ${m.membershipRevenue.toLocaleString('en-IN')}`, 140, y, { width: 100, align: 'right' });
+                    doc.text(`Rs. ${m.ptRevenue.toLocaleString('en-IN')}`, 255, y, { width: 100, align: 'right' });
+                    doc.text(`Rs. ${m.otherRevenue.toLocaleString('en-IN')}`, 370, y, { width: 90, align: 'right' });
+                    doc.text(`Rs. ${m.cafeSales.toLocaleString('en-IN')}`, 475, y, { width: 90, align: 'right' });
+                    doc.text(`Rs. ${m.totalRevenue.toLocaleString('en-IN')}`, 580, y, { width: 110, align: 'right' });
+                    doc.text(String(m.collectionCount), 710, y, { width: 70, align: 'right' });
+                    y += 16;
+                }
+                doc.end();
+            }
+            catch (err) {
+                reject(err);
+            }
+        });
     }
     async generateComprehensiveReport(timeframe, dateString) {
         const targetDate = new Date(dateString);

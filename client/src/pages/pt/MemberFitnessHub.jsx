@@ -137,8 +137,21 @@ export default function MemberFitnessHub() {
 
   const [members, setMembers] = useState([])
   const [trainers, setTrainers] = useState([])
+  const [activeTab, setActiveTab] = useState('workout')
 
   const [formData, setFormData] = useState(EMPTY_PLAN_FORM)
+
+  const openCreateModalForType = (planType = null) => {
+    const resolvedType = planType || (activeTab === 'diet' ? 'DIET' : 'WORKOUT')
+    setEditPlanId(null)
+    setFormData({
+      ...EMPTY_PLAN_FORM(),
+      type: resolvedType,
+      memberId: selectedMemberFilter && selectedMemberFilter !== 'ALL' ? selectedMemberFilter : '',
+      trainerId: trainers[0]?.id?.toString() || '',
+    })
+    setIsDialogOpen(true)
+  }
 
   const addExercise = () => setFormData(p => ({ ...p, exercises: [...p.exercises, { name: '', sets: 3, reps: 10 }] }))
   const removeExercise = (i) => setFormData(p => ({ ...p, exercises: p.exercises.filter((_, idx) => idx !== i) }))
@@ -242,10 +255,14 @@ export default function MemberFitnessHub() {
       toast({ title: "Validation", description: "Please select a member.", variant: "destructive" })
       return
     }
-    if (!formData.trainerId) {
+    const resolvedTrainerId = formData.trainerId || trainers[0]?.id?.toString() || ''
+    if (!resolvedTrainerId) {
       toast({ title: "Validation", description: "Please select a trainer.", variant: "destructive" })
       return
     }
+    const resolvedTitle =
+      formData.title?.trim() ||
+      (formData.type === 'DIET' ? 'Personalized Diet Plan' : 'Personalized Workout Plan')
     setIsSubmitting(true)
     try {
       let contentObj = {}
@@ -273,9 +290,9 @@ export default function MemberFitnessHub() {
 
       const payload = {
         memberId: formData.memberId,
-        trainerId: formData.trainerId,
+        trainerId: resolvedTrainerId,
         type: formData.type,
-        title: formData.title,
+        title: resolvedTitle,
         content: contentObj,
         sendEmail: Boolean(formData.sendEmail),
       }
@@ -447,191 +464,146 @@ export default function MemberFitnessHub() {
               }
             }}>
               <DialogTrigger asChild>
-                <Button className="bg-primary text-primary-foreground hover:bg-primary/90 border-0">
-                  <Plus className="mr-2 h-4 w-4" /> Create Plan
+                <Button
+                  type="button"
+                  onClick={() => openCreateModalForType()}
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 border-0"
+                >
+                  <Plus className="mr-2 h-4 w-4" /> Create / Upload Plan
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>{editPlanId ? "Edit Fitness Plan" : "Create New Fitness Plan"}</DialogTitle>
+                  <DialogTitle>{editPlanId ? "Edit Fitness Plan" : "Create or Upload Fitness / Diet Plan"}</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleCreatePlan} className="space-y-4 pt-4">
-                  <div className="space-y-2">
-                    <Label>Member</Label>
-                    <CustomDropdown 
-                      value={formData.memberId} 
-                      onChange={v => setFormData({...formData, memberId: v})}
-                      placeholder="Select Member..."
-                      searchable
-                      searchPlaceholder="Search member name or ID..."
-                      options={members.map(m => {
-                        const name = [m.firstName, m.lastName && m.lastName !== '-' ? m.lastName : ''].filter(Boolean).join(' ')
-                        return {
-                          value: m.id?.toString(),
-                          label: m.memberId ? `${name} (${m.memberId})` : name
-                        }
-                      })}
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label>Trainer</Label>
-                    <CustomDropdown 
-                      value={formData.trainerId} 
-                      onChange={v => setFormData({...formData, trainerId: v})}
-                      placeholder="Select Trainer..."
-                      searchable
-                      searchPlaceholder="Search trainer..."
-                      options={trainers.map(t => {
-                        const name = [t.firstName, t.lastName && t.lastName !== '-' ? t.lastName : ''].filter(Boolean).join(' ')
-                        return {
-                          value: t.id?.toString(),
-                          label: `${name} ${t.designation?.name ? `(${t.designation.name})` : ''}`.trim()
-                        }
-                      })}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Plan Type</Label>
-                    <CustomDropdown 
-                      value={formData.type} 
-                      onChange={v => setFormData({...formData, type: v})}
-                      placeholder="Select Plan Type"
-                      options={[
-                        { value: 'WORKOUT', label: 'Workout' },
-                        { value: 'DIET', label: 'Diet' }
-                      ]}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Title</Label>
-                    <Input required value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} placeholder="e.g. Strength Training Phase 1 / Fat Loss Diet" />
-                  </div>
-
-                  {formData.type === 'WORKOUT' ? (
-                    <div className="space-y-4 pt-2 border-t border-border">
-                      <div className="space-y-2">
-                        <Label>Workout Description</Label>
-                        <Input value={formData.workoutDesc} onChange={e => setFormData({...formData, workoutDesc: e.target.value})} placeholder="e.g. Focus on progressive overload" />
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex justify-between items-center">
-                          <Label>Exercises</Label>
-                          <Button type="button" variant="outline" size="sm" onClick={addExercise}><Plus className="h-3 w-3 mr-1" /> Add</Button>
-                        </div>
-                        {formData.exercises.map((ex, i) => (
-                          <div key={i} className="flex gap-2 items-center bg-muted/30 border border-border p-2 rounded-md">
-                            <Input placeholder="Exercise name" value={ex.name} onChange={e => updateExercise(i, 'name', e.target.value)} className="flex-1 bg-background" />
-                            <Input type="number" placeholder="Sets" value={ex.sets} onChange={e => updateExercise(i, 'sets', e.target.value)} className="w-16 bg-background" />
-                            <Input type="number" placeholder="Reps" value={ex.reps} onChange={e => updateExercise(i, 'reps', e.target.value)} className="w-16 bg-background" />
-                            <Button type="button" variant="ghost" size="sm" onClick={() => removeExercise(i)} className="text-red-500 p-0 h-8 w-8 hover:bg-red-100 hover:text-red-700">&times;</Button>
-                          </div>
-                        ))}
-                      </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label>Member *</Label>
+                      <CustomDropdown 
+                        value={formData.memberId} 
+                        onChange={v => setFormData({...formData, memberId: v})}
+                        placeholder="Select Member..."
+                        searchable
+                        searchPlaceholder="Search member name or ID..."
+                        options={members.map(m => {
+                          const name = [m.firstName, m.lastName && m.lastName !== '-' ? m.lastName : ''].filter(Boolean).join(' ')
+                          return {
+                            value: m.id?.toString(),
+                            label: m.memberId ? `${name} (${m.memberId})` : name
+                          }
+                        })}
+                      />
                     </div>
-                  ) : (
-                    <div className="space-y-4 pt-2 border-t border-border">
-                      <div className="grid grid-cols-3 gap-2">
-                        <div className="space-y-2">
-                          <Label>Calories</Label>
-                          <Input value={formData.calories} onChange={e => setFormData({...formData, calories: e.target.value})} placeholder="e.g. 2000" />
-                        </div>
-                        <div className="space-y-2">
-                          <Label>Water</Label>
-                          <Input value={formData.water} onChange={e => setFormData({...formData, water: e.target.value})} placeholder="e.g. 3L" />
-                        </div>
-                        <div className="space-y-2">
-                          <Label>Protein</Label>
-                          <Input value={formData.protein} onChange={e => setFormData({...formData, protein: e.target.value})} placeholder="e.g. 150g" />
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex justify-between items-center">
-                          <Label>Meals</Label>
-                          <Button type="button" variant="outline" size="sm" onClick={addMeal}><Plus className="h-3 w-3 mr-1" /> Add</Button>
-                        </div>
-                        {formData.meals.map((meal, i) => (
-                          <div key={i} className="flex flex-col gap-2 bg-muted/30 border border-border p-3 rounded-md relative mt-2">
-                            <Button type="button" variant="ghost" size="sm" onClick={() => removeMeal(i)} className="absolute top-1 right-1 text-red-500 p-0 h-6 w-6 hover:bg-red-100 hover:text-red-700">&times;</Button>
-                            <Input placeholder="Time (e.g. 8:00 AM)" value={meal.time} onChange={e => updateMeal(i, 'time', e.target.value)} className="w-full pr-8 bg-background" />
-                            <Input placeholder="Meal Name (e.g. Breakfast)" value={meal.name} onChange={e => updateMeal(i, 'name', e.target.value)} className="w-full bg-background" />
-                            <Input placeholder="Items (e.g. 2 eggs, toast)" value={meal.items} onChange={e => updateMeal(i, 'items', e.target.value)} className="w-full bg-background" />
-                          </div>
-                        ))}
-                      </div>
+                    
+                    <div className="space-y-2">
+                      <Label>Trainer (Auto-assigned if left default)</Label>
+                      <CustomDropdown 
+                        value={formData.trainerId || trainers[0]?.id?.toString() || ''} 
+                        onChange={v => setFormData({...formData, trainerId: v})}
+                        placeholder="Select Trainer..."
+                        searchable
+                        searchPlaceholder="Search trainer..."
+                        options={trainers.map(t => {
+                          const name = [t.firstName, t.lastName && t.lastName !== '-' ? t.lastName : ''].filter(Boolean).join(' ')
+                          return {
+                            value: t.id?.toString(),
+                            label: `${name} ${t.designation?.name ? `(${t.designation.name})` : ''}`.trim()
+                          }
+                        })}
+                      />
                     </div>
-                  )}
+                  </div>
 
-                  {/* Full Text + Picture / Booklet Upload */}
-                  <div className="space-y-4 pt-3 border-t border-border">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label>Plan Type</Label>
+                      <CustomDropdown 
+                        value={formData.type} 
+                        onChange={v => setFormData({...formData, type: v})}
+                        placeholder="Select Plan Type"
+                        options={[
+                          { value: 'WORKOUT', label: 'Workout Plan' },
+                          { value: 'DIET', label: 'Diet / Nutrition Plan' }
+                        ]}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Plan Title (Optional)</Label>
+                      <Input value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} placeholder="e.g. Fat Loss Diet / Strength Phase 1" />
+                    </div>
+                  </div>
+
+                  {/* Direct Picture / Booklet Upload + Full Text + Send Email Copy right up front */}
+                  <div className="space-y-3 rounded-xl border border-primary/25 bg-primary/5 p-3.5">
+                    <div className="space-y-2">
+                      <Label htmlFor="plan-attachment" className="text-sm font-semibold flex items-center gap-2">
+                        <Upload className="w-4 h-4 text-primary" />
+                        Upload Picture or Booklet (Image / PDF / Doc, Max 5 MB)
+                      </Label>
+                      <label
+                        htmlFor="plan-attachment"
+                        className="flex items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border hover:border-primary/60 bg-background/70 px-4 py-3.5 cursor-pointer transition-colors text-sm text-muted-foreground hover:text-foreground"
+                      >
+                        <Upload className="w-4 h-4 text-primary" />
+                        <span>
+                          {formData.attachmentName
+                            ? `Change file (${formData.attachmentName})`
+                            : 'Click to upload Picture (.jpg, .png) or Booklet (.pdf, .doc)'}
+                        </span>
+                        <input
+                          id="plan-attachment"
+                          type="file"
+                          accept="image/*,.pdf,.doc,.docx,.txt"
+                          onChange={handleAttachmentChange}
+                          className="hidden"
+                        />
+                      </label>
+
+                      {formData.attachmentDataUrl && (
+                        <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-background/80 px-3 py-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {formData.attachmentMimeType?.startsWith('image/') || formData.attachmentDataUrl.startsWith('data:image/') ? (
+                              <img
+                                src={formData.attachmentDataUrl}
+                                alt="Preview"
+                                className="h-12 w-12 rounded object-cover border border-border shrink-0"
+                              />
+                            ) : (
+                              <FileText className="h-6 w-6 text-primary shrink-0" />
+                            )}
+                            <span className="text-xs font-medium truncate">
+                              {formData.attachmentName || 'Uploaded file'}
+                            </span>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={clearAttachment}
+                            className="h-7 text-xs text-red-500 hover:text-red-600"
+                          >
+                            <X className="w-3.5 h-3.5 mr-1" /> Remove
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+
                     <div className="space-y-1.5">
-                      <Label htmlFor="plan-full-text">Full Plan Text / Notes (Optional)</Label>
+                      <Label htmlFor="plan-full-text" className="text-xs font-semibold">Full Plan Text / Diet Chart / Instructions</Label>
                       <textarea
                         id="plan-full-text"
                         rows={4}
                         value={formData.fullText}
                         onChange={e => setFormData({...formData, fullText: e.target.value})}
-                        placeholder="Paste or type complete workout routine, nutrition guide, supplements, or coach instructions..."
+                        placeholder="Paste or type complete diet chart, workout routine, timing, supplements, or coach instructions..."
                         className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       />
                     </div>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="plan-attachment">Upload Picture or Booklet (Image / PDF / Doc, Max 5 MB)</Label>
-                      <div className="flex flex-col gap-2">
-                        <label
-                          htmlFor="plan-attachment"
-                          className="flex items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border hover:border-primary/60 bg-muted/20 px-4 py-4 cursor-pointer transition-colors text-sm text-muted-foreground hover:text-foreground"
-                        >
-                          <Upload className="w-4 h-4 text-primary" />
-                          <span>
-                            {formData.attachmentName
-                              ? `Change file (${formData.attachmentName})`
-                              : 'Click to upload Picture (.jpg, .png) or Booklet (.pdf, .doc)'}
-                          </span>
-                          <input
-                            id="plan-attachment"
-                            type="file"
-                            accept="image/*,.pdf,.doc,.docx,.txt"
-                            onChange={handleAttachmentChange}
-                            className="hidden"
-                          />
-                        </label>
-
-                        {formData.attachmentDataUrl && (
-                          <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-3 py-2">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              {formData.attachmentMimeType?.startsWith('image/') || formData.attachmentDataUrl.startsWith('data:image/') ? (
-                                <img
-                                  src={formData.attachmentDataUrl}
-                                  alt="Preview"
-                                  className="h-10 w-10 rounded object-cover border border-border shrink-0"
-                                />
-                              ) : (
-                                <FileText className="h-6 w-6 text-primary shrink-0" />
-                              )}
-                              <span className="text-xs font-medium truncate">
-                                {formData.attachmentName || 'Uploaded file'}
-                              </span>
-                            </div>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={clearAttachment}
-                              className="h-7 text-xs text-red-500 hover:text-red-600"
-                            >
-                              <X className="w-3.5 h-3.5 mr-1" /> Remove
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
                     {/* Direct Email Toggle */}
-                    <label className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/20 p-3 cursor-pointer">
+                    <label className="flex items-start gap-2.5 rounded-lg border border-border bg-background/70 p-2.5 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={Boolean(formData.sendEmail)}
@@ -645,7 +617,7 @@ export default function MemberFitnessHub() {
                         </div>
                         <div className="text-muted-foreground">
                           {selectedMemberRecord?.email
-                            ? `Will email to ${selectedMemberRecord.email}`
+                            ? `Will email full text + attached picture/booklet directly to ${selectedMemberRecord.email}`
                             : formData.memberId
                               ? 'Selected member has no email on profile'
                               : 'Select a member above to send directly to their email'}
@@ -653,6 +625,61 @@ export default function MemberFitnessHub() {
                       </div>
                     </label>
                   </div>
+
+                  {formData.type === 'WORKOUT' ? (
+                    <div className="space-y-3 pt-2 border-t border-border">
+                      <div className="space-y-1.5">
+                        <Label className="text-xs text-muted-foreground">Structured Workout Details (Optional)</Label>
+                        <Input value={formData.workoutDesc} onChange={e => setFormData({...formData, workoutDesc: e.target.value})} placeholder="e.g. Focus on progressive overload" />
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-center">
+                          <Label className="text-xs text-muted-foreground">Exercises List (Optional)</Label>
+                          <Button type="button" variant="outline" size="sm" onClick={addExercise}><Plus className="h-3 w-3 mr-1" /> Add</Button>
+                        </div>
+                        {formData.exercises.map((ex, i) => (
+                          <div key={i} className="flex gap-2 items-center bg-muted/30 border border-border p-2 rounded-md">
+                            <Input placeholder="Exercise name" value={ex.name} onChange={e => updateExercise(i, 'name', e.target.value)} className="flex-1 bg-background" />
+                            <Input type="number" placeholder="Sets" value={ex.sets} onChange={e => updateExercise(i, 'sets', e.target.value)} className="w-16 bg-background" />
+                            <Input type="number" placeholder="Reps" value={ex.reps} onChange={e => updateExercise(i, 'reps', e.target.value)} className="w-16 bg-background" />
+                            <Button type="button" variant="ghost" size="sm" onClick={() => removeExercise(i)} className="text-red-500 p-0 h-8 w-8 hover:bg-red-500/10 hover:text-red-400">&times;</Button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-3 pt-2 border-t border-border">
+                      <Label className="text-xs text-muted-foreground block">Structured Diet Targets & Meals (Optional)</Label>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div className="space-y-1">
+                          <Label className="text-xs">Calories</Label>
+                          <Input value={formData.calories} onChange={e => setFormData({...formData, calories: e.target.value})} placeholder="e.g. 2000" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Water</Label>
+                          <Input value={formData.water} onChange={e => setFormData({...formData, water: e.target.value})} placeholder="e.g. 3L" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Protein</Label>
+                          <Input value={formData.protein} onChange={e => setFormData({...formData, protein: e.target.value})} placeholder="e.g. 150g" />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-center">
+                          <Label className="text-xs text-muted-foreground">Meals Schedule (Optional)</Label>
+                          <Button type="button" variant="outline" size="sm" onClick={addMeal}><Plus className="h-3 w-3 mr-1" /> Add</Button>
+                        </div>
+                        {formData.meals.map((meal, i) => (
+                          <div key={i} className="flex flex-col gap-2 bg-muted/30 border border-border p-3 rounded-md relative mt-2">
+                            <Button type="button" variant="ghost" size="sm" onClick={() => removeMeal(i)} className="absolute top-1 right-1 text-red-500 p-0 h-6 w-6 hover:bg-red-500/10 hover:text-red-400">&times;</Button>
+                            <Input placeholder="Time (e.g. 8:00 AM)" value={meal.time} onChange={e => updateMeal(i, 'time', e.target.value)} className="w-full pr-8 bg-background" />
+                            <Input placeholder="Meal Name (e.g. Breakfast)" value={meal.name} onChange={e => updateMeal(i, 'name', e.target.value)} className="w-full bg-background" />
+                            <Input placeholder="Items (e.g. 2 eggs, toast)" value={meal.items} onChange={e => updateMeal(i, 'items', e.target.value)} className="w-full bg-background" />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <Button type="submit" className="w-full mt-4 bg-primary hover:bg-primary/90 text-primary-foreground" disabled={isSubmitting}>
                     {isSubmitting
@@ -674,13 +701,13 @@ export default function MemberFitnessHub() {
       </div>
 
       {/* Tabs + Member Filter */}
-      <Tabs defaultValue="workout" className="w-full">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <TabsList className="grid w-full max-w-md grid-cols-2 p-1 bg-muted">
-            <TabsTrigger value="workout" className="data-[state=active]:bg-card data-[state=active]:shadow-sm">
+          <TabsList className="grid w-full max-w-md grid-cols-2 p-1 bg-secondary border border-border">
+            <TabsTrigger value="workout" className="text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-sm">
               <Dumbbell className="h-4 w-4 mr-2" /> Workout Plan
             </TabsTrigger>
-            <TabsTrigger value="diet" className="data-[state=active]:bg-card data-[state=active]:shadow-sm">
+            <TabsTrigger value="diet" className="text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-sm">
               <Utensils className="h-4 w-4 mr-2" /> Diet Plan
             </TabsTrigger>
           </TabsList>
@@ -781,15 +808,20 @@ export default function MemberFitnessHub() {
               </Card>
             </div>
           ) : (
-            <Card className="border-dashed border-2 bg-background/50">
-              <CardContent className="flex flex-col items-center justify-center py-20 text-center">
-                <div className="h-16 w-16 bg-muted rounded-full flex items-center justify-center mb-4 text-muted-foreground">
+            <Card className="border-dashed border-2 border-border bg-card/50">
+              <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+                <div className="h-16 w-16 bg-secondary border border-border rounded-full flex items-center justify-center mb-4 text-muted-foreground">
                   <Dumbbell className="h-8 w-8" />
                 </div>
                 <h3 className="text-xl font-semibold text-foreground">No Workout Plan Yet</h3>
                 <p className="text-muted-foreground max-w-md mt-2 mb-6">
-                  No workout routine has been assigned for this selection yet.
+                  Upload a workout picture, booklet, or full routine text and email it directly to the member.
                 </p>
+                {canCreate && (
+                  <Button type="button" onClick={() => openCreateModalForType('WORKOUT')} className="bg-primary text-white hover:bg-primary/90">
+                    <Upload className="w-4 h-4 mr-2" /> Upload Workout Picture / Booklet
+                  </Button>
+                )}
               </CardContent>
             </Card>
           )}
@@ -896,15 +928,20 @@ export default function MemberFitnessHub() {
                 </CardContent>
               </Card>
           ) : (
-            <Card className="border-dashed border-2 bg-background/50">
-              <CardContent className="flex flex-col items-center justify-center py-20 text-center">
-                <div className="h-16 w-16 bg-muted rounded-full flex items-center justify-center mb-4 text-muted-foreground">
+            <Card className="border-dashed border-2 border-border bg-card/50">
+              <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+                <div className="h-16 w-16 bg-secondary border border-border rounded-full flex items-center justify-center mb-4 text-muted-foreground">
                   <Utensils className="h-8 w-8" />
                 </div>
                 <h3 className="text-xl font-semibold text-foreground">No Diet Plan Yet</h3>
                 <p className="text-muted-foreground max-w-md mt-2 mb-6">
-                  No personalized nutrition plan has been uploaded for this selection yet.
+                  Upload a diet picture, PDF booklet, or full nutrition text and email it directly to the member.
                 </p>
+                {canCreate && (
+                  <Button type="button" onClick={() => openCreateModalForType('DIET')} className="bg-primary text-white hover:bg-primary/90">
+                    <Upload className="w-4 h-4 mr-2" /> Upload Diet Picture / Booklet
+                  </Button>
+                )}
               </CardContent>
             </Card>
           )}

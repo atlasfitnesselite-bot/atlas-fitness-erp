@@ -12,8 +12,49 @@ export class ReportsController {
 
   @Get('sales')
   @Roles('OWNER', 'MANAGER')
-  getSalesOverview() {
-    return this.reportsService.getSalesOverview();
+  getSalesOverview(
+    @Query('range') range?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+  ) {
+    return this.reportsService.getSalesOverview({ range, startDate, endDate });
+  }
+
+  @Get('sales/export/csv')
+  @Roles('OWNER', 'MANAGER', 'ADMIN')
+  async exportSalesCsv(
+    @Res() res: Response,
+    @Query('range') range?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+  ) {
+    const { csv, filename } = await this.reportsService.exportSalesCsv({
+      range,
+      startDate,
+      endDate,
+    });
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
+    res.send(csv);
+  }
+
+  @Get('sales/export/pdf')
+  @Roles('OWNER', 'MANAGER', 'ADMIN')
+  async exportSalesPdf(
+    @Res() res: Response,
+    @Query('range') range?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+  ) {
+    const { buffer, filename } = await this.reportsService.exportSalesPdf({
+      range,
+      startDate,
+      endDate,
+    });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
+    res.setHeader('Content-Length', buffer.length);
+    res.end(buffer);
   }
 
   @Get('comprehensive')

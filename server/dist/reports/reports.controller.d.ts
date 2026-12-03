@@ -3,7 +3,7 @@ import { ReportsService } from './reports.service';
 export declare class ReportsController {
     private readonly reportsService;
     constructor(reportsService: ReportsService);
-    getSalesOverview(): Promise<{
+    getSalesOverview(range?: string, startDate?: string, endDate?: string): Promise<{
         totalRevenue: number;
         invoiceRevenue: number;
         newMemberships: number;
@@ -21,13 +21,42 @@ export declare class ReportsController {
         }[];
         trendMonths: string[];
         trendData: number[];
+        monthlyBreakdown: {
+            monthKey: string;
+            label: string;
+            membershipRevenue: number;
+            ptRevenue: number;
+            otherRevenue: number;
+            cafeSales: number;
+            totalRevenue: number;
+            collectionCount: number;
+        }[];
         categories: {
             name: string;
             rawValue: number;
             val: string;
             pct: string;
         }[];
+        rangeInfo: {
+            range: string;
+            label: string;
+            startDate: string;
+            endDate: string;
+            earliestDate: string | null;
+            monthCount: number;
+        };
+        ledgerRows: {
+            date: string;
+            number: string;
+            memberCode: string;
+            memberName: string;
+            category: string;
+            paymentMethod: string;
+            amount: number;
+        }[] | undefined;
     }>;
+    exportSalesCsv(res: Response, range?: string, startDate?: string, endDate?: string): Promise<void>;
+    exportSalesPdf(res: Response, range?: string, startDate?: string, endDate?: string): Promise<void>;
     getComprehensiveReport(timeframe: 'daily' | 'weekly' | 'monthly' | 'yearly', date: string): Promise<{
         timeframe: "daily" | "weekly" | "monthly" | "yearly";
         startDate: Date;

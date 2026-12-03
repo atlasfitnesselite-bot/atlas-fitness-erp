@@ -6,7 +6,15 @@ export declare class ReportsService {
     private formatInrVal;
     private getInvoiceCollectedAmount;
     private isPtInvoice;
-    getSalesOverview(): Promise<{
+    private formatYyyyMmDd;
+    private parseSalesDateInput;
+    private resolveSalesRange;
+    private computeSalesReportData;
+    getSalesOverview(params?: {
+        range?: string;
+        startDate?: string;
+        endDate?: string;
+    }): Promise<{
         totalRevenue: number;
         invoiceRevenue: number;
         newMemberships: number;
@@ -24,12 +32,55 @@ export declare class ReportsService {
         }[];
         trendMonths: string[];
         trendData: number[];
+        monthlyBreakdown: {
+            monthKey: string;
+            label: string;
+            membershipRevenue: number;
+            ptRevenue: number;
+            otherRevenue: number;
+            cafeSales: number;
+            totalRevenue: number;
+            collectionCount: number;
+        }[];
         categories: {
             name: string;
             rawValue: number;
             val: string;
             pct: string;
         }[];
+        rangeInfo: {
+            range: string;
+            label: string;
+            startDate: string;
+            endDate: string;
+            earliestDate: string | null;
+            monthCount: number;
+        };
+        ledgerRows: {
+            date: string;
+            number: string;
+            memberCode: string;
+            memberName: string;
+            category: string;
+            paymentMethod: string;
+            amount: number;
+        }[] | undefined;
+    }>;
+    exportSalesCsv(params?: {
+        range?: string;
+        startDate?: string;
+        endDate?: string;
+    }): Promise<{
+        csv: string;
+        filename: string;
+    }>;
+    exportSalesPdf(params?: {
+        range?: string;
+        startDate?: string;
+        endDate?: string;
+    }): Promise<{
+        buffer: Buffer;
+        filename: string;
     }>;
     generateComprehensiveReport(timeframe: 'daily' | 'weekly' | 'monthly' | 'yearly', dateString: string): Promise<{
         timeframe: "daily" | "weekly" | "monthly" | "yearly";

@@ -23,8 +23,29 @@ let ReportsController = class ReportsController {
     constructor(reportsService) {
         this.reportsService = reportsService;
     }
-    getSalesOverview() {
-        return this.reportsService.getSalesOverview();
+    getSalesOverview(range, startDate, endDate) {
+        return this.reportsService.getSalesOverview({ range, startDate, endDate });
+    }
+    async exportSalesCsv(res, range, startDate, endDate) {
+        const { csv, filename } = await this.reportsService.exportSalesCsv({
+            range,
+            startDate,
+            endDate,
+        });
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
+        res.send(csv);
+    }
+    async exportSalesPdf(res, range, startDate, endDate) {
+        const { buffer, filename } = await this.reportsService.exportSalesPdf({
+            range,
+            startDate,
+            endDate,
+        });
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
+        res.setHeader('Content-Length', buffer.length);
+        res.end(buffer);
     }
     getComprehensiveReport(timeframe, date) {
         return this.reportsService.generateComprehensiveReport(timeframe || 'monthly', date || new Date().toISOString());
@@ -60,10 +81,35 @@ exports.ReportsController = ReportsController;
 __decorate([
     (0, common_1.Get)('sales'),
     (0, roles_decorator_1.Roles)('OWNER', 'MANAGER'),
+    __param(0, (0, common_1.Query)('range')),
+    __param(1, (0, common_1.Query)('startDate')),
+    __param(2, (0, common_1.Query)('endDate')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [String, String, String]),
     __metadata("design:returntype", void 0)
 ], ReportsController.prototype, "getSalesOverview", null);
+__decorate([
+    (0, common_1.Get)('sales/export/csv'),
+    (0, roles_decorator_1.Roles)('OWNER', 'MANAGER', 'ADMIN'),
+    __param(0, (0, common_1.Res)()),
+    __param(1, (0, common_1.Query)('range')),
+    __param(2, (0, common_1.Query)('startDate')),
+    __param(3, (0, common_1.Query)('endDate')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String]),
+    __metadata("design:returntype", Promise)
+], ReportsController.prototype, "exportSalesCsv", null);
+__decorate([
+    (0, common_1.Get)('sales/export/pdf'),
+    (0, roles_decorator_1.Roles)('OWNER', 'MANAGER', 'ADMIN'),
+    __param(0, (0, common_1.Res)()),
+    __param(1, (0, common_1.Query)('range')),
+    __param(2, (0, common_1.Query)('startDate')),
+    __param(3, (0, common_1.Query)('endDate')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String]),
+    __metadata("design:returntype", Promise)
+], ReportsController.prototype, "exportSalesPdf", null);
 __decorate([
     (0, common_1.Get)('comprehensive'),
     (0, roles_decorator_1.Roles)('OWNER', 'MANAGER', 'ADMIN'),
