@@ -810,13 +810,13 @@ export default function BillingDashboard() {
                         </TableCell>
                         <TableCell>{getStatusBadge(invoice.status)}</TableCell>
                         <TableCell className="text-right">
-                          <div className="flex justify-end items-center gap-1 whitespace-nowrap">
+                          <div className="inline-flex justify-end items-center gap-1 whitespace-nowrap">
                             {callablePhone && (
                               <Button
                                 asChild
                                 variant="outline"
                                 size="sm"
-                                className="h-8 px-2 text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/10 hover:text-emerald-400"
+                                className="h-7 px-2 text-xs text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/10 hover:text-emerald-400"
                               >
                                 <a href={`tel:${callablePhone}`} title={`Call ${callablePhone}`}>
                                   <Phone className="h-3.5 w-3.5 mr-1" />
@@ -826,50 +826,59 @@ export default function BillingDashboard() {
                             )}
                             {invoice.member && (
                               <Button
-                                variant="ghost"
-                                size="icon"
+                                variant="outline"
+                                size="sm"
                                 title="Renew / Change Member Plan"
                                 onClick={() => {
                                   setRenewMember(invoice.member);
                                   setRenewSub(invoice.subscription || null);
                                   setIsRenewOpen(true);
                                 }}
-                                className="text-amber-400 hover:text-amber-300"
+                                className="h-7 px-2 text-xs text-amber-400 border-amber-500/30 hover:bg-amber-500/10 hover:text-amber-300"
                               >
-                                <RefreshCw className="h-4 w-4" />
+                                <RefreshCw className="h-3.5 w-3.5 mr-1" />
+                                Renew
                               </Button>
                             )}
                             <Button
-                              variant="ghost"
-                              size="icon"
-                              title="View Details"
+                              variant="outline"
+                              size="sm"
+                              title="View Invoice Details"
                               onClick={() => setDetailsInvoice(invoice)}
+                              className="h-7 px-2 text-xs"
                             >
-                              <Eye className="h-4 w-4" />
+                              <Eye className="h-3.5 w-3.5 mr-1" />
+                              View
                             </Button>
                             <Button
-                              variant="ghost"
-                              size="icon"
+                              variant="outline"
+                              size="sm"
                               title="Edit Invoice"
                               onClick={() => openEditModal(invoice)}
+                              className="h-7 px-2 text-xs"
                             >
-                              <Pencil className="h-4 w-4" />
+                              <Pencil className="h-3.5 w-3.5 mr-1" />
+                              Edit
                             </Button>
                             <Button
-                              variant="ghost"
-                              size="icon"
+                              variant="outline"
+                              size="sm"
                               title="Download PDF"
                               onClick={() => handleDownloadPdf(invoice)}
+                              className="h-7 px-2 text-xs"
                             >
-                              <Download className="h-4 w-4" />
+                              <Download className="h-3.5 w-3.5 mr-1" />
+                              PDF
                             </Button>
                             <Button
-                              variant="ghost"
-                              size="icon"
-                              title="Send Email"
+                              variant="outline"
+                              size="sm"
+                              title="Send Invoice Email"
                               onClick={() => handleSendEmail(invoice)}
+                              className="h-7 px-2 text-xs"
                             >
-                              <Mail className="h-4 w-4" />
+                              <Mail className="h-3.5 w-3.5 mr-1" />
+                              Email
                             </Button>
                             {invoice.status !== 'PAID' && (
                               <>
@@ -877,28 +886,31 @@ export default function BillingDashboard() {
                                   variant="outline"
                                   size="sm"
                                   onClick={() => openPaymentModal(invoice)}
-                                  className="text-red-600 border-red-200 hover:bg-red-50"
+                                  className="h-7 px-2 text-xs text-red-400 border-red-500/30 hover:bg-red-500/10"
                                 >
                                   Collect
                                 </Button>
                                 <Button
                                   variant="outline"
-                                  size="icon"
+                                  size="sm"
                                   title="Pay via Razorpay"
                                   onClick={() => handleRazorpayPay(invoice)}
+                                  className="h-7 px-2 text-xs"
                                 >
-                                  <CreditCard className="h-4 w-4" />
+                                  <CreditCard className="h-3.5 w-3.5 mr-1" />
+                                  Pay Online
                                 </Button>
                               </>
                             )}
                             <Button
-                              variant="ghost"
-                              size="icon"
-                              title="Delete"
+                              variant="outline"
+                              size="sm"
+                              title="Delete Invoice"
                               onClick={() => handleDeleteInvoice(invoice)}
-                              className="text-red-500 hover:text-red-600"
+                              className="h-7 px-2 text-xs text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className="h-3.5 w-3.5 mr-1" />
+                              Delete
                             </Button>
                           </div>
                         </TableCell>
