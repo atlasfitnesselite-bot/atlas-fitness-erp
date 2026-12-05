@@ -279,13 +279,39 @@ export class MembersService {
       ];
     }
 
-    if (status) where.status = status;
-    if (gender) where.gender = gender;
-    if (branch) where.branch = branch;
-    if (planId) {
+    const normalizedStatus = typeof status === 'string' ? status.trim().toUpperCase() : '';
+    const andConditions: Prisma.MemberWhereInput[] = [];
+
+    if (normalizedStatus === 'PENDING') {
+      andConditions.push({
+        OR: [
+          { status: 'PENDING' },
+          { subscriptions: { some: { status: 'PENDING' } } },
+          {
+            invoices: {
+              some: { status: { in: ['PENDING', 'PARTIAL', 'OVERDUE'] } },
+            },
+          },
+        ],
+      });
+    } else if (normalizedStatus && normalizedStatus !== 'ALL') {
+      where.status = normalizedStatus;
+    }
+
+    if (typeof gender === 'string' && gender.trim() && gender.trim().toUpperCase() !== 'ALL') {
+      where.gender = { equals: gender.trim(), mode: 'insensitive' };
+    }
+    if (typeof branch === 'string' && branch.trim() && branch.trim().toUpperCase() !== 'ALL') {
+      where.branch = { equals: branch.trim(), mode: 'insensitive' };
+    }
+    if (typeof planId === 'string' && planId.trim() && planId.trim().toUpperCase() !== 'ALL') {
       where.subscriptions = {
-        some: { planId },
+        some: { planId: planId.trim() },
       };
+    }
+
+    if (andConditions.length > 0) {
+      where.AND = andConditions;
     }
 
     const skipPhotos = (fetchAll && query.includePhoto !== 'true') || query.compact === 'true';
@@ -304,6 +330,18 @@ export class MembersService {
             durationInMonths: true,
           },
         },
+      },
+    };
+    const pendingInvoicesQuery: Prisma.Member$invoicesArgs = {
+      where: { status: { in: ['PENDING', 'PARTIAL', 'OVERDUE'] } },
+      orderBy: { dueDate: 'asc' },
+      select: {
+        id: true,
+        invoiceNumber: true,
+        status: true,
+        totalAmount: true,
+        paidAmount: true,
+        dueDate: true,
       },
     };
 
@@ -331,6 +369,7 @@ export class MembersService {
               panNumber: true,
               createdAt: true,
               subscriptions: latestSubscriptionSelect,
+              ...(!fetchAll ? { invoices: pendingInvoicesQuery } : {}),
             },
           })
         : this.prisma.member.findMany({
@@ -340,6 +379,7 @@ export class MembersService {
             orderBy: { [safeSortBy]: safeSortOrder },
             include: {
               subscriptions: latestSubscriptionSelect,
+              ...(!fetchAll ? { invoices: pendingInvoicesQuery } : {}),
             },
           }),
       this.prisma.member.count({ where }),

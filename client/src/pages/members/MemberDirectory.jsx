@@ -29,8 +29,21 @@ const getCallablePhone = (member) => {
   return alt && !alt.startsWith('LEGACY-') ? alt : '';
 };
 
+const getPendingDuesSummary = (member) => {
+  const unpaidInvoices = Array.isArray(member?.invoices) ? member.invoices : [];
+  const dueAmount = unpaidInvoices.reduce((sum, inv) => {
+    const balance = Math.max(0, Number(inv.totalAmount || 0) - Number(inv.paidAmount || 0));
+    return sum + balance;
+  }, 0);
+  return {
+    count: unpaidInvoices.length,
+    dueAmount,
+    hasOverdue: unpaidInvoices.some((inv) => inv.status === 'OVERDUE'),
+  };
+};
+
 const MemberDirectory = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const initialStatus = (searchParams.get('status') || '').toUpperCase();
   const initialPlanId = searchParams.get('planId') || '';
 
@@ -55,15 +68,45 @@ const MemberDirectory = () => {
   useEffect(() => {
     const urlStatus = (searchParams.get('status') || '').toUpperCase();
     const urlPlanId = searchParams.get('planId') || '';
-    if (urlStatus) {
-      setStatusFilter(urlStatus);
-      setShowFilters(true);
-    }
-    if (urlPlanId) {
-      setPlanFilter(urlPlanId);
+    setStatusFilter(urlStatus);
+    setPlanFilter(urlPlanId);
+    if (urlStatus || urlPlanId) {
       setShowFilters(true);
     }
   }, [searchParams]);
+
+  const updateUrlParam = (key, value) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (value) {
+      nextParams.set(key, value);
+    } else {
+      nextParams.delete(key);
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const handleStatusChange = (value) => {
+    setStatusFilter(value);
+    updateUrlParam('status', value);
+  };
+
+  const handlePlanChange = (value) => {
+    setPlanFilter(value);
+    updateUrlParam('planId', value);
+  };
+
+  const handleResetFilters = () => {
+    setStatusFilter('');
+    setPlanFilter('');
+    setGenderFilter('');
+    setSortOption('memberId:asc');
+    setSearch('');
+    setPage(1);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('status');
+    nextParams.delete('planId');
+    setSearchParams(nextParams, { replace: true });
+  };
 
   useEffect(() => {
     api.get('/api/subscriptions/plans')
@@ -229,22 +272,22 @@ const MemberDirectory = () => {
           </div>
 
           {showFilters && (
-            <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 pt-3 border-t">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-3 border-t">
               <CustomSelect
                 className="h-9 rounded-md border border-border bg-card px-3 text-sm"
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(e) => handleStatusChange(e.target.value)}
               >
                 <option value="">All Statuses</option>
                 <option value="ACTIVE">ACTIVE</option>
                 <option value="EXPIRED">EXPIRED</option>
-                <option value="PENDING">PENDING</option>
+                <option value="PENDING">PENDING (Dues)</option>
                 <option value="INACTIVE">INACTIVE</option>
               </CustomSelect>
               <CustomSelect
                 className="h-9 rounded-md border border-border bg-card px-3 text-sm"
                 value={planFilter}
-                onChange={(e) => setPlanFilter(e.target.value)}
+                onChange={(e) => handlePlanChange(e.target.value)}
               >
                 <option value="">All Packages</option>
                 {plans.map((p) => {
@@ -277,15 +320,10 @@ const MemberDirectory = () => {
                 <option value="250">250 per page</option>
               </CustomSelect>
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                onClick={() => {
-                  setStatusFilter('');
-                  setPlanFilter('');
-                  setGenderFilter('');
-                  setSortOption('memberId:asc');
-                  setSearch('');
-                }}
+                className="h-9"
+                onClick={handleResetFilters}
               >
                 Reset Filters
               </Button>
@@ -329,6 +367,7 @@ const MemberDirectory = () => {
                   const latestSub = member.subscriptions?.[0];
                   const latestPlan = latestSub?.plan;
                   const months = latestPlan?.durationInMonths;
+                  const pendingDues = getPendingDuesSummary(member);
                   const serialNo = String((page - 1) * limit + idx + 1).padStart(3, '0');
                   return (
                   <TableRow key={member.id}>
@@ -389,9 +428,26 @@ const MemberDirectory = () => {
                     <TableCell>{member.branch}</TableCell>
                     <TableCell>{new Date(member.joiningDate).toLocaleDateString()}</TableCell>
                     <TableCell>
-                      <Badge variant={member.status === 'ACTIVE' ? 'default' : 'secondary'}>
-                        {member.status}
-                      </Badge>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant={member.status === 'ACTIVE' ? 'default' : 'secondary'}>
+                          {member.status}
+                        </Badge>
+                        {pendingDues.count > 0 && (
+                          <Badge
+                            variant="outline"
+                            title={`${pendingDues.count} pending/unpaid invoice(s)`}
+                            className={
+                              pendingDues.hasOverdue
+                                ? 'border-red-500/40 bg-red-500/10 text-red-400'
+                                : 'border-amber-500/40 bg-amber-500/10 text-amber-400'
+                            }
+                          >
+                            {pendingDues.dueAmount > 0
+                              ? `Due ₹${pendingDues.dueAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+                              : `${pendingDues.count} Pending Inv`}
+                          </Badge>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="inline-flex items-center justify-end gap-1">

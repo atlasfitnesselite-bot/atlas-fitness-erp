@@ -185,6 +185,36 @@ export declare class MembersController {
             branch: string | null;
             panNumber: string | null;
             memberId: string;
+            invoices: {
+                memberAddress: string | null;
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                status: string;
+                notes: string | null;
+                memberId: string;
+                amount: number;
+                dueDate: Date;
+                planId: string | null;
+                gstRate: number;
+                invoiceNumber: string | null;
+                subscriptionId: string | null;
+                memberGstNumber: string | null;
+                memberPanNumber: string | null;
+                gstAmount: number;
+                cgst: number;
+                sgst: number;
+                lateFee: number;
+                discount: number;
+                discountType: string | null;
+                totalAmount: number;
+                paidAmount: number;
+                paidDate: Date | null;
+                paymentMethod: string | null;
+                transactionReference: string | null;
+                razorpayOrderId: string | null;
+                razorpayPaymentId: string | null;
+            }[];
             accessCardId: string | null;
             altMobile: string | null;
             subscriptions: {
