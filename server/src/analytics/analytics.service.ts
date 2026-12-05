@@ -412,7 +412,7 @@ export class AnalyticsService {
         this.prisma.memberCheckIn.count({ where: { timestamp: { gte: startOfDay, lte: endOfDay } } }),
         this.prisma.member.count({ where: { createdAt: { gte: startOfDay, lte: endOfDay } } }),
         this.prisma.memberSubscription.count({
-          where: { endDate: { gt: now, lte: next7Days }, status: { not: 'CANCELLED' } }
+          where: { endDate: { gte: startOfDay, lte: next7Days }, status: 'ACTIVE' }
         }),
         this.prisma.invoice.aggregate({
           where: { status: 'PAID', updatedAt: { gte: startOfDay, lte: endOfDay } },

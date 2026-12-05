@@ -43,6 +43,11 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import RenewPlanDialog from '@/components/RenewPlanDialog';
+import {
+  buildMemberPrimarySubscriptionMap,
+  evaluateSubscriptionRenewal,
+  shouldShowSubscriptionRenewButton,
+} from '@/lib/renewalUtils';
 
 const getPlanMonths = (plan) => Number(plan?.durationInMonths || plan?.durationMonths || 1);
 
@@ -283,15 +288,18 @@ export default function SubscriptionsDashboard() {
     [subscriptions, activeMemberIds],
   );
 
-  const expiringSoonList = useMemo(() => {
-    const now = Date.now();
-    const sevenDaysLater = now + 7 * 24 * 60 * 60 * 1000;
-    return subscriptions.filter((s) => {
-      if (s.status !== 'ACTIVE' || !s.endDate) return false;
-      const endMs = new Date(s.endDate).getTime();
-      return endMs >= now && endMs <= sevenDaysLater;
-    });
-  }, [subscriptions]);
+  const memberPrimarySubById = useMemo(
+    () => buildMemberPrimarySubscriptionMap(subscriptions),
+    [subscriptions],
+  );
+
+  const expiringSoonList = useMemo(
+    () =>
+      subscriptions.filter(
+        (s) => evaluateSubscriptionRenewal(s).state === 'EXPIRING_SOON',
+      ),
+    [subscriptions],
+  );
 
   const selectedPlanObj = plans.find((p) => p.id === selectedPlanFilter) || null;
 
@@ -303,10 +311,7 @@ export default function SubscriptionsDashboard() {
       if (statusFilter === 'ACTIVE' && (sub.status !== 'ACTIVE' || isSubscriptionExpired(sub))) return false;
       if (statusFilter === 'EXPIRED' && (!isSubscriptionExpired(sub) || activeMemberIds.has(sub.memberId))) return false;
       if (statusFilter === 'EXPIRING') {
-        const now = Date.now();
-        const sevenDaysLater = now + 7 * 24 * 60 * 60 * 1000;
-        const endMs = sub.endDate ? new Date(sub.endDate).getTime() : 0;
-        if (sub.status !== 'ACTIVE' || endMs < now || endMs > sevenDaysLater) return false;
+        if (evaluateSubscriptionRenewal(sub).state !== 'EXPIRING_SOON') return false;
       }
 
       if (!q) return true;
@@ -710,13 +715,16 @@ export default function SubscriptionsDashboard() {
                         </TableCell>
                         <TableCell className="text-right pr-6">
                           <div className="inline-flex items-center justify-end gap-1.5">
-                            {sub.member && (
+                            {shouldShowSubscriptionRenewButton(
+                              sub,
+                              memberPrimarySubById.get(sub.memberId || sub.member?.id),
+                            ) && (
                               <Button
                                 type="button"
                                 variant="outline"
                                 size="sm"
                                 className="h-8 px-2.5 text-amber-400 border-amber-500/30 hover:bg-amber-500/10"
-                                title="Renew or switch plan"
+                                title="Plan expires within 7 days or is expired — Renew now"
                                 onClick={() => {
                                   setRenewTarget({
                                     member: sub.member,
@@ -726,7 +734,7 @@ export default function SubscriptionsDashboard() {
                                 }}
                               >
                                 <RefreshCw className="h-3.5 w-3.5 mr-1" />
-                                Renew / Change
+                                Renew
                               </Button>
                             )}
                             {callablePhone && (

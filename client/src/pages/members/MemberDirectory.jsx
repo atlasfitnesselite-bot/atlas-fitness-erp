@@ -21,6 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { CustomSelect } from '@/components/ui/custom-select';
 import RenewPlanDialog from '@/components/RenewPlanDialog';
+import { isMemberRenewalDue, evaluateSubscriptionRenewal } from '@/lib/renewalUtils';
 
 const getCallablePhone = (member) => {
   const mobile = member?.mobile ? String(member.mobile).trim() : '';
@@ -368,6 +369,8 @@ const MemberDirectory = () => {
                   const latestPlan = latestSub?.plan;
                   const months = latestPlan?.durationInMonths;
                   const pendingDues = getPendingDuesSummary(member);
+                  const renewalDue = isMemberRenewalDue(member);
+                  const renewalEval = evaluateSubscriptionRenewal(latestSub);
                   const serialNo = String((page - 1) * limit + idx + 1).padStart(3, '0');
                   return (
                   <TableRow key={member.id}>
@@ -479,7 +482,7 @@ const MemberDirectory = () => {
                             </a>
                           </Button>
                         )}
-                        {(member.status === 'EXPIRED' || !member.subscriptions?.[0] || member.subscriptions[0]?.status !== 'ACTIVE') && (
+                        {renewalDue && (
                           <Button
                             variant="outline"
                             size="sm"
@@ -488,7 +491,11 @@ const MemberDirectory = () => {
                               setIsRenewOpen(true);
                             }}
                             className="h-7 px-2 text-xs text-amber-400 border-amber-500/30 hover:bg-amber-500/10"
-                            title="Renew or change membership plan"
+                            title={
+                              renewalEval.state === 'EXPIRING_SOON'
+                                ? `Plan expires in ${renewalEval.daysLeft} day(s) — Renew now`
+                                : 'Renew membership plan'
+                            }
                           >
                             <RefreshCw className="h-3 w-3 mr-1" />
                             Renew
@@ -516,7 +523,8 @@ const MemberDirectory = () => {
                               }}
                               className="text-emerald-400"
                             >
-                              <RefreshCw className="mr-2 h-4 w-4" /> Renew / Change Plan
+                              <RefreshCw className="mr-2 h-4 w-4" />{' '}
+                              {renewalDue ? 'Renew Plan' : 'Upgrade / Change Plan'}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => navigate(`/members/${member.id}`)}>
                               <Eye className="mr-2 h-4 w-4" /> View Profile

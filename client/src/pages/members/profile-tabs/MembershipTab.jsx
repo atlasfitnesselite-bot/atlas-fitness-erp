@@ -8,6 +8,7 @@ import { Calendar, ShieldAlert, FileText, ArrowRightLeft, Upload, RefreshCw } fr
 import { format } from "date-fns";
 import { toast } from "sonner";
 import RenewPlanDialog from '@/components/RenewPlanDialog';
+import { evaluateSubscriptionRenewal, RENEWAL_WINDOW_DAYS } from '@/lib/renewalUtils';
 
 const MembershipTab = ({ member, refreshMember }) => {
   const [isFreezing, setIsFreezing] = useState(false);
@@ -28,14 +29,19 @@ const MembershipTab = ({ member, refreshMember }) => {
   );
   const displaySubscription = activeSubscription || sortedSubscriptions[0] || null;
 
+  const renewalEval = useMemo(
+    () => evaluateSubscriptionRenewal(displaySubscription),
+    [displaySubscription],
+  );
+  const isRenewalWindowOpen =
+    !displaySubscription ||
+    renewalEval.isEligible ||
+    renewalEval.state === 'CANCELLED';
+
   const isDisplayExpired = useMemo(() => {
     if (!displaySubscription) return false;
-    if (displaySubscription.status === 'EXPIRED') return true;
-    if (displaySubscription.status === 'ACTIVE' && displaySubscription.endDate) {
-      return new Date(displaySubscription.endDate) < new Date();
-    }
-    return false;
-  }, [displaySubscription]);
+    return renewalEval.state === 'EXPIRED';
+  }, [displaySubscription, renewalEval]);
 
   const openRenewModal = (planId = '') => {
     setRenewInitialPlanId(planId || displaySubscription?.planId || displaySubscription?.plan?.id || '');
@@ -122,11 +128,15 @@ const MembershipTab = ({ member, refreshMember }) => {
                 )}
               </CardTitle>
               <CardDescription className="mt-2">
-                {activeSubscription && !isDisplayExpired
-                  ? 'Primary Membership Plan — renew to extend or switch packages anytime'
-                  : displaySubscription
-                    ? 'Latest Membership Plan has ended — renew same plan or switch to a new package'
-                    : 'Assign a membership package and generate an invoice'}
+                {renewalEval.state === 'EXPIRING_SOON'
+                  ? renewalEval.daysLeft === 0
+                    ? 'Plan ends today — renewal window is open'
+                    : `Plan ends in ${renewalEval.daysLeft} day(s) — renewal window is open`
+                  : activeSubscription && !isDisplayExpired
+                    ? `Active plan — renewal unlocks ${RENEWAL_WINDOW_DAYS} days before expiry`
+                    : displaySubscription
+                      ? 'Latest Membership Plan has ended — renew same plan or switch to a new package'
+                      : 'Assign a membership package and generate an invoice'}
               </CardDescription>
             </div>
             <div className="flex flex-col sm:items-end gap-2">
@@ -140,13 +150,24 @@ const MembershipTab = ({ member, refreshMember }) => {
                     : 'Not Assigned'}
                 </div>
               </div>
-              <Button
-                onClick={() => openRenewModal()}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white"
-              >
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Renew / Change Plan
-              </Button>
+              {isRenewalWindowOpen ? (
+                <Button
+                  onClick={() => openRenewModal()}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                >
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                  {displaySubscription ? 'Renew Plan' : 'Assign & Activate Plan'}
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  onClick={() => openRenewModal()}
+                  className="border-border text-muted-foreground hover:text-foreground"
+                >
+                  <ArrowRightLeft className="h-4 w-4 mr-2" />
+                  Upgrade / Switch Plan
+                </Button>
+              )}
             </div>
           </div>
         </CardHeader>
@@ -215,13 +236,6 @@ const MembershipTab = ({ member, refreshMember }) => {
           </div>
 
           <div className="flex flex-wrap gap-3 mt-8 pt-6 border-t border-border/50">
-            <Button
-              onClick={() => openRenewModal()}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white"
-            >
-              <RefreshCw className="h-4 w-4 mr-2" />
-              {displaySubscription ? 'Renew / Upgrade / Switch Plan' : 'Assign & Activate Plan'}
-            </Button>
             <Button 
               variant="outline" 
               className="bg-background"
@@ -264,15 +278,17 @@ const MembershipTab = ({ member, refreshMember }) => {
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant="outline">{sub.status}</Badge>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => openRenewModal(sub.planId || sub.plan?.id)}
-                      className="h-8 text-xs border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
-                    >
-                      <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-                      Renew This Plan
-                    </Button>
+                    {isRenewalWindowOpen && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openRenewModal(sub.planId || sub.plan?.id)}
+                        className="h-8 text-xs border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+                        Renew This Plan
+                      </Button>
+                    )}
                   </div>
                 </div>
               ))}

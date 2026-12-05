@@ -3,6 +3,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../lib/api';
 import InvoiceLivePreview, { printInvoiceElement } from '../../components/InvoiceLivePreview';
 import RenewPlanDialog from '../../components/RenewPlanDialog';
+import { shouldShowInvoiceRenewButton } from '../../lib/renewalUtils';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -618,6 +619,16 @@ export default function BillingDashboard() {
     .filter((i) => i.status === 'OVERDUE')
     .reduce((sum, i) => sum + Math.max(0, getEffectiveTotal(i) - (i.paidAmount || 0)), 0);
 
+  const latestInvoiceIdByMember = useMemo(() => {
+    const map = new Map();
+    for (const inv of invoices) {
+      const mid = inv.memberId || inv.member?.id;
+      if (!mid || map.has(mid)) continue;
+      map.set(mid, inv.id);
+    }
+    return map;
+  }, [invoices]);
+
   const filteredInvoices = invoices.filter((i) => {
     const matchesStatus = statusFilter === 'ALL' || i.status?.toUpperCase() === statusFilter;
     const memberName = getMemberFullName(i).toLowerCase();
@@ -824,14 +835,17 @@ export default function BillingDashboard() {
                                 </a>
                               </Button>
                             )}
-                            {invoice.member && (
+                            {shouldShowInvoiceRenewButton(
+                              invoice,
+                              latestInvoiceIdByMember.get(invoice.memberId || invoice.member?.id),
+                            ) && (
                               <Button
                                 variant="outline"
                                 size="sm"
-                                title="Renew / Change Member Plan"
+                                title="Plan expires within 7 days or is expired — Renew now"
                                 onClick={() => {
                                   setRenewMember(invoice.member);
-                                  setRenewSub(invoice.subscription || null);
+                                  setRenewSub(invoice.member?.subscriptions?.[0] || invoice.subscription || null);
                                   setIsRenewOpen(true);
                                 }}
                                 className="h-7 px-2 text-xs text-amber-400 border-amber-500/30 hover:bg-amber-500/10 hover:text-amber-300"

@@ -129,6 +129,27 @@ export class BillingService {
             email: true,
             gstNumber: true,
             panNumber: true,
+            status: true,
+            subscriptions: {
+              where: { status: { not: 'CANCELLED' } },
+              take: 1,
+              orderBy: { endDate: 'desc' },
+              select: {
+                id: true,
+                status: true,
+                startDate: true,
+                endDate: true,
+                planId: true,
+                plan: {
+                  select: {
+                    id: true,
+                    name: true,
+                    durationInMonths: true,
+                    price: true,
+                  },
+                },
+              },
+            },
           },
         },
         subscription: {

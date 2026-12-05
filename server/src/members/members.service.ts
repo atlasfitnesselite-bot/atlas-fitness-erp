@@ -316,6 +316,7 @@ export class MembersService {
 
     const skipPhotos = (fetchAll && query.includePhoto !== 'true') || query.compact === 'true';
     const latestSubscriptionSelect = {
+      where: { status: { not: 'CANCELLED' } },
       take: 1,
       orderBy: { endDate: 'desc' as const },
       select: {
