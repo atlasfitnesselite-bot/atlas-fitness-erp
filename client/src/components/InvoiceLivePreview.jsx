@@ -414,13 +414,16 @@ export default function InvoiceLivePreview({
   const sc = statusStyles[resolvedStatus] || statusStyles.PENDING;
 
   const companyName = pickReal(companySettings?.companyName, DEFAULT_BRANDING.companyName);
+  const displayBrandName = /^atlas(\s+fitness(\s+elite)?)?$/i.test(companyName.trim())
+    ? 'ATLAS'
+    : companyName;
   const companyAddress = pickReal(companySettings?.address, DEFAULT_BRANDING.address);
   const companyContact = pickReal(companySettings?.companyContact, DEFAULT_BRANDING.companyContact);
   const companyEmail = pickReal(companySettings?.email, DEFAULT_BRANDING.email);
   const companyGst = pickReal(companySettings?.gstNumber, DEFAULT_BRANDING.gstNumber);
   const hsnCode = companySettings?.hsnCode || DEFAULT_BRANDING.hsnCode;
 
-  const logoSrc = '/atlas-logo.png?v=3';
+  const logoSrc = '/atlas-billing-logo.png?v=1';
 
   const padClass = compact ? 'p-4 text-[11px]' : 'invoice-front-body p-5 sm:p-7 text-xs';
 
@@ -473,32 +476,26 @@ export default function InvoiceLivePreview({
           <div>
             <img
               src={logoSrc}
-              alt={companyName}
+              alt={displayBrandName}
               style={{
-                width: compact ? '48px' : '60px',
-                height: compact ? '48px' : '60px',
+                width: compact ? '108px' : '136px',
+                height: compact ? '34px' : '42px',
                 objectFit: 'contain',
+                objectPosition: 'left center',
                 display: 'block',
                 marginBottom: '6px',
               }}
               onError={(e) => {
                 if (!e.currentTarget.dataset.fallbackApplied) {
                   e.currentTarget.dataset.fallbackApplied = '1';
-                  e.currentTarget.src = '/atlas-standing-logo.png?v=3';
+                  e.currentTarget.src = '/atlas-logo.png?v=3';
                 } else {
                   e.currentTarget.style.display = 'none';
                 }
               }}
             />
-            <div style={{ fontSize: compact ? '17px' : '22px', fontWeight: '900', letterSpacing: '-0.5px', lineHeight: 1.1 }}>
-              {companyName.toUpperCase() === 'ATLAS FITNESS' ? (
-                <>
-                  <span style={{ color: '#111' }}>ATLAS </span>
-                  <span style={{ color: '#c0001a' }}>FITNESS</span>
-                </>
-              ) : (
-                <span style={{ color: '#c0001a' }}>{companyName}</span>
-              )}
+            <div style={{ fontSize: compact ? '17px' : '22px', fontWeight: '900', letterSpacing: '0.5px', lineHeight: 1.1 }}>
+              <span style={{ color: '#c0001a' }}>{displayBrandName}</span>
             </div>
             <div style={{ fontSize: compact ? '9.5px' : '10.5px', color: '#777', marginTop: '5px', lineHeight: 1.6 }}>
               {companyAddress === DEFAULT_BRANDING.address ? (
@@ -751,7 +748,7 @@ export default function InvoiceLivePreview({
         <div style={{ borderTop: '2px solid #1a1a1a', paddingTop: compact ? '10px' : '14px', marginBottom: compact ? '12px' : '16px' }}>
           <div style={{ textAlign: 'center', marginBottom: compact ? '8px' : '10px' }}>
             <div style={{ fontSize: compact ? '11px' : '13.5px', fontWeight: '900', letterSpacing: '3px', color: '#111', textTransform: 'uppercase' }}>
-              ATLAS FITNESS
+              ATLAS
             </div>
             <div style={{ fontSize: compact ? '9px' : '10.5px', fontWeight: '700', letterSpacing: '2px', color: '#c0001a', textTransform: 'uppercase', marginTop: '2px' }}>
               Membership Terms &amp; Gym Rules
@@ -800,7 +797,7 @@ export default function InvoiceLivePreview({
           <div style={{ fontSize: compact ? '10px' : '11px', color: '#555', maxWidth: '320px' }}>
             <div style={{ fontWeight: '700', color: '#333', marginBottom: '3px' }}>Note:</div>
             <div>
-              Thank you for choosing <b>Atlas Fitness</b>! Stay strong and keep pushing!
+              Thank you for choosing <b>Atlas</b>! Stay strong and keep pushing!
             </div>
             {resolvedPaymentMethod && (
               <div style={{ marginTop: '4px', fontSize: '9.5px', color: '#666' }}>

@@ -46,7 +46,7 @@ export const ATLAS_GYM_RULES = [
 ];
 
 export const ATLAS_FULL_REGULATIONS = {
-  title: 'ATLAS FITNESS',
+  title: 'ATLAS',
   subtitle: 'MEMBERSHIP TERMS, GYM RULES & MEMBER RESPONSIBILITIES',
   tagline: 'DISCIPLINE • RESPECT • SAFETY • COMMITMENT',
   rules: [
