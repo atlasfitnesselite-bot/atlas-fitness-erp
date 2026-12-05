@@ -18,6 +18,59 @@ export class SearchService {
     }
 
     const searchTerm = query.trim();
+    const tokens = searchTerm.split(/\s+/).filter(Boolean);
+
+    const buildMemberWhere = () => {
+      if (tokens.length <= 1) {
+        return {
+          OR: [
+            { firstName: { contains: searchTerm, mode: 'insensitive' as const } },
+            { lastName: { contains: searchTerm, mode: 'insensitive' as const } },
+            { memberId: { contains: searchTerm, mode: 'insensitive' as const } },
+            { mobile: { contains: searchTerm, mode: 'insensitive' as const } },
+            { altMobile: { contains: searchTerm, mode: 'insensitive' as const } },
+            { email: { contains: searchTerm, mode: 'insensitive' as const } },
+          ],
+        };
+      }
+      return {
+        AND: tokens.map((token) => ({
+          OR: [
+            { firstName: { contains: token, mode: 'insensitive' as const } },
+            { lastName: { contains: token, mode: 'insensitive' as const } },
+            { memberId: { contains: token, mode: 'insensitive' as const } },
+            { mobile: { contains: token, mode: 'insensitive' as const } },
+            { altMobile: { contains: token, mode: 'insensitive' as const } },
+            { email: { contains: token, mode: 'insensitive' as const } },
+          ],
+        })),
+      };
+    };
+
+    const buildEmployeeWhere = () => {
+      if (tokens.length <= 1) {
+        return {
+          OR: [
+            { firstName: { contains: searchTerm, mode: 'insensitive' as const } },
+            { lastName: { contains: searchTerm, mode: 'insensitive' as const } },
+            { employeeId: { contains: searchTerm, mode: 'insensitive' as const } },
+            { mobile: { contains: searchTerm, mode: 'insensitive' as const } },
+            { email: { contains: searchTerm, mode: 'insensitive' as const } },
+          ],
+        };
+      }
+      return {
+        AND: tokens.map((token) => ({
+          OR: [
+            { firstName: { contains: token, mode: 'insensitive' as const } },
+            { lastName: { contains: token, mode: 'insensitive' as const } },
+            { employeeId: { contains: token, mode: 'insensitive' as const } },
+            { mobile: { contains: token, mode: 'insensitive' as const } },
+            { email: { contains: token, mode: 'insensitive' as const } },
+          ],
+        })),
+      };
+    };
 
     // Run searches in parallel
     const [
@@ -32,49 +85,64 @@ export class SearchService {
     ] = await Promise.all([
       // 1. Members
       this.prisma.member.findMany({
-        where: {
-          OR: [
-            { firstName: { contains: searchTerm } },
-            { lastName: { contains: searchTerm } },
-            { email: { contains: searchTerm } },
-            { mobile: { contains: searchTerm } },
-          ],
+        where: buildMemberWhere(),
+        select: {
+          id: true,
+          memberId: true,
+          firstName: true,
+          lastName: true,
+          mobile: true,
+          altMobile: true,
+          email: true,
+          status: true,
         },
-        take: 5,
+        take: 8,
       }),
 
       // 2. Employees
       this.prisma.employee.findMany({
-        where: {
-          OR: [
-            { firstName: { contains: searchTerm } },
-            { lastName: { contains: searchTerm } },
-            { email: { contains: searchTerm } },
-            { mobile: { contains: searchTerm } },
-          ],
+        where: buildEmployeeWhere(),
+        select: {
+          id: true,
+          employeeId: true,
+          firstName: true,
+          lastName: true,
+          mobile: true,
+          email: true,
+          status: true,
         },
-        take: 5,
+        take: 6,
       }),
 
       // 3. Invoices
       this.prisma.invoice.findMany({
         where: {
           OR: [
-            { transactionReference: { contains: searchTerm } },
-            { member: { firstName: { contains: searchTerm } } },
-            { member: { lastName: { contains: searchTerm } } },
+            { invoiceNumber: { contains: searchTerm, mode: 'insensitive' } },
+            { transactionReference: { contains: searchTerm, mode: 'insensitive' } },
+            { member: buildMemberWhere() },
           ],
         },
-        include: { member: true },
-        take: 5,
+        include: {
+          member: {
+            select: {
+              id: true,
+              memberId: true,
+              firstName: true,
+              lastName: true,
+              mobile: true,
+            },
+          },
+        },
+        take: 6,
       }),
 
       // 4. Equipment
       this.prisma.equipment.findMany({
         where: {
           OR: [
-            { name: { contains: searchTerm } },
-            { category: { contains: searchTerm } },
+            { name: { contains: searchTerm, mode: 'insensitive' } },
+            { category: { contains: searchTerm, mode: 'insensitive' } },
           ],
         },
         take: 5,
@@ -84,8 +152,8 @@ export class SearchService {
       this.prisma.task.findMany({
         where: {
           OR: [
-            { title: { contains: searchTerm } },
-            { description: { contains: searchTerm } },
+            { title: { contains: searchTerm, mode: 'insensitive' } },
+            { description: { contains: searchTerm, mode: 'insensitive' } },
           ],
         },
         take: 5,
@@ -93,15 +161,15 @@ export class SearchService {
 
       // 6. Documents (Company, Employee, Member)
       this.prisma.companyDocument.findMany({
-        where: { title: { contains: searchTerm } },
+        where: { title: { contains: searchTerm, mode: 'insensitive' } },
         take: 5,
       }),
       this.prisma.employeeDocument.findMany({
-        where: { name: { contains: searchTerm } },
+        where: { name: { contains: searchTerm, mode: 'insensitive' } },
         take: 5,
       }),
       this.prisma.memberDocument.findMany({
-        where: { title: { contains: searchTerm } },
+        where: { title: { contains: searchTerm, mode: 'insensitive' } },
         take: 5,
       }),
     ]);

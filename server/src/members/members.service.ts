@@ -268,19 +268,25 @@ export class MembersService {
     const take = numericLimit;
 
     const where: Prisma.MemberWhereInput = {};
+    const trimmedSearch = typeof search === 'string' ? search.trim() : '';
+    const andConditions: Prisma.MemberWhereInput[] = [];
 
-    if (search) {
-      where.OR = [
-        { firstName: { contains: search, mode: 'insensitive' } },
-        { lastName: { contains: search, mode: 'insensitive' } },
-        { memberId: { contains: search, mode: 'insensitive' } },
-        { mobile: { contains: search, mode: 'insensitive' } },
-        { email: { contains: search, mode: 'insensitive' } },
-      ];
+    if (trimmedSearch) {
+      const tokens = trimmedSearch.split(/\s+/).filter(Boolean);
+      const tokenConditions: Prisma.MemberWhereInput[] = tokens.map((token) => ({
+        OR: [
+          { firstName: { contains: token, mode: 'insensitive' } },
+          { lastName: { contains: token, mode: 'insensitive' } },
+          { memberId: { contains: token, mode: 'insensitive' } },
+          { mobile: { contains: token, mode: 'insensitive' } },
+          { altMobile: { contains: token, mode: 'insensitive' } },
+          { email: { contains: token, mode: 'insensitive' } },
+        ],
+      }));
+      andConditions.push(...tokenConditions);
     }
 
     const normalizedStatus = typeof status === 'string' ? status.trim().toUpperCase() : '';
-    const andConditions: Prisma.MemberWhereInput[] = [];
 
     if (normalizedStatus === 'PENDING') {
       andConditions.push({

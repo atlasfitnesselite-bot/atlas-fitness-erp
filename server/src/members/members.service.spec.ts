@@ -57,8 +57,18 @@ describe('MembersService - Directory Filtering & Pending Dues', () => {
     expect(res.meta.total).toBe(1);
 
     const findManyArg = prismaMock.member.findMany.mock.calls[0][0];
-    expect(findManyArg.where.OR).toHaveLength(5);
+    expect(findManyArg.where.OR).toBeUndefined();
     expect(findManyArg.where.AND).toEqual([
+      {
+        OR: [
+          { firstName: { contains: 'Vivek', mode: 'insensitive' } },
+          { lastName: { contains: 'Vivek', mode: 'insensitive' } },
+          { memberId: { contains: 'Vivek', mode: 'insensitive' } },
+          { mobile: { contains: 'Vivek', mode: 'insensitive' } },
+          { altMobile: { contains: 'Vivek', mode: 'insensitive' } },
+          { email: { contains: 'Vivek', mode: 'insensitive' } },
+        ],
+      },
       {
         OR: [
           { status: 'PENDING' },
@@ -112,5 +122,33 @@ describe('MembersService - Directory Filtering & Pending Dues', () => {
     const findManyArg = prismaMock.member.findMany.mock.calls[0][0];
     expect(findManyArg.select).toBeDefined();
     expect(findManyArg.select.invoices).toBeUndefined();
+  });
+
+  it('trims and splits multi-word search queries into AND token filters including altMobile', async () => {
+    await service.findAll({ search: '  Sundarneedi   Charan  ' });
+
+    const where = prismaMock.member.findMany.mock.calls[0][0].where;
+    expect(where.AND).toEqual([
+      {
+        OR: [
+          { firstName: { contains: 'Sundarneedi', mode: 'insensitive' } },
+          { lastName: { contains: 'Sundarneedi', mode: 'insensitive' } },
+          { memberId: { contains: 'Sundarneedi', mode: 'insensitive' } },
+          { mobile: { contains: 'Sundarneedi', mode: 'insensitive' } },
+          { altMobile: { contains: 'Sundarneedi', mode: 'insensitive' } },
+          { email: { contains: 'Sundarneedi', mode: 'insensitive' } },
+        ],
+      },
+      {
+        OR: [
+          { firstName: { contains: 'Charan', mode: 'insensitive' } },
+          { lastName: { contains: 'Charan', mode: 'insensitive' } },
+          { memberId: { contains: 'Charan', mode: 'insensitive' } },
+          { mobile: { contains: 'Charan', mode: 'insensitive' } },
+          { altMobile: { contains: 'Charan', mode: 'insensitive' } },
+          { email: { contains: 'Charan', mode: 'insensitive' } },
+        ],
+      },
+    ]);
   });
 });

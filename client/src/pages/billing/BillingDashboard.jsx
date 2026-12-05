@@ -1,6 +1,7 @@
 import { CustomSelect } from '@/components/ui/custom-select';
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../lib/api';
+import { matchesSearchQuery } from '../../lib/searchUtils';
 import InvoiceLivePreview, { printInvoiceElement } from '../../components/InvoiceLivePreview';
 import RenewPlanDialog from '../../components/RenewPlanDialog';
 import { shouldShowInvoiceRenewButton } from '../../lib/renewalUtils';
@@ -629,19 +630,26 @@ export default function BillingDashboard() {
     return map;
   }, [invoices]);
 
+  const invoiceMatchesSearch = (inv, query) =>
+    matchesSearchQuery(query, [
+      inv.invoiceNumber,
+      getMemberFullName(inv),
+      inv.member?.memberId,
+      inv.member?.mobile,
+      inv.member?.altMobile,
+      inv.member?.email,
+      inv.plan?.name,
+    ]);
+
   const filteredInvoices = invoices.filter((i) => {
     const matchesStatus = statusFilter === 'ALL' || i.status?.toUpperCase() === statusFilter;
-    const memberName = getMemberFullName(i).toLowerCase();
-    const memberCode = i.member?.memberId?.toLowerCase() || '';
-    const q = search.toLowerCase();
-    const matchesSearch =
-      !search ||
-      i.invoiceNumber?.toLowerCase().includes(q) ||
-      memberName.includes(q) ||
-      memberCode.includes(q) ||
-      i.member?.mobile?.includes(search);
-    return matchesStatus && matchesSearch;
+    return matchesStatus && invoiceMatchesSearch(i, search);
   });
+
+  const unfilteredInvoiceSearchMatchCount =
+    search.trim() && statusFilter !== 'ALL'
+      ? invoices.filter((i) => invoiceMatchesSearch(i, search)).length
+      : 0;
 
   return (
     <div className="space-y-6">
@@ -786,7 +794,21 @@ export default function BillingDashboard() {
                 ) : filteredInvoices.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                      No invoices found
+                      <div className="flex flex-col items-center gap-3">
+                        <span>No invoices found</span>
+                        {unfilteredInvoiceSearchMatchCount > 0 && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-8 text-xs border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10"
+                            onClick={() => setStatusFilter('ALL')}
+                          >
+                            Show {unfilteredInvoiceSearchMatchCount}{' '}
+                            {unfilteredInvoiceSearchMatchCount === 1 ? 'match' : 'matches'} in All Invoices
+                          </Button>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ) : (

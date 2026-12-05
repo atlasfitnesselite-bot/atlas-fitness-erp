@@ -89,9 +89,9 @@ export default function GlobalSearch() {
   const isManager = hasRole('OWNER') || hasRole('MANAGER') || hasRole('ADMIN');
 
   return (
-    <CommandDialog open={open} onOpenChange={setOpen}>
+    <CommandDialog open={open} onOpenChange={setOpen} shouldFilter={!debouncedQuery}>
       <CommandInput 
-        placeholder="Search members, tasks, equipment, or pages..." 
+        placeholder="Search members, ID, mobile, invoices, or pages..." 
         value={query}
         onValueChange={setQuery}
       />
@@ -109,8 +109,18 @@ export default function GlobalSearch() {
               <CommandItem key={member.id} onSelect={() => runCommand(() => navigate(`/members/${member.id}`))}>
                 <User className="mr-2 h-4 w-4 text-blue-500" />
                 <div className="flex flex-col">
-                  <span>{member.firstName} {member.lastName}</span>
-                  <span className="text-xs text-muted-foreground">{member.email || member.phone}</span>
+                  <span>
+                    {member.firstName} {member.lastName && member.lastName !== '-' ? member.lastName : ''}{' '}
+                    {member.memberId ? <span className="text-xs text-muted-foreground">({member.memberId})</span> : null}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {[
+                      member.mobile && !String(member.mobile).startsWith('LEGACY-') ? member.mobile : member.altMobile,
+                      member.email,
+                    ]
+                      .filter(Boolean)
+                      .join(' • ')}
+                  </span>
                 </div>
               </CommandItem>
             ))}
@@ -123,8 +133,13 @@ export default function GlobalSearch() {
               <CommandItem key={emp.id} onSelect={() => runCommand(() => navigate(`/employees/${emp.id}`))}>
                 <Users className="mr-2 h-4 w-4 text-emerald-500" />
                 <div className="flex flex-col">
-                  <span>{emp.firstName} {emp.lastName}</span>
-                  <span className="text-xs text-muted-foreground">{emp.email || emp.phone}</span>
+                  <span>
+                    {emp.firstName} {emp.lastName}{' '}
+                    {emp.employeeId ? <span className="text-xs text-muted-foreground">({emp.employeeId})</span> : null}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {[emp.mobile, emp.email].filter(Boolean).join(' • ')}
+                  </span>
                 </div>
               </CommandItem>
             ))}
@@ -176,7 +191,7 @@ export default function GlobalSearch() {
               <CommandItem key={inv.id} onSelect={() => runCommand(() => navigate('/billing'))}>
                 <Receipt className="mr-2 h-4 w-4 text-rose-500" />
                 <div className="flex justify-between w-full items-center">
-                  <span>{inv.transactionReference || 'Invoice'} - {inv.member?.firstName} {inv.member?.lastName}</span>
+                  <span>{inv.invoiceNumber || inv.transactionReference || 'Invoice'} - {inv.member?.firstName} {inv.member?.lastName && inv.member.lastName !== '-' ? inv.member.lastName : ''}</span>
                   <span className="text-xs font-semibold">₹{inv.amount}</span>
                 </div>
               </CommandItem>

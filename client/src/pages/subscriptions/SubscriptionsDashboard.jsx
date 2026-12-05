@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
+import { matchesSearchQuery } from '../../lib/searchUtils';
 import { useAuthStore } from '@/store/useAuthStore';
 import { toast } from 'sonner';
 import { 
@@ -303,8 +304,18 @@ export default function SubscriptionsDashboard() {
 
   const selectedPlanObj = plans.find((p) => p.id === selectedPlanFilter) || null;
 
+  const subMatchesSearch = (sub, query) =>
+    matchesSearchQuery(query, [
+      getMemberFullName(sub.member),
+      sub.member?.memberId,
+      getCallablePhone(sub.member),
+      sub.member?.mobile,
+      sub.member?.altMobile,
+      sub.member?.email,
+      sub.plan?.name,
+    ]);
+
   const filteredSubs = useMemo(() => {
-    const q = searchTerm.trim().toLowerCase();
     const list = subscriptions.filter((sub) => {
       if (selectedPlanFilter && sub.planId !== selectedPlanFilter) return false;
 
@@ -314,17 +325,8 @@ export default function SubscriptionsDashboard() {
         if (evaluateSubscriptionRenewal(sub).state !== 'EXPIRING_SOON') return false;
       }
 
-      if (!q) return true;
-      const memberName = getMemberFullName(sub.member).toLowerCase();
-      const memberCode = (sub.member?.memberId || '').toLowerCase();
-      const phone = (getCallablePhone(sub.member) || sub.member?.mobile || '').toLowerCase();
-      const planName = (sub.plan?.name || '').toLowerCase();
-      return (
-        memberName.includes(q) ||
-        memberCode.includes(q) ||
-        phone.includes(q) ||
-        planName.includes(q)
-      );
+      if (!searchTerm.trim()) return true;
+      return subMatchesSearch(sub, searchTerm);
     });
 
     return [...list].sort((a, b) => {
@@ -340,6 +342,11 @@ export default function SubscriptionsDashboard() {
       return new Date(b.endDate || 0) - new Date(a.endDate || 0);
     });
   }, [subscriptions, selectedPlanFilter, statusFilter, searchTerm, sortOrder, activeMemberIds]);
+
+  const unfilteredSearchMatchCount = useMemo(() => {
+    if (!searchTerm.trim() || (!selectedPlanFilter && statusFilter === 'ALL')) return 0;
+    return subscriptions.filter((sub) => subMatchesSearch(sub, searchTerm)).length;
+  }, [subscriptions, searchTerm, selectedPlanFilter, statusFilter]);
 
   return (
     <div className="p-4 sm:p-8 space-y-6 animate-in fade-in duration-500">
@@ -603,8 +610,9 @@ export default function SubscriptionsDashboard() {
                   {plans.map((plan) => {
                     const count = subscriptions.filter((s) => {
                       if (s.planId !== plan.id) return false;
-                      if (statusFilter === 'ACTIVE') return s.status === 'ACTIVE';
-                      if (statusFilter === 'EXPIRED') return isSubscriptionExpired(s);
+                      if (statusFilter === 'ACTIVE') return s.status === 'ACTIVE' && !isSubscriptionExpired(s);
+                      if (statusFilter === 'EXPIRED') return isSubscriptionExpired(s) && !activeMemberIds.has(s.memberId);
+                      if (statusFilter === 'EXPIRING') return evaluateSubscriptionRenewal(s).state === 'EXPIRING_SOON';
                       return true;
                     }).length;
                     const months = getPlanMonths(plan);
@@ -616,7 +624,7 @@ export default function SubscriptionsDashboard() {
                         size="sm"
                         variant={isSelected ? 'default' : 'outline'}
                         className="h-7 text-xs"
-                        onClick={() => openPlanMembers(plan, statusFilter === 'ALL' ? 'ACTIVE' : statusFilter)}
+                        onClick={() => openPlanMembers(plan, statusFilter)}
                       >
                         {plan.name || `${months} ${months === 1 ? 'Month' : 'Months'}`} ({count})
                       </Button>
@@ -657,7 +665,21 @@ export default function SubscriptionsDashboard() {
                   {filteredSubs.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                        No subscriptions found matching current filters.
+                        <div className="flex flex-col items-center gap-3">
+                          <span>No subscriptions found matching current filters.</span>
+                          {unfilteredSearchMatchCount > 0 && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="h-8 text-xs border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10"
+                              onClick={() => openPlanMembers(null, 'ALL')}
+                            >
+                              Show {unfilteredSearchMatchCount}{' '}
+                              {unfilteredSearchMatchCount === 1 ? 'match' : 'matches'} in All Subscriptions
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   ) : (
