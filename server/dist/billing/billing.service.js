@@ -477,11 +477,11 @@ let BillingService = class BillingService {
         if (emp?.hashedPin) {
             const match = await bcrypt.compare(String(pin), emp.hashedPin);
             if (!match)
-                throw new common_1.UnauthorizedException('Incorrect PIN');
+                throw new common_1.BadRequestException('Incorrect PIN');
             return { valid: true };
         }
         if (String(pin) !== '0000') {
-            throw new common_1.UnauthorizedException('Incorrect PIN');
+            throw new common_1.BadRequestException('Incorrect PIN');
         }
         return { valid: true };
     }

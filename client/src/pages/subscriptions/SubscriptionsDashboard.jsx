@@ -102,7 +102,11 @@ export default function SubscriptionsDashboard() {
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
   const [isRenewDialogOpen, setIsRenewDialogOpen] = useState(false);
   const [renewTarget, setRenewTarget] = useState(null);
-  const [sortOrder, setSortOrder] = useState('SERIAL_ASC');
+  const [sortOrder, setSortOrder] = useState(
+    initialUrlStatus === 'EXPIRED' || initialUrlStatus === 'EXPIRING'
+      ? 'EXPIRY_ASC'
+      : 'SERIAL_ASC',
+  );
   
   // Forms state
   const [planForm, setPlanForm] = useState({
@@ -162,6 +166,11 @@ export default function SubscriptionsDashboard() {
   const openPlanMembers = (plan, filterStatus = 'ACTIVE') => {
     setSelectedPlanFilter(plan ? plan.id : '');
     setStatusFilter(filterStatus);
+    setSortOrder(
+      filterStatus === 'EXPIRED' || filterStatus === 'EXPIRING'
+        ? 'EXPIRY_ASC'
+        : 'SERIAL_ASC',
+    );
     setActiveTab('active');
     const nextParams = {};
     if (filterStatus && filterStatus !== 'ALL') nextParams.status = filterStatus;
@@ -331,10 +340,14 @@ export default function SubscriptionsDashboard() {
 
     return [...list].sort((a, b) => {
       if (sortOrder === 'EXPIRY_DESC') {
-        return new Date(b.endDate || 0) - new Date(a.endDate || 0);
+        const diff = new Date(b.endDate || 0) - new Date(a.endDate || 0);
+        if (diff !== 0) return diff;
+        return parseMemberSerial(a.member?.memberId) - parseMemberSerial(b.member?.memberId);
       }
       if (sortOrder === 'EXPIRY_ASC') {
-        return new Date(a.endDate || 0) - new Date(b.endDate || 0);
+        const diff = new Date(a.endDate || 0) - new Date(b.endDate || 0);
+        if (diff !== 0) return diff;
+        return parseMemberSerial(a.member?.memberId) - parseMemberSerial(b.member?.memberId);
       }
       const serialA = parseMemberSerial(a.member?.memberId);
       const serialB = parseMemberSerial(b.member?.memberId);
@@ -713,17 +726,17 @@ export default function SubscriptionsDashboard() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex flex-col">
+                          <div className="flex flex-col whitespace-nowrap">
                             <span className="font-medium text-foreground">
                               {sub.plan?.name || `${months} ${months === 1 ? 'Month' : 'Months'}`}
                             </span>
                             <span className="text-xs text-muted-foreground">
-                              {months} {months === 1 ? 'Month' : 'Months'} · Expires: {new Date(sub.endDate).toLocaleDateString()}
+                              {months} {months === 1 ? 'Month' : 'Months'} · Expires: {sub.endDate ? format(new Date(sub.endDate), 'MMM d, yyyy') : '—'}
                             </span>
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex items-center text-sm text-muted-foreground">
+                          <div className="flex items-center text-sm text-muted-foreground whitespace-nowrap">
                             <Activity className="mr-2 h-4 w-4 text-muted-foreground shrink-0" />
                             {format(new Date(sub.startDate), 'MMM d, yyyy')} - {format(new Date(sub.endDate), 'MMM d, yyyy')}
                           </div>

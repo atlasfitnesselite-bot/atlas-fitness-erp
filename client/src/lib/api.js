@@ -195,8 +195,10 @@ api.interceptors.response.use(
   (error) => {
     if (error.response && error.response.status === 401) {
       const currentPath = window.location.pathname;
-      // Don't redirect if already on login page or if this IS the login request
-      if (currentPath !== '/login' && !error.config?.url?.includes('/auth/login')) {
+      const reqUrl = error.config?.url || '';
+      const isPinCheck = reqUrl.includes('/billing/verify-pin') || reqUrl.includes('/billing/change-pin');
+      // Don't redirect if already on login page, login request, or revenue PIN check
+      if (currentPath !== '/login' && !reqUrl.includes('/auth/login') && !isPinCheck) {
         responseCache.clear();
         useAuthStore.getState().logout();
         window.location.href = '/login';

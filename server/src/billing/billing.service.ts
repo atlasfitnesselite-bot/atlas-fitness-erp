@@ -502,11 +502,11 @@ export class BillingService {
     const emp = await this.prisma.employee.findUnique({ where: { userId } });
     if (emp?.hashedPin) {
       const match = await bcrypt.compare(String(pin), emp.hashedPin);
-      if (!match) throw new UnauthorizedException('Incorrect PIN');
+      if (!match) throw new BadRequestException('Incorrect PIN');
       return { valid: true };
     }
     if (String(pin) !== '0000') {
-      throw new UnauthorizedException('Incorrect PIN');
+      throw new BadRequestException('Incorrect PIN');
     }
     return { valid: true };
   }
