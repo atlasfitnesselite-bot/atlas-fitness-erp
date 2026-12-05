@@ -193,8 +193,8 @@ let PdfService = class PdfService {
                     return hasUnicodeFont ? formatted : formatted.replace('₹', 'Rs. ');
                 };
                 const branding = (0, atlas_branding_1.resolveCompanyBranding)(companySettings);
-                const logoPath = (0, atlas_branding_1.resolveAssetFile)('atlas-standing-logo.png') ||
-                    (0, atlas_branding_1.resolveAssetFile)('atlas-logo.png', companySettings?.companyLogo);
+                const logoPath = (0, atlas_branding_1.resolveAssetFile)('atlas-logo.png', companySettings?.companyLogo) ||
+                    (0, atlas_branding_1.resolveAssetFile)('atlas-standing-logo.png');
                 const stampPath = (0, atlas_branding_1.resolveAssetFile)('stamp.png');
                 const topGrad = doc.linearGradient(0, 0, PAGE_W, 0);
                 topGrad.stop(0, CRIMSON).stop(1, CRIMSON_BRIGHT);
@@ -202,8 +202,8 @@ let PdfService = class PdfService {
                 let leftY = 18;
                 if (logoPath) {
                     try {
-                        doc.image(logoPath, MARGIN_X, leftY, { fit: [108, 46] });
-                        leftY += 49;
+                        doc.image(logoPath, MARGIN_X, leftY, { fit: [54, 52] });
+                        leftY += 55;
                     }
                     catch {
                     }

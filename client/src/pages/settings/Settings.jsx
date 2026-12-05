@@ -184,11 +184,11 @@ export default function Settings() {
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-center gap-6">
-                <div className="h-24 w-24 rounded-lg bg-slate-100 flex items-center justify-center border border-dashed border-slate-300 overflow-hidden">
+                <div className="h-24 w-24 rounded-lg bg-slate-950 flex items-center justify-center border border-border overflow-hidden">
                   {logo ? (
-                    <img src={logo} alt="Company Logo" className="h-full w-full object-cover" />
+                    <img src={logo} alt="Company Logo" className="h-full w-full object-contain p-1" />
                   ) : (
-                    <Building className="h-8 w-8 text-muted-foreground" />
+                    <img src="/atlas-logo.png?v=3" alt="Atlas Fitness" className="h-full w-full object-contain p-1.5" />
                   )}
                 </div>
                 <div className="space-y-2">

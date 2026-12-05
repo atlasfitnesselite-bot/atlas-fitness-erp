@@ -324,7 +324,7 @@ export default function InvoiceLivePreview({
   const companyGst = pickReal(companySettings?.gstNumber, DEFAULT_BRANDING.gstNumber);
   const hsnCode = companySettings?.hsnCode || DEFAULT_BRANDING.hsnCode;
 
-  const logoSrc = '/atlas-standing-logo.png';
+  const logoSrc = '/atlas-logo.png?v=3';
 
   const padClass = compact ? 'p-4 text-[11px]' : 'p-6 sm:p-9 text-xs';
 
@@ -352,9 +352,8 @@ export default function InvoiceLivePreview({
               src={logoSrc}
               alt={companyName}
               style={{
-                width: compact ? '78px' : '98px',
-                maxHeight: compact ? '46px' : '56px',
-                height: 'auto',
+                width: compact ? '48px' : '60px',
+                height: compact ? '48px' : '60px',
                 objectFit: 'contain',
                 display: 'block',
                 marginBottom: '6px',
@@ -362,7 +361,7 @@ export default function InvoiceLivePreview({
               onError={(e) => {
                 if (!e.currentTarget.dataset.fallbackApplied) {
                   e.currentTarget.dataset.fallbackApplied = '1';
-                  e.currentTarget.src = '/atlas-logo.png';
+                  e.currentTarget.src = '/atlas-standing-logo.png?v=3';
                 } else {
                   e.currentTarget.style.display = 'none';
                 }

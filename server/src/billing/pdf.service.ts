@@ -174,8 +174,8 @@ export class PdfService {
 
         const branding = resolveCompanyBranding(companySettings);
         const logoPath =
-          resolveAssetFile('atlas-standing-logo.png') ||
-          resolveAssetFile('atlas-logo.png', companySettings?.companyLogo);
+          resolveAssetFile('atlas-logo.png', companySettings?.companyLogo) ||
+          resolveAssetFile('atlas-standing-logo.png');
         const stampPath = resolveAssetFile('stamp.png');
 
         // 1. TOP CRIMSON BAR
@@ -187,8 +187,8 @@ export class PdfService {
         let leftY = 18;
         if (logoPath) {
           try {
-            doc.image(logoPath, MARGIN_X, leftY, { fit: [108, 46] });
-            leftY += 49;
+            doc.image(logoPath, MARGIN_X, leftY, { fit: [54, 52] });
+            leftY += 55;
           } catch {
             // ignore broken logo file
           }

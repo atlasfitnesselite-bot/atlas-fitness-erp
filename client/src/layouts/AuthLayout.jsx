@@ -30,11 +30,17 @@ export default function AuthLayout() {
         {/* Right Side Auth Panel — exact same width and height as Left Panel */}
         <div className="w-full h-full min-w-0 min-h-0 flex flex-col justify-between bg-card text-foreground px-6 py-7 sm:px-9 sm:py-8 overflow-y-auto">
           <div className="flex items-center justify-between gap-3 pb-4 border-b border-border/60 shrink-0">
-            <img
-              src="/atlas-logo.png"
-              alt="Atlas Fitness"
-              className="h-9 w-auto object-contain"
-            />
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/atlas-logo.png?v=3"
+                alt="Atlas Fitness"
+                className="h-11 w-11 object-contain flex-shrink-0"
+              />
+              <div className="flex flex-col leading-none">
+                <span className="text-sm font-black tracking-wider text-foreground">ATLAS</span>
+                <span className="text-[9px] font-bold tracking-[0.22em] text-red-500 mt-0.5">FITNESS</span>
+              </div>
+            </div>
             <span className="text-[11px] font-semibold uppercase tracking-wider text-red-500 bg-red-500/10 border border-red-500/20 px-2.5 py-1 rounded-full whitespace-nowrap">
               Admin &amp; Staff Portal
             </span>

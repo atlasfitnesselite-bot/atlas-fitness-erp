@@ -216,16 +216,22 @@ export default function Sidebar() {
           className="flex h-full w-full items-center justify-center focus:outline-none"
         >
           {sidebarOpen ? (
-            <img
-              src="/atlas-logo.png"
-              alt="Atlas Fitness"
-              className="h-14 w-auto max-w-[196px] object-contain mx-auto block"
-            />
+            <div className="flex items-center justify-center gap-3">
+              <img
+                src="/atlas-logo.png?v=3"
+                alt="Atlas Fitness"
+                className="h-14 w-14 object-contain flex-shrink-0 block"
+              />
+              <div className="flex flex-col leading-none text-left">
+                <span className="text-lg font-black tracking-wider text-foreground">ATLAS</span>
+                <span className="text-[10px] font-bold tracking-[0.24em] text-red-500 mt-1">FITNESS</span>
+              </div>
+            </div>
           ) : (
             <img
-              src="/atlas-logo.png"
+              src="/atlas-logo.png?v=3"
               alt="AF"
-              className="h-9 w-auto max-w-[56px] object-contain mx-auto block"
+              className="h-11 w-11 object-contain mx-auto block"
             />
           )}
         </Link>
