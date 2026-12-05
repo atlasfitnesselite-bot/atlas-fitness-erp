@@ -27,7 +27,9 @@ let AuditInterceptor = class AuditInterceptor {
     intercept(context, next) {
         const req = context.switchToHttp().getRequest();
         const { method, url, body, user } = req;
-        if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method) && !url.includes('/auth/login')) {
+        if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method) &&
+            !url.includes('/auth/login') &&
+            !url.includes('/health/clear-cache')) {
             return next.handle().pipe((0, operators_1.tap)(() => {
                 this.logAction(method, url, body, user).catch(err => {
                     console.error('Failed to write audit log', err);

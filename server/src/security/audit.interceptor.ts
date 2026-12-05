@@ -16,7 +16,11 @@ export class AuditInterceptor implements NestInterceptor {
     const { method, url, body, user } = req;
 
     // Only log POST, PUT, DELETE, PATCH requests
-    if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method) && !url.includes('/auth/login')) {
+    if (
+      ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method) &&
+      !url.includes('/auth/login') &&
+      !url.includes('/health/clear-cache')
+    ) {
       return next.handle().pipe(
         tap(() => {
           // Log asynchronously after the request completes successfully

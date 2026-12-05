@@ -29,6 +29,20 @@ let PermissionsGuard = class PermissionsGuard {
             PermissionsGuard_1.permissionCache.clear();
         }
     }
+    static purgeExpired() {
+        const now = Date.now();
+        let purged = 0;
+        for (const [key, entry] of PermissionsGuard_1.permissionCache.entries()) {
+            if (entry.expiresAt <= now) {
+                PermissionsGuard_1.permissionCache.delete(key);
+                purged += 1;
+            }
+        }
+        return purged;
+    }
+    static getCacheSize() {
+        return PermissionsGuard_1.permissionCache.size;
+    }
     constructor(reflector, prisma) {
         this.reflector = reflector;
         this.prisma = prisma;

@@ -4,6 +4,7 @@ export declare class ApiCacheService {
     private readonly maxEntries;
     private version;
     getTtlMs(url: string): number;
+    buildRequestCacheKey(req: any, url: string): string;
     extractResource(url: string): string;
     resolveTags(url: string): string[];
     get<T = any>(key: string): T | undefined;
@@ -14,5 +15,13 @@ export declare class ApiCacheService {
     invalidateTags(tags: string[]): void;
     invalidateForMutation(url: string): void;
     getVersion(): number;
+    getRemainingTtlMs(key: string): number;
+    purgeExpired(): number;
+    getStats(): {
+        entries: number;
+        maxEntries: number;
+        inFlight: number;
+        version: number;
+    };
     clearAll(): void;
 }

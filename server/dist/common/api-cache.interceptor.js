@@ -31,9 +31,11 @@ let ApiCacheInterceptor = class ApiCacheInterceptor {
             return next.handle().pipe((source) => new rxjs_1.Observable((observer) => {
                 return source.subscribe({
                     next: (val) => {
-                        this.cacheService.invalidateForMutation(url);
-                        if (/^\/?api\/(rbac|employees)/i.test(url)) {
-                            permissions_guard_1.PermissionsGuard.clearCache(req?.params?.id);
+                        if (!/^\/?api\/health\b/i.test(url)) {
+                            this.cacheService.invalidateForMutation(url);
+                            if (/^\/?api\/(rbac|employees)/i.test(url)) {
+                                permissions_guard_1.PermissionsGuard.clearCache(req?.params?.id);
+                            }
                         }
                         observer.next(val);
                     },
@@ -53,11 +55,7 @@ let ApiCacheInterceptor = class ApiCacheInterceptor {
         if (ttlMs <= 0) {
             return next.handle();
         }
-        const userId = String(req?.user?.id || req?.user?.userId || 'anon');
-        const rolesKey = Array.isArray(req?.user?.roles)
-            ? req.user.roles.join(',')
-            : String(req?.user?.role || '');
-        const cacheKey = `${userId}:${rolesKey}::${url}`;
+        const cacheKey = this.cacheService.buildRequestCacheKey(req, url);
         const cached = this.cacheService.get(cacheKey);
         if (cached !== undefined) {
             return (0, rxjs_1.of)(cached);

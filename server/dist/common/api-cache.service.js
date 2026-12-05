@@ -20,12 +20,38 @@ const REFERENCE_PREFIXES = [
     '/api/shifts',
     '/api/expenses/categories',
 ];
+const ORG_SHARED_PREFIXES = [
+    '/api/analytics/dashboard',
+    '/api/analytics/manager-dashboard',
+    '/api/analytics/reception-dashboard',
+    '/api/members',
+    '/api/subscriptions',
+    '/api/billing',
+    '/api/settings/company',
+    '/api/employees',
+    '/api/departments',
+    '/api/designations',
+    '/api/employment-types',
+    '/api/pt/packages',
+    '/api/pt/trainers',
+    '/api/leave/types',
+    '/api/shifts',
+    '/api/expenses',
+    '/api/assets',
+    '/api/facilities',
+    '/api/classes',
+    '/api/cafe',
+    '/api/equipment',
+    '/api/cleaning',
+    '/api/security',
+];
 const NO_CACHE_PREFIXES = [
     '/api/auth',
     '/api/kiosk',
     '/api/chat',
     '/api/notifications',
     '/api/settings/theme',
+    '/api/health',
 ];
 const MUTATION_TAG_COUPLE = {
     members: ['members', 'subscriptions', 'billing', 'analytics', 'reports', 'security'],
@@ -60,11 +86,22 @@ let ApiCacheService = class ApiCacheService {
         if (/\/(pdf|docx|export|download|receipt|webhook)/i.test(clean))
             return 0;
         if (REFERENCE_PREFIXES.some((p) => clean.startsWith(p)))
-            return 120_000;
+            return 180_000;
         if (clean.startsWith('/api/analytics') || clean.startsWith('/api/security')) {
-            return 30_000;
+            return 120_000;
         }
-        return 45_000;
+        return 90_000;
+    }
+    buildRequestCacheKey(req, url) {
+        const clean = String(url || '').split('?')[0].toLowerCase();
+        if (ORG_SHARED_PREFIXES.some((p) => clean.startsWith(p))) {
+            return `org::${url}`;
+        }
+        const userId = String(req?.user?.id || req?.user?.userId || 'anon');
+        const rolesKey = Array.isArray(req?.user?.roles)
+            ? req.user.roles.join(',')
+            : String(req?.user?.role || '');
+        return `${userId}:${rolesKey}::${url}`;
     }
     extractResource(url) {
         const clean = String(url || '').split('?')[0];
@@ -131,6 +168,37 @@ let ApiCacheService = class ApiCacheService {
     }
     getVersion() {
         return this.version;
+    }
+    getRemainingTtlMs(key) {
+        const entry = this.store.get(key);
+        if (!entry)
+            return 0;
+        const rem = entry.expiresAt - Date.now();
+        if (rem <= 0) {
+            this.store.delete(key);
+            return 0;
+        }
+        return rem;
+    }
+    purgeExpired() {
+        const now = Date.now();
+        let purged = 0;
+        for (const [key, entry] of this.store.entries()) {
+            if (entry.expiresAt <= now) {
+                this.store.delete(key);
+                purged += 1;
+            }
+        }
+        return purged;
+    }
+    getStats() {
+        this.purgeExpired();
+        return {
+            entries: this.store.size,
+            maxEntries: this.maxEntries,
+            inFlight: this.inFlight.size,
+            version: this.version,
+        };
     }
     clearAll() {
         this.version += 1;

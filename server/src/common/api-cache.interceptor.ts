@@ -28,9 +28,11 @@ export class ApiCacheInterceptor implements NestInterceptor {
         new Observable((observer) => {
           return source.subscribe({
             next: (val) => {
-              this.cacheService.invalidateForMutation(url);
-              if (/^\/?api\/(rbac|employees)/i.test(url)) {
-                PermissionsGuard.clearCache(req?.params?.id);
+              if (!/^\/?api\/health\b/i.test(url)) {
+                this.cacheService.invalidateForMutation(url);
+                if (/^\/?api\/(rbac|employees)/i.test(url)) {
+                  PermissionsGuard.clearCache(req?.params?.id);
+                }
               }
               observer.next(val);
             },
@@ -56,11 +58,7 @@ export class ApiCacheInterceptor implements NestInterceptor {
       return next.handle();
     }
 
-    const userId = String(req?.user?.id || req?.user?.userId || 'anon');
-    const rolesKey = Array.isArray(req?.user?.roles)
-      ? req.user.roles.join(',')
-      : String(req?.user?.role || '');
-    const cacheKey = `${userId}:${rolesKey}::${url}`;
+    const cacheKey = this.cacheService.buildRequestCacheKey(req, url);
 
     const cached = this.cacheService.get(cacheKey);
     if (cached !== undefined) {

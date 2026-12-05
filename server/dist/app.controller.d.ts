@@ -1,10 +1,61 @@
 import { AppService } from './app.service';
+import { SpeedAutomationService } from './common/speed-automation.service';
 export declare class AppController {
     private readonly appService;
-    constructor(appService: AppService);
+    private readonly speedAutomation?;
+    constructor(appService: AppService, speedAutomation?: SpeedAutomationService | undefined);
     getHello(): string;
-    getHealth(): {
+    getHealth(): Promise<{
+        status: string;
+        db: string;
+        dbLatencyMs: number | null;
+        cache: {
+            permissionsEntries: number;
+            entries: number;
+            maxEntries: number;
+            inFlight: number;
+            version: number;
+        } | {
+            permissionsEntries: number;
+            entries: number;
+        };
+        automation: {
+            lastPurgeAt: string | null;
+            lastPurgedEntries: number;
+            lastWarmAt: string | null;
+            totalWarmRuns: number;
+        };
+        timestamp: string;
+    } | {
         status: string;
         timestamp: string;
-    };
+    }>;
+    warmupCaches(): Promise<Record<string, any>>;
+    clearAndWarmCaches(): Promise<{
+        status: string;
+        db: string;
+        dbLatencyMs: number | null;
+        cache: {
+            permissionsEntries: number;
+            entries: number;
+            maxEntries: number;
+            inFlight: number;
+            version: number;
+        } | {
+            permissionsEntries: number;
+            entries: number;
+        };
+        automation: {
+            lastPurgeAt: string | null;
+            lastPurgedEntries: number;
+            lastWarmAt: string | null;
+            totalWarmRuns: number;
+        };
+        timestamp: string;
+        cleared: boolean;
+        warmup: Record<string, any>;
+    } | {
+        cleared: boolean;
+        timestamp: string;
+    }>;
 }

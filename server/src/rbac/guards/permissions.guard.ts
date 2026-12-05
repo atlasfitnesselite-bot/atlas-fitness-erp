@@ -24,6 +24,22 @@ export class PermissionsGuard implements CanActivate {
     }
   }
 
+  static purgeExpired(): number {
+    const now = Date.now();
+    let purged = 0;
+    for (const [key, entry] of PermissionsGuard.permissionCache.entries()) {
+      if (entry.expiresAt <= now) {
+        PermissionsGuard.permissionCache.delete(key);
+        purged += 1;
+      }
+    }
+    return purged;
+  }
+
+  static getCacheSize(): number {
+    return PermissionsGuard.permissionCache.size;
+  }
+
   constructor(
     private reflector: Reflector,
     private prisma: PrismaService,

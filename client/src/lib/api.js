@@ -98,7 +98,29 @@ api.invalidateCache = (prefix) => {
   }
 };
 
+api.pruneExpiredCache = () => {
+  const now = Date.now();
+  for (const [key, entry] of responseCache.entries()) {
+    if (!entry || entry.expiresAt <= now) {
+      responseCache.delete(key);
+    }
+  }
+  while (responseCache.size > 150) {
+    const oldestKey = responseCache.keys().next().value;
+    if (!oldestKey) break;
+    responseCache.delete(oldestKey);
+  }
+};
+
 const rawGet = api.get.bind(api);
+
+let lastWakeAttemptAt = 0;
+api.wakeBackend = () => {
+  const now = Date.now();
+  if (now - lastWakeAttemptAt < 120_000) return Promise.resolve();
+  lastWakeAttemptAt = now;
+  return rawGet('/api/health/warmup', { timeout: 10000 }).catch(() => null);
+};
 api.get = (url, config = {}) => {
   const skipCache =
     config.noCache ||

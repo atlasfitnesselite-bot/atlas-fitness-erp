@@ -117,9 +117,9 @@ export declare class AnalyticsController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        category: string;
-        comments: string | null;
         memberId: string;
+        category: string;
         rating: number;
+        comments: string | null;
     }>;
 }

@@ -39,7 +39,7 @@ let AnalyticsService = class AnalyticsService {
             const pending = this.computeDashboardStats()
                 .then((result) => {
                 if (this.apiCache && this.apiCache.getVersion() === startVersion) {
-                    this.apiCache.set(cacheKey, result, 30_000, ['analytics']);
+                    this.apiCache.set(cacheKey, result, 120_000, ['analytics']);
                 }
                 return result;
             })

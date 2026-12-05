@@ -7,6 +7,8 @@ export declare class PermissionsGuard implements CanActivate {
     private static readonly permissionCache;
     private static readonly CACHE_TTL_MS;
     static clearCache(userId?: string): void;
+    static purgeExpired(): number;
+    static getCacheSize(): number;
     constructor(reflector: Reflector, prisma: PrismaService);
     canActivate(context: ExecutionContext): Promise<boolean>;
 }

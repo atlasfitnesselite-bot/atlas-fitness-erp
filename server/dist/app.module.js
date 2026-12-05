@@ -12,6 +12,7 @@ const core_1 = require("@nestjs/core");
 const schedule_1 = require("@nestjs/schedule");
 const api_cache_module_1 = require("./common/api-cache.module");
 const api_cache_interceptor_1 = require("./common/api-cache.interceptor");
+const speed_automation_module_1 = require("./common/speed-automation.module");
 const app_controller_1 = require("./app.controller");
 const app_service_1 = require("./app.service");
 const prisma_module_1 = require("./prisma/prisma.module");
@@ -57,6 +58,7 @@ exports.AppModule = AppModule = __decorate([
         imports: [
             schedule_1.ScheduleModule.forRoot(),
             api_cache_module_1.ApiCacheModule,
+            speed_automation_module_1.SpeedAutomationModule,
             prisma_module_1.PrismaModule,
             auth_module_1.AuthModule,
             rbac_module_1.RbacModule,

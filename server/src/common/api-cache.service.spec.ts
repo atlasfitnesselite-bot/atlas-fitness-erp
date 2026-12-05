@@ -14,9 +14,19 @@ describe('ApiCacheService - Response Cache & Mutation Invalidation', () => {
     expect(cache.getTtlMs('/api/notifications')).toBe(0);
     expect(cache.getTtlMs('/api/billing/invoices/123/download')).toBe(0);
     expect(cache.getTtlMs('/api/reports/auditor/export/pdf')).toBe(0);
-    expect(cache.getTtlMs('/api/subscriptions/plans')).toBe(120_000);
-    expect(cache.getTtlMs('/api/members?page=1&limit=50')).toBe(45_000);
-    expect(cache.getTtlMs('/api/analytics/dashboard')).toBe(30_000);
+    expect(cache.getTtlMs('/api/health')).toBe(0);
+    expect(cache.getTtlMs('/api/subscriptions/plans')).toBe(180_000);
+    expect(cache.getTtlMs('/api/members?page=1&limit=50')).toBe(90_000);
+    expect(cache.getTtlMs('/api/analytics/dashboard')).toBe(120_000);
+    expect(
+      cache.buildRequestCacheKey({ user: { id: 'u1', roles: ['OWNER'] } }, '/api/members?page=1'),
+    ).toBe('org::/api/members?page=1');
+    expect(
+      cache.buildRequestCacheKey(
+        { user: { id: 'u1', roles: ['TRAINER'] } },
+        '/api/analytics/trainer-dashboard',
+      ),
+    ).toBe('u1:TRAINER::/api/analytics/trainer-dashboard');
   });
 
   it('stores and retrieves cached responses within TTL and expires past TTL', () => {
