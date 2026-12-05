@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dialog"
 import EmployeeImport from "./EmployeeImport"
 import PhotoUploader from "@/components/PhotoUploader"
+import { ImagePreviewDialog } from "@/components/ui/image-preview-dialog"
 
 export default function EmployeeList() {
   const navigate = useNavigate()
@@ -53,6 +54,7 @@ export default function EmployeeList() {
   // Modal open triggers
   const [onboardOpen, setOnboardOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
+  const [previewPhoto, setPreviewPhoto] = useState(null)
 
   // Onboard Form fields
   const [employeeId, setEmployeeId] = useState("")
@@ -348,11 +350,25 @@ export default function EmployeeList() {
                     <TableCell>
                       <div className="flex items-center gap-3">
                         {emp.profilePicture ? (
-                          <img 
-                            src={emp.profilePicture} 
-                            alt={`${emp.firstName} ${emp.lastName}`} 
-                            className="h-8 w-8 rounded-full object-cover border border-border"
-                          />
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setPreviewPhoto({
+                                src: emp.profilePicture,
+                                title: `${emp.firstName} ${emp.lastName}`,
+                                subtitle: emp.employeeId || emp.email,
+                              })
+                            }}
+                            className="rounded-full shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            title="Click to view full photo"
+                          >
+                            <img 
+                              src={emp.profilePicture} 
+                              alt={`${emp.firstName} ${emp.lastName}`} 
+                              className="h-8 w-8 rounded-full object-cover border border-border hover:border-primary transition-colors"
+                            />
+                          </button>
                         ) : (
                           <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center font-bold text-foreground overflow-hidden">
                             {emp.firstName[0]}{emp.lastName[0]}
@@ -544,6 +560,17 @@ export default function EmployeeList() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ImagePreviewDialog
+        open={Boolean(previewPhoto)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewPhoto(null)
+        }}
+        src={previewPhoto?.src}
+        alt={previewPhoto?.title || "Staff photo"}
+        title={previewPhoto?.title || "Staff Photo"}
+        subtitle={previewPhoto?.subtitle || ""}
+      />
     </div>
   )
 }

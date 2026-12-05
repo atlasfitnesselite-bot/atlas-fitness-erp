@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ImagePreviewDialog } from '@/components/ui/image-preview-dialog';
 import { Camera, Upload, Trash2, User } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -9,7 +10,7 @@ import { toast } from 'sonner';
  * Compresses any image File/Blob/Canvas into a lightweight JPEG data URL
  * (max 360x360, ~15-35 KB) to save database storage.
  */
-async function compressImageSource(imgElement, maxDim = 360, quality = 0.72) {
+async function compressImageSource(imgElement, maxDim = 720, quality = 0.78) {
   const canvas = document.createElement('canvas');
   let { width, height } = imgElement;
   if (width > height) {
@@ -38,6 +39,7 @@ export default function PhotoUploader({ value, onChange, label = 'Profile Photo 
   const [isCamOpen, setIsCamOpen] = useState(false);
   const [camError, setCamError] = useState('');
   const [capturedPreview, setCapturedPreview] = useState('');
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const stopCamera = () => {
     if (streamRef.current) {
@@ -128,7 +130,14 @@ export default function PhotoUploader({ value, onChange, label = 'Profile Photo 
       <div className="flex flex-wrap items-center gap-3">
         <div className="h-16 w-16 rounded-full border border-border bg-muted/40 overflow-hidden flex items-center justify-center shrink-0">
           {value ? (
-            <img src={value} alt="Preview" className="h-full w-full object-cover" />
+            <button
+              type="button"
+              onClick={() => setIsPreviewOpen(true)}
+              className="h-full w-full cursor-pointer focus:outline-none"
+              title="Click to view full photo"
+            >
+              <img src={value} alt="Preview" className="h-full w-full object-cover" />
+            </button>
           ) : (
             <User className="h-7 w-7 text-muted-foreground" />
           )}
@@ -212,6 +221,14 @@ export default function PhotoUploader({ value, onChange, label = 'Profile Photo 
           )}
         </DialogContent>
       </Dialog>
+
+      <ImagePreviewDialog
+        open={isPreviewOpen}
+        onOpenChange={setIsPreviewOpen}
+        src={value}
+        alt="Profile photo preview"
+        title={label}
+      />
     </div>
   );
 }

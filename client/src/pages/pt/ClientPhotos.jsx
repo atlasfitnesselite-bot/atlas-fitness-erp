@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Camera, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { ImagePreviewDialog } from '@/components/ui/image-preview-dialog';
 import api from '../../lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { format } from 'date-fns';
@@ -20,6 +21,7 @@ export default function ClientPhotos() {
   
   const [newPhotoUrl, setNewPhotoUrl] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [previewPhoto, setPreviewPhoto] = useState(null);
 
   useEffect(() => {
     fetchMembers();
@@ -155,7 +157,16 @@ export default function ClientPhotos() {
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {photos.map((photo, i) => (
                 <Card key={photo.id || i} className="overflow-hidden bg-card border-border/50 shadow-sm hover:shadow-md transition-shadow">
-                  <div className="aspect-[3/4] relative group">
+                  <div
+                    className="aspect-[3/4] relative group cursor-pointer"
+                    onClick={() =>
+                      setPreviewPhoto({
+                        src: photo.photoUrl || photo.url,
+                        title: 'Progress Photo',
+                        subtitle: photo.date ? format(new Date(photo.date), 'MMM d, yyyy') : '',
+                      })
+                    }
+                  >
                     <img 
                       src={photo.photoUrl || photo.url} 
                       alt={`Progress on ${photo.date}`}
@@ -182,6 +193,17 @@ export default function ClientPhotos() {
           )}
         </div>
       )}
+
+      <ImagePreviewDialog
+        open={Boolean(previewPhoto)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewPhoto(null);
+        }}
+        src={previewPhoto?.src}
+        alt={previewPhoto?.title || 'Progress Photo'}
+        title={previewPhoto?.title || 'Progress Photo'}
+        subtitle={previewPhoto?.subtitle || ''}
+      />
     </div>
   );
 }

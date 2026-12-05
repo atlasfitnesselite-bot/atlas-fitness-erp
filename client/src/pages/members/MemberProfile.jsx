@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ArrowLeft, Edit, Mail, Phone, Calendar, Dumbbell, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Edit, Mail, Phone, Calendar, Dumbbell, RefreshCw, ZoomIn } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,6 +24,7 @@ import MembershipTab from './profile-tabs/MembershipTab';
 import BillingTab from './profile-tabs/BillingTab';
 import AttendanceTab from './profile-tabs/AttendanceTab';
 import RenewPlanDialog from '@/components/RenewPlanDialog';
+import { ImagePreviewDialog } from '@/components/ui/image-preview-dialog';
 
 const MemberProfile = () => {
   const { id } = useParams();
@@ -35,6 +36,7 @@ const MemberProfile = () => {
   const [loading, setLoading] = useState(true);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
   const [isRenewOpen, setIsRenewOpen] = useState(false);
+  const [isPhotoOpen, setIsPhotoOpen] = useState(false);
   const [trainers, setTrainers] = useState([]);
   const [ptPackages, setPtPackages] = useState([]);
   const [assignForm, setAssignForm] = useState({
@@ -144,10 +146,33 @@ const MemberProfile = () => {
         <div className="space-y-6 lg:col-span-1">
           <Card>
             <CardContent className="pt-6 flex flex-col items-center text-center">
-              <Avatar className="h-32 w-32 mb-4 ring-4 ring-primary/10">
-                <AvatarImage src={member.profilePicture} />
-                <AvatarFallback className="text-4xl">{member.firstName[0]}{member.lastName[0]}</AvatarFallback>
-              </Avatar>
+              {member.profilePicture ? (
+                <button
+                  type="button"
+                  onClick={() => setIsPhotoOpen(true)}
+                  className="relative group rounded-full mb-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  title="Click to view full image"
+                  aria-label="View full profile photo"
+                >
+                  <Avatar className="h-32 w-32 ring-4 ring-primary/10 group-hover:ring-primary/40 transition-all cursor-pointer">
+                    <AvatarImage src={member.profilePicture} className="object-cover" />
+                    <AvatarFallback className="text-4xl">
+                      {member.firstName?.[0]}
+                      {member.lastName && member.lastName !== '-' ? member.lastName[0] : ''}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="absolute bottom-1 right-1 h-7 w-7 rounded-full bg-background/90 border border-border shadow flex items-center justify-center text-foreground opacity-85 group-hover:opacity-100 group-hover:bg-primary group-hover:text-white transition-all">
+                    <ZoomIn className="h-3.5 w-3.5" />
+                  </span>
+                </button>
+              ) : (
+                <Avatar className="h-32 w-32 mb-4 ring-4 ring-primary/10">
+                  <AvatarFallback className="text-4xl">
+                    {member.firstName?.[0]}
+                    {member.lastName && member.lastName !== '-' ? member.lastName[0] : ''}
+                  </AvatarFallback>
+                </Avatar>
+              )}
               <h2 className="text-xl font-bold">{member.firstName} {member.lastName}</h2>
               <Badge variant={member.status === 'ACTIVE' ? 'default' : 'secondary'} className="mt-2">
                 {member.status}
@@ -386,6 +411,15 @@ const MemberProfile = () => {
           fetchMember();
           fetchTimeline();
         }}
+      />
+
+      <ImagePreviewDialog
+        open={isPhotoOpen}
+        onOpenChange={setIsPhotoOpen}
+        src={member.profilePicture}
+        alt={`${member.firstName} ${member.lastName}`}
+        title={`${member.firstName}${member.lastName && member.lastName !== '-' ? ` ${member.lastName}` : ''}`}
+        subtitle={member.memberId}
       />
     </div>
   );

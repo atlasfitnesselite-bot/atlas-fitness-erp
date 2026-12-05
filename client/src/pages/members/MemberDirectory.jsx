@@ -21,6 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { CustomSelect } from '@/components/ui/custom-select';
 import RenewPlanDialog from '@/components/RenewPlanDialog';
+import { ImagePreviewDialog } from '@/components/ui/image-preview-dialog';
 import { isMemberRenewalDue, evaluateSubscriptionRenewal } from '@/lib/renewalUtils';
 
 const getCallablePhone = (member) => {
@@ -62,6 +63,7 @@ const MemberDirectory = () => {
   const [meta, setMeta] = useState({ total: 0, totalPages: 1 });
   const [renewTargetMember, setRenewTargetMember] = useState(null);
   const [isRenewOpen, setIsRenewOpen] = useState(false);
+  const [previewPhoto, setPreviewPhoto] = useState(null);
   
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -379,13 +381,36 @@ const MemberDirectory = () => {
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
                       <div className="flex items-center gap-2 whitespace-nowrap">
-                        <Avatar className="h-8 w-8 shrink-0">
-                          <AvatarImage src={member.profilePicture} />
-                          <AvatarFallback className="text-xs">
-                            {member.firstName?.[0]}
-                            {member.lastName && member.lastName !== '-' ? member.lastName[0] : ''}
-                          </AvatarFallback>
-                        </Avatar>
+                        {member.profilePicture ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPreviewPhoto({
+                                src: member.profilePicture,
+                                title: `${member.firstName}${member.lastName && member.lastName !== '-' ? ` ${member.lastName}` : ''}`,
+                                subtitle: member.memberId || `MEM-${String(member.id).padStart(4, '0')}`,
+                              });
+                            }}
+                            className="rounded-full shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            title="Click to view full photo"
+                          >
+                            <Avatar className="h-8 w-8 shrink-0 cursor-pointer ring-1 ring-transparent hover:ring-primary/60 transition-all">
+                              <AvatarImage src={member.profilePicture} className="object-cover" />
+                              <AvatarFallback className="text-xs">
+                                {member.firstName?.[0]}
+                                {member.lastName && member.lastName !== '-' ? member.lastName[0] : ''}
+                              </AvatarFallback>
+                            </Avatar>
+                          </button>
+                        ) : (
+                          <Avatar className="h-8 w-8 shrink-0">
+                            <AvatarFallback className="text-xs">
+                              {member.firstName?.[0]}
+                              {member.lastName && member.lastName !== '-' ? member.lastName[0] : ''}
+                            </AvatarFallback>
+                          </Avatar>
+                        )}
                         <div className="flex items-center gap-1.5 whitespace-nowrap">
                           <span className="text-sm font-medium">
                             {member.firstName}
@@ -578,6 +603,17 @@ const MemberDirectory = () => {
         currentSubscription={renewTargetMember?.subscriptions?.[0] || null}
         plans={plans}
         onSuccess={fetchMembers}
+      />
+
+      <ImagePreviewDialog
+        open={Boolean(previewPhoto)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewPhoto(null);
+        }}
+        src={previewPhoto?.src}
+        alt={previewPhoto?.title || 'Member photo'}
+        title={previewPhoto?.title || 'Member Photo'}
+        subtitle={previewPhoto?.subtitle || ''}
       />
     </div>
   );

@@ -30,12 +30,14 @@ import {
   Award,
 } from "lucide-react"
 import ConfigurePayrollDialog from "./ConfigurePayrollDialog"
+import { ImagePreviewDialog } from "@/components/ui/image-preview-dialog"
 
 export default function EmployeeProfile() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [employee, setEmployee] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [isPhotoOpen, setIsPhotoOpen] = useState(false)
 
   // Masking toggles
   const [revealSalary, setRevealSalary] = useState(false)
@@ -292,20 +294,38 @@ export default function EmployeeProfile() {
         <CardContent className="p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6">
           <div className="relative group">
             {employee.profilePicture ? (
-              <img 
-                src={employee.profilePicture} 
-                alt={`${employee.firstName} ${employee.lastName}`} 
-                className="h-20 w-20 rounded-full object-cover border-2 border-slate-700"
-              />
+              <>
+                <button
+                  type="button"
+                  onClick={() => setIsPhotoOpen(true)}
+                  className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+                  title="Click to view full image"
+                >
+                  <img 
+                    src={employee.profilePicture} 
+                    alt={`${employee.firstName} ${employee.lastName}`} 
+                    className="h-20 w-20 rounded-full object-cover border-2 border-slate-700 hover:border-red-500 transition-colors"
+                  />
+                </button>
+                <label
+                  title="Change profile photo"
+                  className="absolute -bottom-1 -right-1 h-7 w-7 rounded-full bg-red-600 hover:bg-red-700 border-2 border-card flex items-center justify-center cursor-pointer shadow"
+                >
+                  <Camera className="h-3.5 w-3.5 text-white" />
+                  <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
+                </label>
+              </>
             ) : (
-              <div className="h-20 w-20 rounded-full bg-slate-800 border-2 border-slate-700 flex items-center justify-center font-bold text-2xl text-red-500">
-                {employee.firstName[0]}{employee.lastName[0]}
-              </div>
+              <>
+                <div className="h-20 w-20 rounded-full bg-slate-800 border-2 border-slate-700 flex items-center justify-center font-bold text-2xl text-red-500">
+                  {employee.firstName[0]}{employee.lastName[0]}
+                </div>
+                <label className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity">
+                  <Camera className="h-5 w-5 text-white" />
+                  <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
+                </label>
+              </>
             )}
-            <label className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity">
-              <Camera className="h-5 w-5 text-white" />
-              <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
-            </label>
           </div>
           <div className="flex-1 text-center sm:text-left space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 justify-center sm:justify-start">
@@ -941,6 +961,15 @@ export default function EmployeeProfile() {
           </div>
         </TabsContent>
       </Tabs>
+
+      <ImagePreviewDialog
+        open={isPhotoOpen}
+        onOpenChange={setIsPhotoOpen}
+        src={employee.profilePicture}
+        alt={`${employee.firstName} ${employee.lastName}`}
+        title={`${employee.firstName} ${employee.lastName}`}
+        subtitle={employee.employeeId}
+      />
     </div>
   )
 }
