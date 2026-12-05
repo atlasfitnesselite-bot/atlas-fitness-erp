@@ -12,6 +12,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AnalyticsService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
+const activity_formatter_1 = require("../security/activity-formatter");
 let AnalyticsService = class AnalyticsService {
     prisma;
     statsCache = null;
@@ -71,8 +72,19 @@ let AnalyticsService = class AnalyticsService {
                 this.prisma.shiftRequest.count({ where: { status: 'PENDING' } }),
                 this.prisma.notification.count({ where: { status: 'Unread' } }),
                 this.prisma.asset.count({ where: { status: { not: 'RETIRED' } } }),
-                this.prisma.auditLog.findMany({ take: 10, orderBy: { createdAt: 'desc' }, select: { action: true, resource: true, details: true, createdAt: true } }),
+                this.prisma.auditLog.findMany({
+                    take: 10,
+                    orderBy: { createdAt: 'desc' },
+                    select: {
+                        action: true,
+                        resource: true,
+                        details: true,
+                        createdAt: true,
+                        user: { select: { name: true, email: true } },
+                    },
+                }),
             ]);
+            const formattedRecentActivity = await (0, activity_formatter_1.enrichAndFormatAuditLogs)(this.prisma, recentActivity);
             const lowStockAlerts = cafeItems.filter((item) => item.stock <= item.minStock).length;
             const todayBirthdays = [
                 ...employeesAll
@@ -107,7 +119,7 @@ let AnalyticsService = class AnalyticsService {
                 unreadNotifications,
                 todayBirthdays,
                 activeAssets,
-                recentActivity,
+                recentActivity: formattedRecentActivity,
             };
         }
         catch (error) {
@@ -145,9 +157,16 @@ let AnalyticsService = class AnalyticsService {
                 this.prisma.auditLog.findMany({
                     take: 10,
                     orderBy: { createdAt: 'desc' },
-                    select: { action: true, resource: true, details: true, createdAt: true },
+                    select: {
+                        action: true,
+                        resource: true,
+                        details: true,
+                        createdAt: true,
+                        user: { select: { name: true, email: true } },
+                    },
                 }),
             ]);
+            const formattedRecentActivity = await (0, activity_formatter_1.enrichAndFormatAuditLogs)(this.prisma, recentActivity);
             return {
                 teamAttendanceToday: {
                     present: staffPresent,
@@ -160,10 +179,14 @@ let AnalyticsService = class AnalyticsService {
                 ptSessionsToday,
                 newMembersThisWeek,
                 maintenanceAlerts,
-                recentActivity: recentActivity.map(a => ({
-                    description: `${a.action} on ${a.resource}`,
-                    time: new Date(a.createdAt).toLocaleString(),
-                    details: a.details
+                recentActivity: formattedRecentActivity.map((a) => ({
+                    ...a,
+                    time: new Date(a.createdAt).toLocaleString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                    }),
                 })),
             };
         }

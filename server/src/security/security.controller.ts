@@ -3,6 +3,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../rbac/guards/roles.guard';
 import { Roles } from '../rbac/decorators/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
+import { enrichAndFormatAuditLogs } from './activity-formatter';
 
 @Controller('security')
 @UseGuards(AuthGuard('jwt'), RolesGuard)
@@ -28,7 +29,7 @@ export class SecurityController {
 
   @Get('audits')
   async getAuditLogs() {
-    return this.prisma.auditLog.findMany({
+    const logs = await this.prisma.auditLog.findMany({
       orderBy: { createdAt: 'desc' },
       take: 100,
       include: {
@@ -36,9 +37,14 @@ export class SecurityController {
           select: {
             email: true,
             name: true,
-          }
-        }
-      }
+          },
+        },
+      },
     });
+    const formatted = await enrichAndFormatAuditLogs(this.prisma, logs);
+    return logs.map((raw, idx) => ({
+      ...raw,
+      ...formatted[idx],
+    }));
   }
 }

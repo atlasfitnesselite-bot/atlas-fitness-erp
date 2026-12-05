@@ -15,17 +15,23 @@ export declare class SecurityController {
         ipAddress: string | null;
         userAgent: string | null;
     })[]>;
-    getAuditLogs(): Promise<({
+    getAuditLogs(): Promise<{
+        action: string;
+        actionLabel: string;
+        module: string;
+        title: string;
+        summary: string;
+        description: string;
+        actorName: string;
+        actorEmail?: string | null;
+        resource: string;
+        details: string;
+        createdAt: Date | string;
         user: {
             email: string;
             name: string;
         } | null;
-    } & {
         id: string;
         userId: string | null;
-        createdAt: Date;
-        action: string;
-        resource: string;
-        details: string | null;
-    })[]>;
+    }[]>;
 }

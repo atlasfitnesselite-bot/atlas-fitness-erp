@@ -34,7 +34,7 @@ export class AuditInterceptor implements NestInterceptor {
 
     const userId = user?.id || null;
 
-    // Strip passwords and bulky base64/media payloads so audit writes stay tiny and fast
+    // Strip passwords, empty fields, noisy nested relations, and bulky media payloads
     const safeBody: Record<string, any> = {};
     const heavyKeys = new Set([
       'profilePicture',
@@ -44,15 +44,30 @@ export class AuditInterceptor implements NestInterceptor {
       'fileData',
       'document',
       'pdf',
+      'attachmentDataUrl',
+    ]);
+    const skipNestedKeys = new Set([
+      'addresses',
+      'emergencyContacts',
+      'documents',
+      'notes',
+      'subscriptions',
+      'reference',
+      'createdAt',
+      'updatedAt',
     ]);
     if (body && typeof body === 'object') {
       for (const [key, val] of Object.entries(body)) {
+        if (val === null || val === undefined || val === '') continue;
+        if (skipNestedKeys.has(key)) continue;
         if (key === 'password' || key === 'pin' || key === 'hashedPin') {
           safeBody[key] = '***';
         } else if (heavyKeys.has(key)) {
-          safeBody[key] = val ? '[MEDIA]' : null;
+          safeBody[key] = '[MEDIA]';
         } else if (val && typeof val === 'object' && 'attachmentDataUrl' in (val as Record<string, any>)) {
-          safeBody[key] = { ...(val as Record<string, any>), attachmentDataUrl: '[MEDIA]' };
+          const cloned = { ...(val as Record<string, any>) };
+          delete cloned.attachmentDataUrl;
+          safeBody[key] = cloned;
         } else if (typeof val === 'string' && val.length > 200) {
           safeBody[key] = `${val.slice(0, 200)}...`;
         } else {

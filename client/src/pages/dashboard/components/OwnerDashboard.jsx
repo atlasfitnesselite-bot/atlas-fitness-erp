@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { formatActivityDisplay } from '@/lib/activityFormatter';
 import api from '../../../lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useSocketStore } from '@/store/useSocketStore';
@@ -486,23 +487,48 @@ export default function OwnerDashboard() {
           </CardHeader>
           <CardContent>
             {data.recentActivity && data.recentActivity.length > 0 ? (
-              <div className="space-y-4">
-                {data.recentActivity.slice(0, 5).map((activity, i) => (
-                  <div key={i} className="flex items-start gap-4 p-3 bg-slate-950/50 rounded-lg border border-border">
-                    <div className="mt-1">
-                      <div className="w-2 h-2 rounded-full bg-blue-500" />
+              <div className="space-y-3">
+                {data.recentActivity.slice(0, 6).map((activity, i) => {
+                  const info = formatActivityDisplay(activity);
+                  return (
+                    <div
+                      key={i}
+                      className="flex items-start justify-between gap-3 p-3.5 bg-slate-950/50 rounded-lg border border-border overflow-hidden"
+                    >
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
+                        <div className="mt-1.5 flex-shrink-0">
+                          <div className="w-2 h-2 rounded-full bg-blue-500" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/20">
+                              {info.module}
+                            </span>
+                            <p className="text-sm font-semibold text-white">
+                              {info.title}
+                            </p>
+                          </div>
+                          {info.summary && (
+                            <p className="text-xs text-muted-foreground mt-1 break-words leading-relaxed">
+                              {info.summary}
+                            </p>
+                          )}
+                          {info.actorName && (
+                            <p className="text-[11px] text-muted-foreground/80 mt-1">
+                              By {info.actorName}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-xs text-muted-foreground whitespace-nowrap flex-shrink-0">
+                        {new Date(activity.createdAt).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-sm text-foreground">
-                        <span className="font-medium text-white">{activity.action}</span> on {activity.resource}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-1">{activity.details}</p>
-                    </div>
-                    <div className="ml-auto text-xs text-muted-foreground">
-                      {new Date(activity.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="text-center py-8 text-muted-foreground">

@@ -48,17 +48,34 @@ let AuditInterceptor = class AuditInterceptor {
             'fileData',
             'document',
             'pdf',
+            'attachmentDataUrl',
+        ]);
+        const skipNestedKeys = new Set([
+            'addresses',
+            'emergencyContacts',
+            'documents',
+            'notes',
+            'subscriptions',
+            'reference',
+            'createdAt',
+            'updatedAt',
         ]);
         if (body && typeof body === 'object') {
             for (const [key, val] of Object.entries(body)) {
+                if (val === null || val === undefined || val === '')
+                    continue;
+                if (skipNestedKeys.has(key))
+                    continue;
                 if (key === 'password' || key === 'pin' || key === 'hashedPin') {
                     safeBody[key] = '***';
                 }
                 else if (heavyKeys.has(key)) {
-                    safeBody[key] = val ? '[MEDIA]' : null;
+                    safeBody[key] = '[MEDIA]';
                 }
                 else if (val && typeof val === 'object' && 'attachmentDataUrl' in val) {
-                    safeBody[key] = { ...val, attachmentDataUrl: '[MEDIA]' };
+                    const cloned = { ...val };
+                    delete cloned.attachmentDataUrl;
+                    safeBody[key] = cloned;
                 }
                 else if (typeof val === 'string' && val.length > 200) {
                     safeBody[key] = `${val.slice(0, 200)}...`;

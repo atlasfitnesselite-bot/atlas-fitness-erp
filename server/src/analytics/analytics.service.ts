@@ -1,5 +1,6 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { enrichAndFormatAuditLogs } from '../security/activity-formatter';
 
 @Injectable()
 export class AnalyticsService {
@@ -91,8 +92,23 @@ export class AnalyticsService {
         this.prisma.shiftRequest.count({ where: { status: 'PENDING' } }),
         this.prisma.notification.count({ where: { status: 'Unread' } }),
         this.prisma.asset.count({ where: { status: { not: 'RETIRED' } } }),
-        this.prisma.auditLog.findMany({ take: 10, orderBy: { createdAt: 'desc' }, select: { action: true, resource: true, details: true, createdAt: true } }),
+        this.prisma.auditLog.findMany({
+          take: 10,
+          orderBy: { createdAt: 'desc' },
+          select: {
+            action: true,
+            resource: true,
+            details: true,
+            createdAt: true,
+            user: { select: { name: true, email: true } },
+          },
+        }),
       ]);
+
+      const formattedRecentActivity = await enrichAndFormatAuditLogs(
+        this.prisma,
+        recentActivity,
+      );
 
       const lowStockAlerts = cafeItems.filter((item: any) => item.stock <= item.minStock).length;
       
@@ -147,7 +163,7 @@ export class AnalyticsService {
         activeAssets,
         
         // Recent Activity
-        recentActivity,
+        recentActivity: formattedRecentActivity,
       };
     } catch (error) {
       throw new InternalServerErrorException('Failed to fetch dashboard statistics');
@@ -197,9 +213,20 @@ export class AnalyticsService {
         this.prisma.auditLog.findMany({
           take: 10,
           orderBy: { createdAt: 'desc' },
-          select: { action: true, resource: true, details: true, createdAt: true },
+          select: {
+            action: true,
+            resource: true,
+            details: true,
+            createdAt: true,
+            user: { select: { name: true, email: true } },
+          },
         }),
       ]);
+
+      const formattedRecentActivity = await enrichAndFormatAuditLogs(
+        this.prisma,
+        recentActivity,
+      );
 
       return {
         teamAttendanceToday: { 
@@ -213,10 +240,14 @@ export class AnalyticsService {
         ptSessionsToday,
         newMembersThisWeek,
         maintenanceAlerts,
-        recentActivity: recentActivity.map(a => ({
-          description: `${a.action} on ${a.resource}`,
-          time: new Date(a.createdAt).toLocaleString(),
-          details: a.details
+        recentActivity: formattedRecentActivity.map((a) => ({
+          ...a,
+          time: new Date(a.createdAt).toLocaleString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
         })),
       };
     } catch (error) {

@@ -10,6 +10,7 @@ import { toast } from "sonner"
 import Chart from "react-apexcharts"
 import { format, subDays } from "date-fns"
 import { Badge } from "@/components/ui/badge"
+import { formatActivityDisplay } from "@/lib/activityFormatter"
 
 export default function ManagerDashboard() {
   const { user, token } = useAuthStore()
@@ -217,19 +218,28 @@ export default function ManagerDashboard() {
           <CardContent>
             {recentActivity.length > 0 ? (
               <div className="space-y-4">
-                {recentActivity.map((activity, idx) => (
-                  <div key={idx} className="flex gap-3 border-b pb-3 last:border-0 last:pb-0">
-                    <div className="mt-0.5">
-                      <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
-                        <TrendingUp className="h-4 w-4" />
+                {recentActivity.map((activity, idx) => {
+                  const info = formatActivityDisplay(activity)
+                  return (
+                    <div key={idx} className="flex gap-3 border-b pb-3 last:border-0 last:pb-0">
+                      <div className="mt-0.5 flex-shrink-0">
+                        <div className="h-8 w-8 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500">
+                          <TrendingUp className="h-4 w-4" />
+                        </div>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Badge variant="outline" className="text-[10px]">{info.module}</Badge>
+                          <p className="text-sm font-semibold text-foreground">{info.title}</p>
+                        </div>
+                        {info.summary && (
+                          <p className="text-xs text-muted-foreground mt-0.5 break-words">{info.summary}</p>
+                        )}
+                        <p className="text-[11px] text-muted-foreground mt-0.5">{activity.time || 'Recently'}</p>
                       </div>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-foreground">{activity.description}</p>
-                      <p className="text-xs text-muted-foreground">{activity.time || 'Recently'}</p>
-                    </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             ) : (
               <div className="h-[200px] flex flex-col items-center justify-center text-muted-foreground">

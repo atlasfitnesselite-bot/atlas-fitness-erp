@@ -15,6 +15,7 @@ const passport_1 = require("@nestjs/passport");
 const roles_guard_1 = require("../rbac/guards/roles.guard");
 const roles_decorator_1 = require("../rbac/decorators/roles.decorator");
 const prisma_service_1 = require("../prisma/prisma.service");
+const activity_formatter_1 = require("./activity-formatter");
 let SecurityController = class SecurityController {
     prisma;
     constructor(prisma) {
@@ -35,7 +36,7 @@ let SecurityController = class SecurityController {
         });
     }
     async getAuditLogs() {
-        return this.prisma.auditLog.findMany({
+        const logs = await this.prisma.auditLog.findMany({
             orderBy: { createdAt: 'desc' },
             take: 100,
             include: {
@@ -43,10 +44,15 @@ let SecurityController = class SecurityController {
                     select: {
                         email: true,
                         name: true,
-                    }
-                }
-            }
+                    },
+                },
+            },
         });
+        const formatted = await (0, activity_formatter_1.enrichAndFormatAuditLogs)(this.prisma, logs);
+        return logs.map((raw, idx) => ({
+            ...raw,
+            ...formatted[idx],
+        }));
     }
 };
 exports.SecurityController = SecurityController;

@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ShieldCheck, History, Activity } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { formatActivityDisplay } from "@/lib/activityFormatter";
 
 export default function SecurityDashboard() {
   const { token } = useAuthStore();
@@ -155,29 +156,37 @@ export default function SecurityDashboard() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Date & Time</TableHead>
-                        <TableHead>User Email</TableHead>
+                        <TableHead>Date &amp; Time</TableHead>
+                        <TableHead>User</TableHead>
                         <TableHead>Action</TableHead>
-                        <TableHead>Resource (URL)</TableHead>
-                        <TableHead>Details</TableHead>
+                        <TableHead>Activity</TableHead>
+                        <TableHead>Change Summary</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {audits.map((audit) => (
-                        <TableRow key={audit.id}>
-                          <TableCell className="whitespace-nowrap">
-                            {format(new Date(audit.createdAt), "PP pp")}
-                          </TableCell>
-                          <TableCell>
-                            {audit.user ? audit.user.email : <span className="text-muted-foreground italic">System</span>}
-                          </TableCell>
-                          <TableCell>{getActionBadge(audit.action)}</TableCell>
-                          <TableCell className="font-mono text-xs text-blue-600">{audit.resource}</TableCell>
-                          <TableCell className="max-w-[300px] truncate text-xs text-muted-foreground" title={audit.details}>
-                            {audit.details}
-                          </TableCell>
-                        </TableRow>
-                      ))}
+                      {audits.map((audit) => {
+                        const info = formatActivityDisplay(audit);
+                        return (
+                          <TableRow key={audit.id}>
+                            <TableCell className="whitespace-nowrap">
+                              {format(new Date(audit.createdAt), "PP pp")}
+                            </TableCell>
+                            <TableCell>
+                              {audit.user ? audit.user.email : <span className="text-muted-foreground italic">System</span>}
+                            </TableCell>
+                            <TableCell>{getActionBadge(audit.action)}</TableCell>
+                            <TableCell className="text-xs font-medium">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <Badge variant="outline" className="text-[10px]">{info.module}</Badge>
+                                <span>{info.title}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell className="max-w-[380px] break-words whitespace-normal text-xs text-muted-foreground">
+                              {info.summary}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                       {audits.length === 0 && (
                         <TableRow>
                           <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">

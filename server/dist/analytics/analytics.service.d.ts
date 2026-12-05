@@ -19,9 +19,18 @@ export declare class AnalyticsService {
         newMembersThisWeek: number;
         maintenanceAlerts: number;
         recentActivity: {
-            description: string;
             time: string;
-            details: string | null;
+            action: string;
+            actionLabel: string;
+            module: string;
+            title: string;
+            summary: string;
+            description: string;
+            actorName: string;
+            actorEmail?: string | null;
+            resource: string;
+            details: string;
+            createdAt: Date | string;
         }[];
     }>;
     getTrainerDashboardStats(userId: string): Promise<{
