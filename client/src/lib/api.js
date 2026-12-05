@@ -30,21 +30,35 @@ const REFERENCE_CACHE_PREFIXES = [
 ];
 
 const SHORT_CACHE_PREFIXES = [
-  '/api/analytics/dashboard',
+  '/api/analytics',
   '/api/notifications/unread-count',
-  '/api/attendance/analytics/trend',
+  '/api/attendance/analytics',
+  '/api/attendance/history',
+  '/api/members',
+  '/api/billing/invoices',
+  '/api/billing/summary',
+  '/api/subscriptions',
+  '/api/employees',
+  '/api/security',
+  '/api/expenses',
+  '/api/assets',
+  '/api/facilities',
+  '/api/classes',
+  '/api/pt',
+  '/api/equipment',
+  '/api/cleaning',
 ];
 
 function getCacheTtl(url = '') {
   if (!url) return 0;
-  if (REFERENCE_CACHE_PREFIXES.some((p) => url.startsWith(p))) return 45_000;
+  if (REFERENCE_CACHE_PREFIXES.some((p) => url.startsWith(p))) return 90_000;
   if (
     (url.startsWith('/api/members?') || url.startsWith('/api/employees?')) &&
     url.includes('limit=all')
   ) {
-    return 45_000;
+    return 60_000;
   }
-  if (SHORT_CACHE_PREFIXES.some((p) => url.startsWith(p))) return 15_000;
+  if (SHORT_CACHE_PREFIXES.some((p) => url.startsWith(p))) return 25_000;
   return 0;
 }
 
@@ -62,8 +76,12 @@ function invalidateMatchingCache(url = '') {
       (resource && key.startsWith(`/api/${resource}`)) ||
       key.startsWith('/api/analytics') ||
       key.startsWith('/api/reports') ||
-      (resource === 'pt' && key.startsWith('/api/employees')) ||
-      ((resource === 'subscriptions' || resource === 'billing') && key.startsWith('/api/members'))
+      key.startsWith('/api/security') ||
+      (resource === 'pt' && (key.startsWith('/api/employees') || key.startsWith('/api/billing'))) ||
+      ((resource === 'subscriptions' || resource === 'billing' || resource === 'memberships') &&
+        (key.startsWith('/api/members') || key.startsWith('/api/subscriptions') || key.startsWith('/api/billing'))) ||
+      (resource === 'members' && (key.startsWith('/api/subscriptions') || key.startsWith('/api/billing'))) ||
+      (resource === 'settings' && (key.startsWith('/api/billing') || key.startsWith('/api/reports')))
     ) {
       responseCache.delete(key);
     }

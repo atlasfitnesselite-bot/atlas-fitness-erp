@@ -1,15 +1,41 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { enrichAndFormatAuditLogs } from '../security/activity-formatter';
+import { ApiCacheService } from '../common/api-cache.service';
 
 @Injectable()
 export class AnalyticsService {
   private statsCache: { data: any; expiresAt: number } | null = null;
   private statsInFlight: Promise<any> | null = null;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly apiCache?: ApiCacheService,
+  ) {}
 
   async getDashboardStats() {
+    const cacheKey = 'analytics:dashboard:stats';
+    if (this.apiCache) {
+      const cached = this.apiCache.get(cacheKey);
+      if (cached !== undefined) return cached;
+      const inFlight = this.apiCache.getInFlight(cacheKey);
+      if (inFlight) return inFlight;
+
+      const startVersion = this.apiCache.getVersion();
+      const pending = this.computeDashboardStats()
+        .then((result) => {
+          if (this.apiCache && this.apiCache.getVersion() === startVersion) {
+            this.apiCache.set(cacheKey, result, 30_000, ['analytics']);
+          }
+          return result;
+        })
+        .finally(() => {
+          this.apiCache?.clearInFlight(cacheKey);
+        });
+      this.apiCache.setInFlight(cacheKey, pending);
+      return pending;
+    }
+
     const nowMs = Date.now();
     if (this.statsCache && this.statsCache.expiresAt > nowMs) {
       return this.statsCache.data;
@@ -20,7 +46,7 @@ export class AnalyticsService {
 
     this.statsInFlight = this.computeDashboardStats()
       .then((result) => {
-        this.statsCache = { data: result, expiresAt: Date.now() + 20_000 };
+        this.statsCache = { data: result, expiresAt: Date.now() + 30_000 };
         return result;
       })
       .finally(() => {
@@ -55,13 +81,10 @@ export class AnalyticsService {
         staffOnLeave,
         employeesAll,
         membersAll,
-        ptSessionsToday,
-        ptSessionsCompleted,
-        pendingTasks,
-        maintenanceAlerts,
+        ptSessionsByStatus,
+        maintenanceByStatus,
         cafeItems,
-        cleaningPending,
-        cleaningCompleted,
+        cleaningByStatus,
         pendingLeaveRequests,
         pendingShiftRequests,
         unreadNotifications,
@@ -81,13 +104,10 @@ export class AnalyticsService {
         this.prisma.leaveRequest.count({ where: { status: 'APPROVED', fromDate: { lte: endOfDay }, toDate: { gte: startOfDay } } }),
         this.prisma.employee.findMany({ where: { status: 'ACTIVE', dateOfBirth: { not: null } }, select: { firstName: true, lastName: true, dateOfBirth: true } }),
         this.prisma.member.findMany({ where: { status: 'ACTIVE', dateOfBirth: { not: null } }, select: { firstName: true, lastName: true, dateOfBirth: true } }),
-        this.prisma.pTSession.count({ where: { date: { gte: startOfDay, lte: endOfDay } } }),
-        this.prisma.pTSession.count({ where: { date: { gte: startOfDay, lte: endOfDay }, status: 'COMPLETED' } }),
-        this.prisma.maintenanceTicket.count({ where: { status: 'PENDING' } }),
-        this.prisma.maintenanceTicket.count({ where: { status: { in: ['PENDING', 'IN_PROGRESS'] } } }),
+        this.prisma.pTSession.groupBy({ by: ['status'], where: { date: { gte: startOfDay, lte: endOfDay } }, _count: true }),
+        this.prisma.maintenanceTicket.groupBy({ by: ['status'], where: { status: { in: ['PENDING', 'IN_PROGRESS'] } }, _count: true }),
         this.prisma.cafeItem.findMany({ select: { stock: true, minStock: true } }),
-        this.prisma.cleaningChecklist.count({ where: { status: 'PENDING' } }),
-        this.prisma.cleaningChecklist.count({ where: { status: 'COMPLETED' } }),
+        this.prisma.cleaningChecklist.groupBy({ by: ['status'], where: { status: { in: ['PENDING', 'COMPLETED'] } }, _count: true }),
         this.prisma.leaveRequest.count({ where: { status: 'PENDING' } }),
         this.prisma.shiftRequest.count({ where: { status: 'PENDING' } }),
         this.prisma.notification.count({ where: { status: 'Unread' } }),
@@ -109,6 +129,32 @@ export class AnalyticsService {
         this.prisma,
         recentActivity,
       );
+
+      let ptSessionsToday = 0;
+      let ptSessionsCompleted = 0;
+      for (const row of ptSessionsByStatus as any[]) {
+        ptSessionsToday += Number(row._count || 0);
+        if (row.status === 'COMPLETED') {
+          ptSessionsCompleted += Number(row._count || 0);
+        }
+      }
+
+      let pendingTasks = 0;
+      let maintenanceAlerts = 0;
+      for (const row of maintenanceByStatus as any[]) {
+        const count = Number(row._count || 0);
+        maintenanceAlerts += count;
+        if (row.status === 'PENDING') {
+          pendingTasks += count;
+        }
+      }
+
+      let cleaningPending = 0;
+      let cleaningCompleted = 0;
+      for (const row of cleaningByStatus as any[]) {
+        if (row.status === 'PENDING') cleaningPending += Number(row._count || 0);
+        if (row.status === 'COMPLETED') cleaningCompleted += Number(row._count || 0);
+      }
 
       const lowStockAlerts = cafeItems.filter((item: any) => item.stock <= item.minStock).length;
       

@@ -157,8 +157,30 @@ let BillingService = class BillingService {
                         panNumber: true,
                     },
                 },
-                subscription: { include: { plan: true } },
-                plan: true,
+                subscription: {
+                    select: {
+                        id: true,
+                        status: true,
+                        startDate: true,
+                        endDate: true,
+                        plan: {
+                            select: {
+                                id: true,
+                                name: true,
+                                durationInMonths: true,
+                                price: true,
+                            },
+                        },
+                    },
+                },
+                plan: {
+                    select: {
+                        id: true,
+                        name: true,
+                        durationInMonths: true,
+                        price: true,
+                    },
+                },
             },
             orderBy: { createdAt: 'desc' },
         });
@@ -168,8 +190,30 @@ let BillingService = class BillingService {
             where: { id },
             include: {
                 member: true,
-                subscription: { include: { plan: true } },
-                plan: true,
+                subscription: {
+                    select: {
+                        id: true,
+                        status: true,
+                        startDate: true,
+                        endDate: true,
+                        plan: {
+                            select: {
+                                id: true,
+                                name: true,
+                                durationInMonths: true,
+                                price: true,
+                            },
+                        },
+                    },
+                },
+                plan: {
+                    select: {
+                        id: true,
+                        name: true,
+                        durationInMonths: true,
+                        price: true,
+                    },
+                },
             },
         });
         if (!invoice)

@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ApiCacheModule } from './common/api-cache.module';
+import { ApiCacheInterceptor } from './common/api-cache.interceptor';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
@@ -40,6 +43,7 @@ import { SecurityModule } from './security/security.module';
 @Module({
   imports: [
     ScheduleModule.forRoot(),
+    ApiCacheModule,
     PrismaModule,
     AuthModule,
     RbacModule,
@@ -77,6 +81,12 @@ import { SecurityModule } from './security/security.module';
     SecurityModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ApiCacheInterceptor,
+    },
+  ],
 })
 export class AppModule {}

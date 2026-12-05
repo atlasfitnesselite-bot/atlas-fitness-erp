@@ -93,6 +93,9 @@ model LoginHistory {
   status    String
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
 }
 
 model AuditLog {
@@ -103,6 +106,9 @@ model AuditLog {
   details   String?
   createdAt DateTime @default(now())
   user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
 }
 
 model Notification {
@@ -114,6 +120,9 @@ model Notification {
   userId    String
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([status])
 }
 
 model CompanySettings {
@@ -851,6 +860,11 @@ model Member {
   cafeOrders           CafeOrder[]
   feedback             MemberFeedback[]
   clientProgressPhotos ClientProgressPhoto[]
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([gender])
+  @@index([branch])
 }
 
 model MemberAddress {
@@ -1002,6 +1016,8 @@ model MemberNote {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId, createdAt])
 }
 
 // ==========================================
@@ -1038,6 +1054,11 @@ model MemberSubscription {
   member       Member         @relation(fields: [memberId], references: [id], onDelete: Cascade)
   plan         MembershipPlan @relation(fields: [planId], references: [id])
   invoices     Invoice[]
+
+  @@index([memberId, endDate])
+  @@index([status])
+  @@index([planId])
+  @@index([endDate])
 }
 
 model Invoice {
@@ -1072,6 +1093,12 @@ model Invoice {
   member               Member              @relation(fields: [memberId], references: [id], onDelete: Cascade)
   subscription         MemberSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   plan                 MembershipPlan?     @relation(fields: [planId], references: [id], onDelete: SetNull)
+
+  @@index([memberId, status])
+  @@index([status, createdAt])
+  @@index([status, updatedAt])
+  @@index([dueDate])
+  @@index([paidDate])
 }
 
 // ==========================================
@@ -1106,6 +1133,10 @@ model PTSession {
   updatedAt          DateTime @updatedAt
   trainer            Employee @relation(fields: [trainerId], references: [id])
   member             Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([date, status])
+  @@index([trainerId, date])
+  @@index([memberId, date])
 }
 
 model MemberPTPackage {
@@ -1233,6 +1264,8 @@ model Expense {
   updatedAt    DateTime        @updatedAt
   category     ExpenseCategory @relation(fields: [categoryId], references: [id])
   recordedBy   User            @relation(fields: [recordedById], references: [id])
+
+  @@index([date])
 }
 
 model Asset {
@@ -1256,6 +1289,9 @@ model MemberCheckIn {
   timestamp DateTime @default(now())
   deviceId  String?
   member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId, timestamp])
+  @@index([timestamp])
 }
 
 // --- Cafe Management ---
@@ -1302,6 +1338,8 @@ model CafeOrder {
   updatedAt         DateTime        @updatedAt
   items             CafeOrderItem[]
   member            Member?         @relation(fields: [memberId], references: [id])
+
+  @@index([createdAt])
 }
 
 model CafeOrderItem {
@@ -1353,6 +1391,8 @@ model MaintenanceTicket {
   resolvedAt DateTime?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
+
+  @@index([status])
 }
 
 // --- Cleaning ---
@@ -1378,6 +1418,9 @@ model CleaningChecklist {
   area       CleaningArea   @relation(fields: [areaId], references: [id])
   assignee   Employee?      @relation(fields: [assignedTo], references: [id])
   tasks      CleaningTask[]
+
+  @@index([status])
+  @@index([date])
 }
 
 model CleaningTask {

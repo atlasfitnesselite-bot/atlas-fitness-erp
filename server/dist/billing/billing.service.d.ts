@@ -11,10 +11,10 @@ export declare class BillingService {
     createInvoice(data: CreateInvoiceDto): Promise<{
         member: {
             id: string;
-            gstNumber: string | null;
             email: string | null;
             createdAt: Date;
             updatedAt: Date;
+            gstNumber: string | null;
             firstName: string;
             lastName: string;
             profilePicture: string | null;
@@ -40,11 +40,11 @@ export declare class BillingService {
         };
         plan: {
             id: string;
+            name: string;
+            isActive: boolean;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
-            isActive: boolean;
             price: number;
             gstRate: number;
             durationInMonths: number;
@@ -52,11 +52,11 @@ export declare class BillingService {
         subscription: ({
             plan: {
                 id: string;
+                name: string;
+                isActive: boolean;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
-                isActive: boolean;
                 price: number;
                 gstRate: number;
                 durationInMonths: number;
@@ -108,8 +108,8 @@ export declare class BillingService {
     getInvoices(): Promise<({
         member: {
             id: string;
-            gstNumber: string | null;
             email: string | null;
+            gstNumber: string | null;
             firstName: string;
             lastName: string;
             mobile: string;
@@ -119,41 +119,22 @@ export declare class BillingService {
         };
         plan: {
             id: string;
-            createdAt: Date;
-            updatedAt: Date;
             name: string;
-            description: string | null;
-            isActive: boolean;
             price: number;
-            gstRate: number;
             durationInMonths: number;
         } | null;
-        subscription: ({
-            plan: {
-                id: string;
-                createdAt: Date;
-                updatedAt: Date;
-                name: string;
-                description: string | null;
-                isActive: boolean;
-                price: number;
-                gstRate: number;
-                durationInMonths: number;
-            };
-        } & {
+        subscription: {
             id: string;
-            createdAt: Date;
-            updatedAt: Date;
             status: string;
             startDate: Date;
             endDate: Date;
-            memberId: string;
-            planId: string;
-            isFrozen: boolean;
-            frozenDate: Date | null;
-            frozenUntil: Date | null;
-            agreementUrl: string | null;
-        }) | null;
+            plan: {
+                id: string;
+                name: string;
+                price: number;
+                durationInMonths: number;
+            };
+        } | null;
     } & {
         memberAddress: string | null;
         id: string;
@@ -187,10 +168,10 @@ export declare class BillingService {
     getInvoiceById(id: string): Promise<{
         member: {
             id: string;
-            gstNumber: string | null;
             email: string | null;
             createdAt: Date;
             updatedAt: Date;
+            gstNumber: string | null;
             firstName: string;
             lastName: string;
             profilePicture: string | null;
@@ -216,41 +197,22 @@ export declare class BillingService {
         };
         plan: {
             id: string;
-            createdAt: Date;
-            updatedAt: Date;
             name: string;
-            description: string | null;
-            isActive: boolean;
             price: number;
-            gstRate: number;
             durationInMonths: number;
         } | null;
-        subscription: ({
-            plan: {
-                id: string;
-                createdAt: Date;
-                updatedAt: Date;
-                name: string;
-                description: string | null;
-                isActive: boolean;
-                price: number;
-                gstRate: number;
-                durationInMonths: number;
-            };
-        } & {
+        subscription: {
             id: string;
-            createdAt: Date;
-            updatedAt: Date;
             status: string;
             startDate: Date;
             endDate: Date;
-            memberId: string;
-            planId: string;
-            isFrozen: boolean;
-            frozenDate: Date | null;
-            frozenUntil: Date | null;
-            agreementUrl: string | null;
-        }) | null;
+            plan: {
+                id: string;
+                name: string;
+                price: number;
+                durationInMonths: number;
+            };
+        } | null;
     } & {
         memberAddress: string | null;
         id: string;
@@ -284,8 +246,8 @@ export declare class BillingService {
     updateInvoice(id: string, data: Partial<CreateInvoiceDto>): Promise<{
         member: {
             id: string;
-            gstNumber: string | null;
             email: string | null;
+            gstNumber: string | null;
             firstName: string;
             lastName: string;
             mobile: string;
@@ -296,11 +258,11 @@ export declare class BillingService {
         };
         plan: {
             id: string;
+            name: string;
+            isActive: boolean;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
-            isActive: boolean;
             price: number;
             gstRate: number;
             durationInMonths: number;
@@ -308,11 +270,11 @@ export declare class BillingService {
         subscription: ({
             plan: {
                 id: string;
+                name: string;
+                isActive: boolean;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
-                isActive: boolean;
                 price: number;
                 gstRate: number;
                 durationInMonths: number;
@@ -364,8 +326,8 @@ export declare class BillingService {
     payInvoice(id: string, payInvoiceDto: PayInvoiceDto): Promise<{
         member: {
             id: string;
-            gstNumber: string | null;
             email: string | null;
+            gstNumber: string | null;
             firstName: string;
             lastName: string;
             mobile: string;
@@ -376,11 +338,11 @@ export declare class BillingService {
         };
         plan: {
             id: string;
+            name: string;
+            isActive: boolean;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
-            isActive: boolean;
             price: number;
             gstRate: number;
             durationInMonths: number;
@@ -388,11 +350,11 @@ export declare class BillingService {
         subscription: ({
             plan: {
                 id: string;
+                name: string;
+                isActive: boolean;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
-                isActive: boolean;
                 price: number;
                 gstRate: number;
                 durationInMonths: number;
@@ -472,8 +434,8 @@ export declare class BillingService {
         invoice: {
             member: {
                 id: string;
-                gstNumber: string | null;
                 email: string | null;
+                gstNumber: string | null;
                 firstName: string;
                 lastName: string;
                 mobile: string;
@@ -484,11 +446,11 @@ export declare class BillingService {
             };
             plan: {
                 id: string;
+                name: string;
+                isActive: boolean;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
-                isActive: boolean;
                 price: number;
                 gstRate: number;
                 durationInMonths: number;
@@ -496,11 +458,11 @@ export declare class BillingService {
             subscription: ({
                 plan: {
                     id: string;
+                    name: string;
+                    isActive: boolean;
                     createdAt: Date;
                     updatedAt: Date;
-                    name: string;
                     description: string | null;
-                    isActive: boolean;
                     price: number;
                     gstRate: number;
                     durationInMonths: number;

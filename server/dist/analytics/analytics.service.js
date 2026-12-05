@@ -8,19 +8,47 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AnalyticsService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
 const activity_formatter_1 = require("../security/activity-formatter");
+const api_cache_service_1 = require("../common/api-cache.service");
 let AnalyticsService = class AnalyticsService {
     prisma;
+    apiCache;
     statsCache = null;
     statsInFlight = null;
-    constructor(prisma) {
+    constructor(prisma, apiCache) {
         this.prisma = prisma;
+        this.apiCache = apiCache;
     }
     async getDashboardStats() {
+        const cacheKey = 'analytics:dashboard:stats';
+        if (this.apiCache) {
+            const cached = this.apiCache.get(cacheKey);
+            if (cached !== undefined)
+                return cached;
+            const inFlight = this.apiCache.getInFlight(cacheKey);
+            if (inFlight)
+                return inFlight;
+            const startVersion = this.apiCache.getVersion();
+            const pending = this.computeDashboardStats()
+                .then((result) => {
+                if (this.apiCache && this.apiCache.getVersion() === startVersion) {
+                    this.apiCache.set(cacheKey, result, 30_000, ['analytics']);
+                }
+                return result;
+            })
+                .finally(() => {
+                this.apiCache?.clearInFlight(cacheKey);
+            });
+            this.apiCache.setInFlight(cacheKey, pending);
+            return pending;
+        }
         const nowMs = Date.now();
         if (this.statsCache && this.statsCache.expiresAt > nowMs) {
             return this.statsCache.data;
@@ -30,7 +58,7 @@ let AnalyticsService = class AnalyticsService {
         }
         this.statsInFlight = this.computeDashboardStats()
             .then((result) => {
-            this.statsCache = { data: result, expiresAt: Date.now() + 20_000 };
+            this.statsCache = { data: result, expiresAt: Date.now() + 30_000 };
             return result;
         })
             .finally(() => {
@@ -47,7 +75,7 @@ let AnalyticsService = class AnalyticsService {
             const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
             const todayMonth = now.getMonth();
             const todayDate = now.getDate();
-            const [monthlyRevenueAgg, monthlyExpensesAgg, todayRevenueAgg, cafeSalesTodayAgg, totalActiveMembers, newAdmissionsToday, expiredMemberships, memberCheckInsToday, totalEmployees, staffPresent, staffOnLeave, employeesAll, membersAll, ptSessionsToday, ptSessionsCompleted, pendingTasks, maintenanceAlerts, cafeItems, cleaningPending, cleaningCompleted, pendingLeaveRequests, pendingShiftRequests, unreadNotifications, activeAssets, recentActivity,] = await Promise.all([
+            const [monthlyRevenueAgg, monthlyExpensesAgg, todayRevenueAgg, cafeSalesTodayAgg, totalActiveMembers, newAdmissionsToday, expiredMemberships, memberCheckInsToday, totalEmployees, staffPresent, staffOnLeave, employeesAll, membersAll, ptSessionsByStatus, maintenanceByStatus, cafeItems, cleaningByStatus, pendingLeaveRequests, pendingShiftRequests, unreadNotifications, activeAssets, recentActivity,] = await Promise.all([
                 this.prisma.invoice.aggregate({ where: { status: 'PAID', updatedAt: { gte: startOfMonth, lte: endOfMonth } }, _sum: { amount: true } }),
                 this.prisma.expense.aggregate({ where: { date: { gte: startOfMonth, lte: endOfMonth } }, _sum: { amount: true } }),
                 this.prisma.invoice.aggregate({ where: { status: 'PAID', updatedAt: { gte: startOfDay, lte: endOfDay } }, _sum: { amount: true } }),
@@ -61,13 +89,10 @@ let AnalyticsService = class AnalyticsService {
                 this.prisma.leaveRequest.count({ where: { status: 'APPROVED', fromDate: { lte: endOfDay }, toDate: { gte: startOfDay } } }),
                 this.prisma.employee.findMany({ where: { status: 'ACTIVE', dateOfBirth: { not: null } }, select: { firstName: true, lastName: true, dateOfBirth: true } }),
                 this.prisma.member.findMany({ where: { status: 'ACTIVE', dateOfBirth: { not: null } }, select: { firstName: true, lastName: true, dateOfBirth: true } }),
-                this.prisma.pTSession.count({ where: { date: { gte: startOfDay, lte: endOfDay } } }),
-                this.prisma.pTSession.count({ where: { date: { gte: startOfDay, lte: endOfDay }, status: 'COMPLETED' } }),
-                this.prisma.maintenanceTicket.count({ where: { status: 'PENDING' } }),
-                this.prisma.maintenanceTicket.count({ where: { status: { in: ['PENDING', 'IN_PROGRESS'] } } }),
+                this.prisma.pTSession.groupBy({ by: ['status'], where: { date: { gte: startOfDay, lte: endOfDay } }, _count: true }),
+                this.prisma.maintenanceTicket.groupBy({ by: ['status'], where: { status: { in: ['PENDING', 'IN_PROGRESS'] } }, _count: true }),
                 this.prisma.cafeItem.findMany({ select: { stock: true, minStock: true } }),
-                this.prisma.cleaningChecklist.count({ where: { status: 'PENDING' } }),
-                this.prisma.cleaningChecklist.count({ where: { status: 'COMPLETED' } }),
+                this.prisma.cleaningChecklist.groupBy({ by: ['status'], where: { status: { in: ['PENDING', 'COMPLETED'] } }, _count: true }),
                 this.prisma.leaveRequest.count({ where: { status: 'PENDING' } }),
                 this.prisma.shiftRequest.count({ where: { status: 'PENDING' } }),
                 this.prisma.notification.count({ where: { status: 'Unread' } }),
@@ -85,6 +110,31 @@ let AnalyticsService = class AnalyticsService {
                 }),
             ]);
             const formattedRecentActivity = await (0, activity_formatter_1.enrichAndFormatAuditLogs)(this.prisma, recentActivity);
+            let ptSessionsToday = 0;
+            let ptSessionsCompleted = 0;
+            for (const row of ptSessionsByStatus) {
+                ptSessionsToday += Number(row._count || 0);
+                if (row.status === 'COMPLETED') {
+                    ptSessionsCompleted += Number(row._count || 0);
+                }
+            }
+            let pendingTasks = 0;
+            let maintenanceAlerts = 0;
+            for (const row of maintenanceByStatus) {
+                const count = Number(row._count || 0);
+                maintenanceAlerts += count;
+                if (row.status === 'PENDING') {
+                    pendingTasks += count;
+                }
+            }
+            let cleaningPending = 0;
+            let cleaningCompleted = 0;
+            for (const row of cleaningByStatus) {
+                if (row.status === 'PENDING')
+                    cleaningPending += Number(row._count || 0);
+                if (row.status === 'COMPLETED')
+                    cleaningCompleted += Number(row._count || 0);
+            }
             const lowStockAlerts = cafeItems.filter((item) => item.stock <= item.minStock).length;
             const todayBirthdays = [
                 ...employeesAll
@@ -428,6 +478,8 @@ let AnalyticsService = class AnalyticsService {
 exports.AnalyticsService = AnalyticsService;
 exports.AnalyticsService = AnalyticsService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
+    __param(1, (0, common_1.Optional)()),
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService,
+        api_cache_service_1.ApiCacheService])
 ], AnalyticsService);
 //# sourceMappingURL=analytics.service.js.map

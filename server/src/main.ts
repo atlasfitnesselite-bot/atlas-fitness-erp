@@ -27,6 +27,7 @@ async function bootstrap() {
 
   app.useStaticAssets(join(__dirname, '..', 'uploads'), {
     prefix: '/uploads/',
+    maxAge: '7d',
   });
   const server = await app.listen(process.env.PORT ?? 3000);
   server.keepAliveTimeout = 65000;

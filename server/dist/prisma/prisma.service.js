@@ -16,17 +16,25 @@ function buildPooledDatabaseUrl() {
     const raw = process.env.DATABASE_URL;
     if (!raw)
         return raw;
-    const paramsToAdd = [];
-    if (!raw.includes('connection_limit='))
-        paramsToAdd.push('connection_limit=15');
-    if (!raw.includes('pool_timeout='))
-        paramsToAdd.push('pool_timeout=20');
-    if (!raw.includes('connect_timeout='))
-        paramsToAdd.push('connect_timeout=15');
-    if (paramsToAdd.length === 0)
+    try {
+        const parsed = new URL(raw);
+        const currentLimit = Number(parsed.searchParams.get('connection_limit') || 0);
+        if (!currentLimit || currentLimit < 15) {
+            parsed.searchParams.set('connection_limit', '15');
+        }
+        const currentPoolTimeout = Number(parsed.searchParams.get('pool_timeout') || 0);
+        if (!currentPoolTimeout || currentPoolTimeout < 20) {
+            parsed.searchParams.set('pool_timeout', '20');
+        }
+        const currentConnectTimeout = Number(parsed.searchParams.get('connect_timeout') || 0);
+        if (!currentConnectTimeout || currentConnectTimeout < 15) {
+            parsed.searchParams.set('connect_timeout', '15');
+        }
+        return parsed.toString();
+    }
+    catch {
         return raw;
-    const sep = raw.includes('?') ? '&' : '?';
-    return `${raw}${sep}${paramsToAdd.join('&')}`;
+    }
 }
 let PrismaService = class PrismaService extends client_1.PrismaClient {
     keepAliveTimer = null;
@@ -39,6 +47,7 @@ let PrismaService = class PrismaService extends client_1.PrismaClient {
         for (let attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
                 await this.$connect();
+                await this.$queryRaw `SELECT 1`;
                 break;
             }
             catch (err) {

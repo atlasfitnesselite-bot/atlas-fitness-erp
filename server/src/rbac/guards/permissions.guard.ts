@@ -10,6 +10,20 @@ import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class PermissionsGuard implements CanActivate {
+  private static readonly permissionCache = new Map<
+    string,
+    { perms: Set<string>; expiresAt: number }
+  >();
+  private static readonly CACHE_TTL_MS = 60_000;
+
+  static clearCache(userId?: string): void {
+    if (userId) {
+      PermissionsGuard.permissionCache.delete(userId);
+    } else {
+      PermissionsGuard.permissionCache.clear();
+    }
+  }
+
   constructor(
     private reflector: Reflector,
     private prisma: PrismaService,
@@ -34,40 +48,53 @@ export class PermissionsGuard implements CanActivate {
       throw new ForbiddenException('Access denied. User not authenticated.');
     }
 
-    // In a real app, you might cache this or attach permissions to the JWT token.
-    // For now, we look up the user's roles and permissions from the DB.
-    const userRecord = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        userRoles: {
-          include: {
-            role: {
-              include: {
-                permissions: {
-                  include: {
-                    permission: true,
+    let userPermissions: Set<string>;
+    const cached = PermissionsGuard.permissionCache.get(user.id);
+    if (cached && cached.expiresAt > Date.now()) {
+      userPermissions = cached.perms;
+    } else {
+      const userRecord = await this.prisma.user.findUnique({
+        where: { id: user.id },
+        select: {
+          id: true,
+          userRoles: {
+            select: {
+              role: {
+                select: {
+                  permissions: {
+                    select: {
+                      permission: {
+                        select: {
+                          action: true,
+                          resource: true,
+                        },
+                      },
+                    },
                   },
                 },
               },
             },
           },
         },
-      },
-    });
+      });
 
-    if (!userRecord) {
-      throw new ForbiddenException('User not found.');
-    }
-
-    const userPermissions = new Set<string>();
-
-    for (const ur of userRecord.userRoles) {
-      for (const rp of ur.role.permissions) {
-        // e.g. "View:User" or "Edit:Settings"
-        userPermissions.add(
-          `${rp.permission.action}:${rp.permission.resource}`,
-        );
+      if (!userRecord) {
+        throw new ForbiddenException('User not found.');
       }
+
+      userPermissions = new Set<string>();
+      for (const ur of userRecord.userRoles) {
+        for (const rp of ur.role.permissions) {
+          userPermissions.add(
+            `${rp.permission.action}:${rp.permission.resource}`,
+          );
+        }
+      }
+
+      PermissionsGuard.permissionCache.set(user.id, {
+        perms: userPermissions,
+        expiresAt: Date.now() + PermissionsGuard.CACHE_TTL_MS,
+      });
     }
 
     const hasPermission = requiredPermissions.every((permission) =>

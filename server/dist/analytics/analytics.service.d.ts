@@ -1,9 +1,11 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { ApiCacheService } from '../common/api-cache.service';
 export declare class AnalyticsService {
     private readonly prisma;
+    private readonly apiCache?;
     private statsCache;
     private statsInFlight;
-    constructor(prisma: PrismaService);
+    constructor(prisma: PrismaService, apiCache?: ApiCacheService | undefined);
     getDashboardStats(): Promise<any>;
     private computeDashboardStats;
     getManagerDashboardStats(): Promise<{
