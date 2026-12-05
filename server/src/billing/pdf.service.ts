@@ -140,15 +140,17 @@ export class PdfService {
   }
 
   /**
-   * Generates a 1-page A4 Atlas Fitness invoice PDF matching the official Atlas Fitness layout.
+   * Generates a strict 2-page A4 portrait Atlas Fitness invoice PDF
+   * with duplex-safe margins (Page 1: Invoice, Page 2: Rules & Acknowledgement).
    */
   async generateInvoicePdf(invoice: any, companySettings?: any): Promise<Buffer> {
     return new Promise((resolve, reject) => {
       try {
-        const PAGE_W = 595.28;
-        const PAGE_H = 841.89;
-        const MARGIN_X = 36;
-        const CONTENT_W = PAGE_W - MARGIN_X * 2; // 523.28
+        const PAGE_W = 595.28; // A4 width in pt (210mm)
+        const PAGE_H = 841.89; // A4 height in pt (297mm)
+        const MARGIN_X = 36;   // 12.7mm left/right A4 margin
+        const MARGIN_Y = 30;   // 10.6mm top/bottom A4 margin
+        const CONTENT_W = PAGE_W - MARGIN_X * 2; // 523.28pt
 
         const doc = new PDFDocument({
           margin: 0,
@@ -178,17 +180,25 @@ export class PdfService {
           resolveAssetFile('atlas-standing-logo.png');
         const stampPath = resolveAssetFile('stamp.png');
 
-        // 1. TOP CRIMSON BAR
-        const topGrad = doc.linearGradient(0, 0, PAGE_W, 0);
-        topGrad.stop(0, CRIMSON).stop(1, CRIMSON_BRIGHT);
-        doc.rect(0, 0, PAGE_W, 7).fill(topGrad);
+        const drawPageBars = () => {
+          const topBarY = MARGIN_Y - 8;
+          const tGrad = doc.linearGradient(MARGIN_X, topBarY, PAGE_W - MARGIN_X, topBarY);
+          tGrad.stop(0, CRIMSON).stop(1, CRIMSON_BRIGHT);
+          doc.rect(MARGIN_X, topBarY, CONTENT_W, 5).fill(tGrad);
+
+          const bottomBarY = PAGE_H - MARGIN_Y + 3;
+          const bGrad = doc.linearGradient(MARGIN_X, bottomBarY, PAGE_W - MARGIN_X, bottomBarY);
+          bGrad.stop(0, CRIMSON).stop(1, CRIMSON_BRIGHT);
+          doc.rect(MARGIN_X, bottomBarY, CONTENT_W, 4).fill(bGrad);
+        };
+        drawPageBars();
 
         // 2. HEADER LEFT (Logo + Brand + Address/GST/HSN)
-        let leftY = 18;
+        let leftY = MARGIN_Y + 6;
         if (logoPath) {
           try {
-            doc.image(logoPath, MARGIN_X, leftY, { fit: [54, 52] });
-            leftY += 55;
+            doc.image(logoPath, MARGIN_X, leftY, { fit: [48, 46] });
+            leftY += 49;
           } catch {
             // ignore broken logo file
           }
@@ -226,18 +236,18 @@ export class PdfService {
         const rightBoxW = PAGE_W - MARGIN_X - rightBoxX;
         doc
           .font(BOLD)
-          .fontSize(24)
+          .fontSize(22)
           .fillColor(CRIMSON)
-          .text('INVOICE', rightBoxX, 20, { width: rightBoxW, align: 'right' });
+          .text('INVOICE', rightBoxX, MARGIN_Y + 6, { width: rightBoxW, align: 'right' });
 
         const invNo = invoice.invoiceNumber || invoice.id.slice(0, 8).toUpperCase();
         doc
           .font(BOLD)
           .fontSize(10.5)
           .fillColor('#555555')
-          .text(`# ${invNo}`, rightBoxX, 50, { width: rightBoxW, align: 'right' });
+          .text(`# ${invNo}`, rightBoxX, MARGIN_Y + 34, { width: rightBoxW, align: 'right' });
 
-        let metaY = 72;
+        let metaY = MARGIN_Y + 55;
         const labelX = 390;
         const labelW = 75;
         const valX = 470;
@@ -529,43 +539,44 @@ export class PdfService {
           });
         cursorY += 14;
 
-        const colGap = 18;
+        const colGap = 16;
         const colW = (CONTENT_W - colGap) / 2;
-        const textOffsetX = 20;
+        const textOffsetX = 18;
         const ruleTextW = colW - textOffsetX;
+        const frontRuleFont = cursorY > 475 ? 6.5 : 6.9;
 
         for (let i = 0; i < ATLAS_GYM_RULES.length; i += 2) {
           const leftRule = ATLAS_GYM_RULES[i];
           const rightRule = ATLAS_GYM_RULES[i + 1];
 
-          doc.font(REG).fontSize(7.1);
+          doc.font(REG).fontSize(frontRuleFont);
           const leftH = leftRule
-            ? doc.heightOfString(`${leftRule.label}: ${leftRule.text}`, { width: ruleTextW, lineGap: 1.2 })
+            ? doc.heightOfString(`${leftRule.label}: ${leftRule.text}`, { width: ruleTextW, lineGap: 0.9 })
             : 0;
           const rightH = rightRule
-            ? doc.heightOfString(`${rightRule.label}: ${rightRule.text}`, { width: ruleTextW, lineGap: 1.2 })
+            ? doc.heightOfString(`${rightRule.label}: ${rightRule.text}`, { width: ruleTextW, lineGap: 0.9 })
             : 0;
-          const rowHeight = Math.max(leftH, rightH, 18) + 8;
+          const rowHeight = Math.max(leftH, rightH, 16) + 6;
 
           const drawRule = (rule: (typeof ATLAS_GYM_RULES)[number], rx: number) => {
-            doc.circle(rx + 7, cursorY + 7, 7).fill(CRIMSON);
-            doc.font(BOLD).fontSize(7).fillColor('#ffffff').text(rule.n, rx + 2, cursorY + 4, {
+            doc.circle(rx + 6.5, cursorY + 6.5, 6.5).fill(CRIMSON);
+            doc.font(BOLD).fontSize(6.5).fillColor('#ffffff').text(rule.n, rx + 1.5, cursorY + 3.5, {
               width: 10,
               align: 'center',
             });
 
             doc
               .font(BOLD)
-              .fontSize(7.1)
+              .fontSize(frontRuleFont)
               .fillColor(DARK_TEXT)
               .text(`${rule.label}: `, rx + textOffsetX, cursorY, {
                 width: ruleTextW,
                 continued: true,
-                lineGap: 1.2,
+                lineGap: 0.9,
               });
             doc.font(REG).fillColor(BODY_TEXT).text(rule.text, {
               width: ruleTextW,
-              lineGap: 1.2,
+              lineGap: 0.9,
             });
           };
 
@@ -576,7 +587,9 @@ export class PdfService {
         }
 
         // 8. FOOTER & AUTHORIZED SIGNATORY WITH OFFICIAL STAMP
-        const footerY = Math.max(cursorY + 6, PAGE_H - 94);
+        const minFooterY = PAGE_H - MARGIN_Y - 76;
+        const maxFooterY = PAGE_H - MARGIN_Y - 68;
+        const footerY = Math.min(maxFooterY, Math.max(cursorY + 6, minFooterY));
         doc.moveTo(MARGIN_X, footerY).lineTo(PAGE_W - MARGIN_X, footerY).lineWidth(0.8).strokeColor('#eeeeee').stroke();
 
         const noteY = footerY + 12;
@@ -647,37 +660,25 @@ export class PdfService {
             characterSpacing: 1,
           });
 
-        // 9. BOTTOM CRIMSON BAR (Page 1)
-        const drawPageBars = () => {
-          const tGrad = doc.linearGradient(0, 0, PAGE_W, 0);
-          tGrad.stop(0, CRIMSON).stop(1, CRIMSON_BRIGHT);
-          doc.rect(0, 0, PAGE_W, 7).fill(tGrad);
-
-          const bGrad = doc.linearGradient(0, PAGE_H - 5, PAGE_W, PAGE_H - 5);
-          bGrad.stop(0, CRIMSON).stop(1, CRIMSON_BRIGHT);
-          doc.rect(0, PAGE_H - 5, PAGE_W, 5).fill(bGrad);
-        };
-        drawPageBars();
-
-        // 10. NEXT PAGE(S): FULL MEMBERSHIP TERMS, GYM RULES (1-23) & ACKNOWLEDGEMENT
+        // 9. PAGE 2 (BACK SIDE): FULL MEMBERSHIP TERMS, GYM RULES (1-23) & ACKNOWLEDGEMENT
         doc.addPage({ margin: 0, size: [PAGE_W, PAGE_H] });
         drawPageBars();
 
-        let regY = 18;
+        let regY = MARGIN_Y + 4;
         const drawRegHeader = (continued = false) => {
           doc
             .font(BOLD)
-            .fontSize(12)
+            .fontSize(11)
             .fillColor(DARK_TEXT)
             .text(ATLAS_FULL_REGULATIONS.title, MARGIN_X, regY, {
               width: CONTENT_W,
               align: 'center',
-              characterSpacing: 2.2,
+              characterSpacing: 2,
             });
-          regY += 15;
+          regY += 13;
           doc
             .font(BOLD)
-            .fontSize(8.2)
+            .fontSize(7.8)
             .fillColor(CRIMSON)
             .text(
               continued
@@ -685,47 +686,47 @@ export class PdfService {
                 : ATLAS_FULL_REGULATIONS.subtitle,
               MARGIN_X,
               regY,
-              { width: CONTENT_W, align: 'center', characterSpacing: 1 },
+              { width: CONTENT_W, align: 'center', characterSpacing: 0.9 },
             );
-          regY += 12;
+          regY += 10.5;
           doc
             .font(BOLD)
-            .fontSize(6.8)
+            .fontSize(6.4)
             .fillColor(MUTED_TEXT)
             .text(ATLAS_FULL_REGULATIONS.tagline, MARGIN_X, regY, {
               width: CONTENT_W,
               align: 'center',
-              characterSpacing: 1.5,
+              characterSpacing: 1.3,
             });
-          regY += 11;
+          regY += 9.5;
           doc
             .moveTo(MARGIN_X, regY)
             .lineTo(PAGE_W - MARGIN_X, regY)
-            .lineWidth(1.2)
+            .lineWidth(1.1)
             .strokeColor(CRIMSON)
             .stroke();
-          regY += 9;
+          regY += 7;
         };
 
         drawRegHeader(false);
 
-        const regColGap = 14;
+        const regColGap = 13;
         const regColW = (CONTENT_W - regColGap) / 2;
-        const regTextW = regColW - 18;
-        const maxPageY = PAGE_H - 22;
+        const regTextW = regColW - 16;
+        const maxPageY = PAGE_H - MARGIN_Y - 4;
 
         const measureRuleRow = (rule: { n: string; label: string; text: string }, targetW = regTextW) => {
-          doc.font(BOLD).fontSize(6.2);
+          doc.font(BOLD).fontSize(5.9);
           const titleH = doc.heightOfString(`${rule.label}`, {
             width: targetW,
-            lineGap: 0.45,
+            lineGap: 0.35,
           });
-          doc.font(REG).fontSize(5.95);
+          doc.font(REG).fontSize(5.65);
           const bodyH = doc.heightOfString(rule.text, {
             width: targetW,
-            lineGap: 0.5,
+            lineGap: 0.38,
           });
-          return titleH + bodyH + 4.2;
+          return titleH + bodyH + 3.2;
         };
 
         const drawRegRule = (
@@ -734,23 +735,23 @@ export class PdfService {
           ry: number,
           targetW = regTextW,
         ) => {
-          doc.circle(rx + 5.5, ry + 5, 5.2).fill(CRIMSON);
-          doc.font(BOLD).fontSize(5.8).fillColor('#ffffff').text(rule.n, rx, ry + 2.4, {
-            width: 11,
+          doc.circle(rx + 5, ry + 4.5, 4.8).fill(CRIMSON);
+          doc.font(BOLD).fontSize(5.4).fillColor('#ffffff').text(rule.n, rx, ry + 2.1, {
+            width: 10,
             align: 'center',
           });
 
           doc
             .font(BOLD)
-            .fontSize(6.2)
+            .fontSize(5.9)
             .fillColor(DARK_TEXT)
-            .text(rule.label, rx + 15, ry, { width: targetW, lineGap: 0.45 });
-          const afterTitleY = doc.y + 0.8;
+            .text(rule.label, rx + 13.5, ry, { width: targetW, lineGap: 0.35 });
+          const afterTitleY = doc.y + 0.5;
           doc
             .font(REG)
-            .fontSize(5.95)
+            .fontSize(5.65)
             .fillColor(BODY_TEXT)
-            .text(rule.text, rx + 15, afterTitleY, { width: targetW, lineGap: 0.5 });
+            .text(rule.text, rx + 13.5, afterTitleY, { width: targetW, lineGap: 0.38 });
         };
 
         // Render paired rules (1-22) in 2 columns, and odd trailing rule (23) full width so Page 2 stays balanced
@@ -763,13 +764,6 @@ export class PdfService {
           const rightH = rightRule ? measureRuleRow(rightRule) : 0;
           const rowH = Math.max(leftH, rightH);
 
-          if (regY + rowH > maxPageY) {
-            doc.addPage({ margin: 0, size: [PAGE_W, PAGE_H] });
-            drawPageBars();
-            regY = 18;
-            drawRegHeader(true);
-          }
-
           if (leftRule) drawRegRule(leftRule, MARGIN_X, regY);
           if (rightRule) drawRegRule(rightRule, MARGIN_X + regColW + regColGap, regY);
           regY += rowH;
@@ -777,99 +771,87 @@ export class PdfService {
 
         if (regRules.length % 2 === 1) {
           const fullRule = regRules[regRules.length - 1];
-          const fullTextW = CONTENT_W - 18;
-          const fullH = measureRuleRow(fullRule, fullTextW) + 2;
-          if (regY + fullH > maxPageY) {
-            doc.addPage({ margin: 0, size: [PAGE_W, PAGE_H] });
-            drawPageBars();
-            regY = 18;
-            drawRegHeader(true);
-          }
+          const fullTextW = CONTENT_W - 16;
+          const fullH = measureRuleRow(fullRule, fullTextW) + 1;
           drawRegRule(fullRule, MARGIN_X, regY, fullTextW);
           regY += fullH;
         }
 
         // Measure Important Notice + Member Acknowledgement block
         const noticeBody = ATLAS_FULL_REGULATIONS.importantNoticeParagraphs.join('  ');
-        doc.font(REG).fontSize(6.1);
-        const noticeH = doc.heightOfString(noticeBody, { width: CONTENT_W - 20, lineGap: 0.6 });
+        doc.font(REG).fontSize(5.8);
+        const noticeH = doc.heightOfString(noticeBody, { width: CONTENT_W - 18, lineGap: 0.45 });
         const ackTextH = doc.heightOfString(ATLAS_FULL_REGULATIONS.acknowledgementText, {
-          width: CONTENT_W - 20,
-          lineGap: 0.6,
+          width: CONTENT_W - 18,
+          lineGap: 0.45,
         });
-        const bottomBoxesH = noticeH + 19 + ackTextH + 34 + 10;
-
-        if (regY + bottomBoxesH > maxPageY) {
-          doc.addPage({ margin: 0, size: [PAGE_W, PAGE_H] });
-          drawPageBars();
-          regY = 18;
-          drawRegHeader(true);
-        }
 
         regY += 2;
-        const noticeBoxH = noticeH + 19;
+        const noticeBoxH = noticeH + 16;
         doc.roundedRect(MARGIN_X, regY, CONTENT_W, noticeBoxH, 4).fillAndStroke('#fff5f5', '#f5c2c7');
         doc.rect(MARGIN_X, regY, 3.5, noticeBoxH).fill(CRIMSON);
         doc
           .font(BOLD)
-          .fontSize(6.8)
+          .fontSize(6.4)
           .fillColor(CRIMSON)
-          .text(ATLAS_FULL_REGULATIONS.importantNoticeTitle, MARGIN_X + 10, regY + 4);
+          .text(ATLAS_FULL_REGULATIONS.importantNoticeTitle, MARGIN_X + 9, regY + 3.5);
         doc
           .font(REG)
-          .fontSize(6.1)
+          .fontSize(5.8)
           .fillColor(BODY_TEXT)
-          .text(noticeBody, MARGIN_X + 10, regY + 13, {
-            width: CONTENT_W - 20,
-            lineGap: 0.6,
+          .text(noticeBody, MARGIN_X + 9, regY + 11.5, {
+            width: CONTENT_W - 18,
+            lineGap: 0.45,
           });
-        regY += noticeBoxH + 5;
+        regY += noticeBoxH + 4;
 
-        const ackBoxH = ackTextH + 34;
+        const minAckH = ackTextH + 30;
+        const availableAckH = Math.max(minAckH, maxPageY - regY - 2);
+        const ackBoxH = Math.min(minAckH + 8, availableAckH);
         doc.roundedRect(MARGIN_X, regY, CONTENT_W, ackBoxH, 4).fillAndStroke('#fafafa', '#dddddd');
         doc
           .font(BOLD)
-          .fontSize(6.8)
+          .fontSize(6.4)
           .fillColor(DARK_TEXT)
-          .text(ATLAS_FULL_REGULATIONS.acknowledgementTitle, MARGIN_X + 10, regY + 4);
+          .text(ATLAS_FULL_REGULATIONS.acknowledgementTitle, MARGIN_X + 9, regY + 3.5);
         doc
           .font(REG)
-          .fontSize(6.1)
+          .fontSize(5.8)
           .fillColor(BODY_TEXT)
-          .text(ATLAS_FULL_REGULATIONS.acknowledgementText, MARGIN_X + 10, regY + 13, {
-            width: CONTENT_W - 20,
-            lineGap: 0.6,
+          .text(ATLAS_FULL_REGULATIONS.acknowledgementText, MARGIN_X + 9, regY + 11.5, {
+            width: CONTENT_W - 18,
+            lineGap: 0.45,
           });
 
         const sigRowY = regY + ackBoxH - 11;
         doc
           .font(BOLD)
-          .fontSize(6.4)
+          .fontSize(6.2)
           .fillColor('#555555')
-          .text(`Member Name: ${memberName} (${memberCode})`, MARGIN_X + 10, sigRowY - 1);
+          .text(`Member Name: ${memberName} (${memberCode})`, MARGIN_X + 9, sigRowY - 1);
         doc
-          .moveTo(MARGIN_X + 250, sigRowY + 4)
-          .lineTo(MARGIN_X + 390, sigRowY + 4)
+          .moveTo(MARGIN_X + 250, sigRowY + 3.5)
+          .lineTo(MARGIN_X + 390, sigRowY + 3.5)
           .lineWidth(0.8)
           .strokeColor('#666666')
           .stroke();
         doc
           .font(REG)
-          .fontSize(6)
+          .fontSize(5.8)
           .fillColor('#777777')
-          .text('Member Signature', MARGIN_X + 250, sigRowY + 6, { width: 140, align: 'center' });
+          .text('Member Signature', MARGIN_X + 250, sigRowY + 5, { width: 140, align: 'center' });
         doc
-          .moveTo(MARGIN_X + 410, sigRowY + 4)
-          .lineTo(PAGE_W - MARGIN_X - 10, sigRowY + 4)
+          .moveTo(MARGIN_X + 410, sigRowY + 3.5)
+          .lineTo(PAGE_W - MARGIN_X - 9, sigRowY + 3.5)
           .lineWidth(0.8)
           .strokeColor('#666666')
           .stroke();
         doc
           .font(REG)
-          .fontSize(6)
+          .fontSize(5.8)
           .fillColor('#777777')
-          .text('Date', MARGIN_X + 410, sigRowY + 6, {
-            width: PAGE_W - MARGIN_X - 10 - (MARGIN_X + 410),
+          .text('Date', MARGIN_X + 410, sigRowY + 5, {
+            width: PAGE_W - MARGIN_X - 9 - (MARGIN_X + 410),
             align: 'center',
           });
 
