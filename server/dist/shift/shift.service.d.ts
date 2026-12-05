@@ -26,12 +26,12 @@ export declare class ShiftService {
         breakDuration: number;
         type: string;
         code: string;
-        lateThreshold: number;
-        minWorkingHours: number;
-        maxWorkingHours: number;
         color: string;
         gracePeriod: number;
+        lateThreshold: number;
         earlyExitThreshold: number;
+        minWorkingHours: number;
+        maxWorkingHours: number;
         overtimeEligibility: boolean;
     })[]>;
     findOne(id: string): Promise<{
@@ -63,12 +63,12 @@ export declare class ShiftService {
         breakDuration: number;
         type: string;
         code: string;
-        lateThreshold: number;
-        minWorkingHours: number;
-        maxWorkingHours: number;
         color: string;
         gracePeriod: number;
+        lateThreshold: number;
         earlyExitThreshold: number;
+        minWorkingHours: number;
+        maxWorkingHours: number;
         overtimeEligibility: boolean;
     }>;
     create(dto: CreateShiftDto): Promise<{
@@ -83,12 +83,12 @@ export declare class ShiftService {
         breakDuration: number;
         type: string;
         code: string;
-        lateThreshold: number;
-        minWorkingHours: number;
-        maxWorkingHours: number;
         color: string;
         gracePeriod: number;
+        lateThreshold: number;
         earlyExitThreshold: number;
+        minWorkingHours: number;
+        maxWorkingHours: number;
         overtimeEligibility: boolean;
     }>;
     update(id: string, dto: UpdateShiftDto): Promise<{
@@ -103,12 +103,12 @@ export declare class ShiftService {
         breakDuration: number;
         type: string;
         code: string;
-        lateThreshold: number;
-        minWorkingHours: number;
-        maxWorkingHours: number;
         color: string;
         gracePeriod: number;
+        lateThreshold: number;
         earlyExitThreshold: number;
+        minWorkingHours: number;
+        maxWorkingHours: number;
         overtimeEligibility: boolean;
     }>;
     remove(id: string): Promise<{
@@ -160,12 +160,12 @@ export declare class ShiftService {
             breakDuration: number;
             type: string;
             code: string;
-            lateThreshold: number;
-            minWorkingHours: number;
-            maxWorkingHours: number;
             color: string;
             gracePeriod: number;
+            lateThreshold: number;
             earlyExitThreshold: number;
+            minWorkingHours: number;
+            maxWorkingHours: number;
             overtimeEligibility: boolean;
         };
     } & {
@@ -193,12 +193,12 @@ export declare class ShiftService {
             breakDuration: number;
             type: string;
             code: string;
-            lateThreshold: number;
-            minWorkingHours: number;
-            maxWorkingHours: number;
             color: string;
             gracePeriod: number;
+            lateThreshold: number;
             earlyExitThreshold: number;
+            minWorkingHours: number;
+            maxWorkingHours: number;
             overtimeEligibility: boolean;
         };
     } & {

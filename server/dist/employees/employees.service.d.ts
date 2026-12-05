@@ -439,12 +439,12 @@ export declare class EmployeesService {
             breakDuration: number;
             type: string;
             code: string;
-            lateThreshold: number;
-            minWorkingHours: number;
-            maxWorkingHours: number;
             color: string;
             gracePeriod: number;
+            lateThreshold: number;
             earlyExitThreshold: number;
+            minWorkingHours: number;
+            maxWorkingHours: number;
             overtimeEligibility: boolean;
         };
     } & {
