@@ -338,14 +338,14 @@ const MemberDirectory = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-16">S.No.</TableHead>
-                <TableHead>Member</TableHead>
-                <TableHead>Contact</TableHead>
-                <TableHead>Package / Months</TableHead>
-                <TableHead>Branch</TableHead>
-                <TableHead>Join Date</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="w-12 whitespace-nowrap">S.No.</TableHead>
+                <TableHead className="whitespace-nowrap">Member</TableHead>
+                <TableHead className="whitespace-nowrap">Contact</TableHead>
+                <TableHead className="whitespace-nowrap">Package / Months</TableHead>
+                <TableHead className="whitespace-nowrap">Branch</TableHead>
+                <TableHead className="whitespace-nowrap">Join Date</TableHead>
+                <TableHead className="whitespace-nowrap">Status</TableHead>
+                <TableHead className="text-right whitespace-nowrap">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -371,20 +371,20 @@ const MemberDirectory = () => {
                   const serialNo = String((page - 1) * limit + idx + 1).padStart(3, '0');
                   return (
                   <TableRow key={member.id}>
-                    <TableCell className="font-mono text-xs font-semibold text-muted-foreground">
+                    <TableCell className="font-mono text-xs font-semibold text-muted-foreground whitespace-nowrap">
                       {serialNo}
                     </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-3 whitespace-nowrap">
-                        <Avatar>
+                    <TableCell className="whitespace-nowrap">
+                      <div className="flex items-center gap-2 whitespace-nowrap">
+                        <Avatar className="h-8 w-8 shrink-0">
                           <AvatarImage src={member.profilePicture} />
-                          <AvatarFallback>
+                          <AvatarFallback className="text-xs">
                             {member.firstName?.[0]}
                             {member.lastName && member.lastName !== '-' ? member.lastName[0] : ''}
                           </AvatarFallback>
                         </Avatar>
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium">
+                        <div className="flex items-center gap-1.5 whitespace-nowrap">
+                          <span className="text-sm font-medium">
                             {member.firstName}
                             {member.lastName && member.lastName !== '-' ? ` ${member.lastName}` : ''}
                           </span>
@@ -394,42 +394,57 @@ const MemberDirectory = () => {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>
-                      {callablePhone ? (
-                        <a
-                          href={`tel:${callablePhone}`}
-                          className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-500 hover:text-emerald-400 hover:underline"
-                          title={`Call ${callablePhone}`}
+                    <TableCell className="whitespace-nowrap">
+                      <div className="flex items-center gap-1.5 whitespace-nowrap text-xs">
+                        {callablePhone ? (
+                          <a
+                            href={`tel:${callablePhone}`}
+                            className="inline-flex items-center gap-1 font-medium text-emerald-500 hover:text-emerald-400 hover:underline whitespace-nowrap"
+                            title={`Call ${callablePhone}`}
+                          >
+                            <Phone className="h-3 w-3 shrink-0" />
+                            <span>{callablePhone}</span>
+                          </a>
+                        ) : (
+                          <span className="text-muted-foreground">No phone</span>
+                        )}
+                        <span className="text-muted-foreground/50">•</span>
+                        <span
+                          className="text-muted-foreground truncate max-w-[165px]"
+                          title={member.email || 'No email'}
                         >
-                          <Phone className="h-3.5 w-3.5 shrink-0" />
-                          <span>{callablePhone}</span>
-                        </a>
-                      ) : (
-                        <div className="text-sm text-muted-foreground">No phone</div>
-                      )}
-                      <div className="text-xs text-muted-foreground">{member.email || 'No email'}</div>
+                          {member.email || 'No email'}
+                        </span>
+                      </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
                       {latestPlan ? (
-                        <div>
-                          <div className="text-sm font-medium">
+                        <div className="flex items-center gap-1.5 whitespace-nowrap text-xs">
+                          <span className="text-sm font-medium">
                             {latestPlan.name || `${months} ${months === 1 ? 'Month' : 'Months'}`}
-                          </div>
+                          </span>
                           {latestSub?.endDate && (
-                            <div className="text-xs text-muted-foreground">
-                              Exp: {new Date(latestSub.endDate).toLocaleDateString()}
-                            </div>
+                            <span className="text-muted-foreground">
+                              · Exp {new Date(latestSub.endDate).toLocaleDateString()}
+                            </span>
                           )}
                         </div>
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
                     </TableCell>
-                    <TableCell>{member.branch}</TableCell>
-                    <TableCell>{new Date(member.joiningDate).toLocaleDateString()}</TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant={member.status === 'ACTIVE' ? 'default' : 'secondary'}>
+                    <TableCell className="whitespace-nowrap text-xs sm:text-sm">
+                      {member.branch}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-xs sm:text-sm">
+                      {new Date(member.joiningDate).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <div className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap">
+                        <Badge
+                          variant={member.status === 'ACTIVE' ? 'default' : 'secondary'}
+                          className="px-2 py-0.5 text-[11px] whitespace-nowrap"
+                        >
                           {member.status}
                         </Badge>
                         {pendingDues.count > 0 && (
@@ -438,8 +453,8 @@ const MemberDirectory = () => {
                             title={`${pendingDues.count} pending/unpaid invoice(s)`}
                             className={
                               pendingDues.hasOverdue
-                                ? 'border-red-500/40 bg-red-500/10 text-red-400'
-                                : 'border-amber-500/40 bg-amber-500/10 text-amber-400'
+                                ? 'px-2 py-0.5 text-[11px] whitespace-nowrap border-red-500/40 bg-red-500/10 text-red-400'
+                                : 'px-2 py-0.5 text-[11px] whitespace-nowrap border-amber-500/40 bg-amber-500/10 text-amber-400'
                             }
                           >
                             {pendingDues.dueAmount > 0
@@ -449,17 +464,17 @@ const MemberDirectory = () => {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="inline-flex items-center justify-end gap-1">
+                    <TableCell className="text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
                         {callablePhone && (
                           <Button
                             asChild
                             variant="outline"
                             size="sm"
-                            className="h-8 px-2.5 text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/10 hover:text-emerald-400"
+                            className="h-7 px-2 text-xs text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/10 hover:text-emerald-400"
                           >
                             <a href={`tel:${callablePhone}`} title={`Call ${callablePhone}`}>
-                              <Phone className="h-3.5 w-3.5 mr-1" />
+                              <Phone className="h-3 w-3 mr-1" />
                               Call
                             </a>
                           </Button>
@@ -472,16 +487,16 @@ const MemberDirectory = () => {
                               setRenewTargetMember(member);
                               setIsRenewOpen(true);
                             }}
-                            className="h-8 px-2.5 text-amber-400 border-amber-500/30 hover:bg-amber-500/10"
+                            className="h-7 px-2 text-xs text-amber-400 border-amber-500/30 hover:bg-amber-500/10"
                             title="Renew or change membership plan"
                           >
-                            <RefreshCw className="h-3.5 w-3.5 mr-1" />
+                            <RefreshCw className="h-3 w-3 mr-1" />
                             Renew
                           </Button>
                         )}
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
+                            <Button variant="ghost" className="h-7 w-7 p-0">
                               <span className="sr-only">Open menu</span>
                               <MoreVertical className="h-4 w-4" />
                             </Button>
