@@ -8,11 +8,11 @@ export declare class NotificationsService {
     getUserNotifications(userId: string, page?: number, limit?: number, status?: string): Promise<{
         notifications: {
             id: string;
-            userId: string;
             createdAt: Date;
+            userId: string;
+            title: string;
             status: string;
             type: string;
-            title: string;
             message: string;
         }[];
         total: number;
@@ -23,11 +23,11 @@ export declare class NotificationsService {
     }>;
     markAsRead(notificationId: string, userId: string): Promise<{
         id: string;
-        userId: string;
         createdAt: Date;
+        userId: string;
+        title: string;
         status: string;
         type: string;
-        title: string;
         message: string;
     }>;
     markAllAsRead(userId: string): Promise<{
@@ -35,11 +35,11 @@ export declare class NotificationsService {
     }>;
     deleteNotification(notificationId: string, userId: string): Promise<{
         id: string;
-        userId: string;
         createdAt: Date;
+        userId: string;
+        title: string;
         status: string;
         type: string;
-        title: string;
         message: string;
     }>;
     clearReadNotifications(userId: string): Promise<{
@@ -47,11 +47,11 @@ export declare class NotificationsService {
     }>;
     createNotification(dto: CreateNotificationDto): Promise<{
         id: string;
-        userId: string;
         createdAt: Date;
+        userId: string;
+        title: string;
         status: string;
         type: string;
-        title: string;
         message: string;
     }>;
     broadcastToRole(dto: CreateNotificationDto): Promise<{

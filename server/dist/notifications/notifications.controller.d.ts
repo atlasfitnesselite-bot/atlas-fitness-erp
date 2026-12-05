@@ -12,11 +12,11 @@ export declare class NotificationsController {
     }, page?: string, limit?: string, status?: string): Promise<{
         notifications: {
             id: string;
-            userId: string;
             createdAt: Date;
+            userId: string;
+            title: string;
             status: string;
             type: string;
-            title: string;
             message: string;
         }[];
         total: number;
@@ -48,11 +48,11 @@ export declare class NotificationsController {
         };
     }, id: string): Promise<{
         id: string;
-        userId: string;
         createdAt: Date;
+        userId: string;
+        title: string;
         status: string;
         type: string;
-        title: string;
         message: string;
     }>;
     clearReadNotifications(req: {
@@ -72,11 +72,11 @@ export declare class NotificationsController {
         };
     }, id: string): Promise<{
         id: string;
-        userId: string;
         createdAt: Date;
+        userId: string;
+        title: string;
         status: string;
         type: string;
-        title: string;
         message: string;
     }>;
     createNotification(dto: CreateNotificationDto): Promise<{

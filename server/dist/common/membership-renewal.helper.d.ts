@@ -42,24 +42,24 @@ export declare function activateOrRenewMembershipInTx(tx: PrismaClientLike, para
     subscription: {
         plan: {
             id: string;
+            name: string;
+            isActive: boolean;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
-            isActive: boolean;
             price: number;
-            gstRate: number;
             durationInMonths: number;
+            gstRate: number;
         };
     } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
+        memberId: string;
+        planId: string;
         status: string;
         startDate: Date;
         endDate: Date;
-        memberId: string;
-        planId: string;
         isFrozen: boolean;
         frozenDate: Date | null;
         frozenUntil: Date | null;
@@ -68,24 +68,24 @@ export declare function activateOrRenewMembershipInTx(tx: PrismaClientLike, para
     previousSubscription: {
         plan: {
             id: string;
+            name: string;
+            isActive: boolean;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
-            isActive: boolean;
             price: number;
-            gstRate: number;
             durationInMonths: number;
+            gstRate: number;
         };
     } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
+        memberId: string;
+        planId: string;
         status: string;
         startDate: Date;
         endDate: Date;
-        memberId: string;
-        planId: string;
         isFrozen: boolean;
         frozenDate: Date | null;
         frozenUntil: Date | null;

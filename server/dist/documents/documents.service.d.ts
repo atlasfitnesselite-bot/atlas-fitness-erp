@@ -8,12 +8,12 @@ export declare class DocumentsService {
             createdAt: Date;
             updatedAt: Date;
             description: string | null;
+            title: string;
             category: string;
-            fileName: string;
             fileUrl: string;
             fileSize: number;
             mimeType: string;
-            title: string;
+            fileName: string;
             uploadedBy: string | null;
         }[];
         employeeDocs: ({
@@ -21,46 +21,46 @@ export declare class DocumentsService {
                 id: string;
                 email: string;
                 userId: string | null;
-                employeeId: string;
                 firstName: string;
                 lastName: string;
                 mobile: string | null;
                 status: string;
+                employeeId: string;
             };
         } & {
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
-            version: number;
-            employeeId: string;
             category: string;
-            fileName: string;
+            employeeId: string;
+            version: number;
             fileUrl: string;
             fileSize: number;
             mimeType: string;
+            fileName: string;
         })[];
         memberDocs: ({
             member: {
                 id: string;
                 email: string | null;
+                memberId: string;
                 firstName: string;
                 lastName: string;
                 mobile: string;
                 status: string;
-                memberId: string;
                 altMobile: string | null;
             };
         } & {
             id: string;
             createdAt: Date;
-            type: string;
+            memberId: string;
+            title: string;
             category: string;
+            type: string;
             fileUrl: string;
             fileSize: number | null;
             mimeType: string | null;
-            memberId: string;
-            title: string;
             uploadedById: string | null;
         })[];
     }>;
@@ -73,73 +73,73 @@ export declare class DocumentsService {
     }): Promise<{
         id: string;
         createdAt: Date;
-        updatedAt: Date;
-        name: string;
-        version: number;
-        employeeId: string;
+        memberId: string;
+        title: string;
         category: string;
-        fileName: string;
-        fileUrl: string;
-        fileSize: number;
-        mimeType: string;
-    } | {
-        id: string;
-        createdAt: Date;
         type: string;
-        category: string;
         fileUrl: string;
         fileSize: number | null;
         mimeType: string | null;
-        memberId: string;
-        title: string;
         uploadedById: string | null;
+    } | {
+        id: string;
+        name: string;
+        createdAt: Date;
+        updatedAt: Date;
+        category: string;
+        employeeId: string;
+        version: number;
+        fileUrl: string;
+        fileSize: number;
+        mimeType: string;
+        fileName: string;
     } | {
         id: string;
         createdAt: Date;
         updatedAt: Date;
         description: string | null;
+        title: string;
         category: string;
-        fileName: string;
         fileUrl: string;
         fileSize: number;
         mimeType: string;
-        title: string;
+        fileName: string;
         uploadedBy: string | null;
     }>;
     deleteDocument(id: string, type: 'COMPANY' | 'EMPLOYEE' | 'MEMBER'): Promise<{
         id: string;
         createdAt: Date;
-        updatedAt: Date;
-        name: string;
-        version: number;
-        employeeId: string;
+        memberId: string;
+        title: string;
         category: string;
-        fileName: string;
-        fileUrl: string;
-        fileSize: number;
-        mimeType: string;
-    } | {
-        id: string;
-        createdAt: Date;
         type: string;
-        category: string;
         fileUrl: string;
         fileSize: number | null;
         mimeType: string | null;
-        memberId: string;
-        title: string;
         uploadedById: string | null;
+    } | {
+        id: string;
+        name: string;
+        createdAt: Date;
+        updatedAt: Date;
+        category: string;
+        employeeId: string;
+        version: number;
+        fileUrl: string;
+        fileSize: number;
+        mimeType: string;
+        fileName: string;
     } | {
         id: string;
         createdAt: Date;
         updatedAt: Date;
         description: string | null;
+        title: string;
         category: string;
-        fileName: string;
         fileUrl: string;
         fileSize: number;
         mimeType: string;
-        title: string;
+        fileName: string;
         uploadedBy: string | null;
     }>;
 }

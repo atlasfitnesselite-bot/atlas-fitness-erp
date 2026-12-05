@@ -16,99 +16,99 @@ export declare class ShiftService {
         };
     } & {
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
         status: string;
-        code: string;
-        type: string;
-        breakDuration: number;
         startTime: string;
         endTime: string;
-        color: string;
-        gracePeriod: number;
+        breakDuration: number;
+        type: string;
+        code: string;
         lateThreshold: number;
-        earlyExitThreshold: number;
         minWorkingHours: number;
         maxWorkingHours: number;
+        color: string;
+        gracePeriod: number;
+        earlyExitThreshold: number;
         overtimeEligibility: boolean;
     })[]>;
     findOne(id: string): Promise<{
         assignments: ({
             employee: {
                 id: string;
-                employeeId: string;
                 firstName: string;
                 lastName: string;
+                employeeId: string;
             };
         } & {
             id: string;
             createdAt: Date;
             updatedAt: Date;
             employeeId: string;
-            shiftId: string;
             startDate: Date;
             endDate: Date | null;
+            shiftId: string;
         })[];
     } & {
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
         status: string;
-        code: string;
-        type: string;
-        breakDuration: number;
         startTime: string;
         endTime: string;
-        color: string;
-        gracePeriod: number;
+        breakDuration: number;
+        type: string;
+        code: string;
         lateThreshold: number;
-        earlyExitThreshold: number;
         minWorkingHours: number;
         maxWorkingHours: number;
+        color: string;
+        gracePeriod: number;
+        earlyExitThreshold: number;
         overtimeEligibility: boolean;
     }>;
     create(dto: CreateShiftDto): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
         status: string;
-        code: string;
-        type: string;
-        breakDuration: number;
         startTime: string;
         endTime: string;
-        color: string;
-        gracePeriod: number;
+        breakDuration: number;
+        type: string;
+        code: string;
         lateThreshold: number;
-        earlyExitThreshold: number;
         minWorkingHours: number;
         maxWorkingHours: number;
+        color: string;
+        gracePeriod: number;
+        earlyExitThreshold: number;
         overtimeEligibility: boolean;
     }>;
     update(id: string, dto: UpdateShiftDto): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
         status: string;
-        code: string;
-        type: string;
-        breakDuration: number;
         startTime: string;
         endTime: string;
-        color: string;
-        gracePeriod: number;
+        breakDuration: number;
+        type: string;
+        code: string;
         lateThreshold: number;
-        earlyExitThreshold: number;
         minWorkingHours: number;
         maxWorkingHours: number;
+        color: string;
+        gracePeriod: number;
+        earlyExitThreshold: number;
         overtimeEligibility: boolean;
     }>;
     remove(id: string): Promise<{
@@ -121,9 +121,9 @@ export declare class ShiftService {
     getAllAssignments(): Promise<({
         employee: {
             id: string;
-            employeeId: string;
             firstName: string;
             lastName: string;
+            employeeId: string;
         };
         shift: {
             id: string;
@@ -136,36 +136,36 @@ export declare class ShiftService {
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
-        shiftId: string;
         startDate: Date;
         endDate: Date | null;
+        shiftId: string;
     })[]>;
     updateAssignment(id: string, dto: UpdateShiftAssignmentDto): Promise<{
         employee: {
             id: string;
             userId: string | null;
-            employeeId: string;
             firstName: string;
             lastName: string;
+            employeeId: string;
         };
         shift: {
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
             status: string;
-            code: string;
-            type: string;
-            breakDuration: number;
             startTime: string;
             endTime: string;
-            color: string;
-            gracePeriod: number;
+            breakDuration: number;
+            type: string;
+            code: string;
             lateThreshold: number;
-            earlyExitThreshold: number;
             minWorkingHours: number;
             maxWorkingHours: number;
+            color: string;
+            gracePeriod: number;
+            earlyExitThreshold: number;
             overtimeEligibility: boolean;
         };
     } & {
@@ -173,9 +173,9 @@ export declare class ShiftService {
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
-        shiftId: string;
         startDate: Date;
         endDate: Date | null;
+        shiftId: string;
     }>;
     removeAssignment(id: string): Promise<{
         message: string;
@@ -183,22 +183,22 @@ export declare class ShiftService {
     getAssignmentsByEmployee(employeeId: string): Promise<({
         shift: {
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
             status: string;
-            code: string;
-            type: string;
-            breakDuration: number;
             startTime: string;
             endTime: string;
-            color: string;
-            gracePeriod: number;
+            breakDuration: number;
+            type: string;
+            code: string;
             lateThreshold: number;
-            earlyExitThreshold: number;
             minWorkingHours: number;
             maxWorkingHours: number;
+            color: string;
+            gracePeriod: number;
+            earlyExitThreshold: number;
             overtimeEligibility: boolean;
         };
     } & {
@@ -206,15 +206,15 @@ export declare class ShiftService {
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
-        shiftId: string;
         startDate: Date;
         endDate: Date | null;
+        shiftId: string;
     })[]>;
     getRotations(): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         status: string;
         startDate: Date;
         employeeIds: string;
@@ -225,9 +225,9 @@ export declare class ShiftService {
     }[]>;
     createRotation(dto: CreateShiftRotationDto): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         status: string;
         startDate: Date;
         employeeIds: string;
@@ -242,9 +242,9 @@ export declare class ShiftService {
     }, user?: any): Promise<({
         employee: {
             id: string;
-            employeeId: string;
             firstName: string;
             lastName: string;
+            employeeId: string;
         };
         currentShift: {
             id: string;
@@ -260,9 +260,9 @@ export declare class ShiftService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        reason: string;
-        employeeId: string;
         status: string;
+        employeeId: string;
+        reason: string;
         type: string;
         approvedById: string | null;
         requestedShiftId: string | null;
@@ -275,9 +275,9 @@ export declare class ShiftService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        reason: string;
-        employeeId: string;
         status: string;
+        employeeId: string;
+        reason: string;
         type: string;
         approvedById: string | null;
         requestedShiftId: string | null;
@@ -290,9 +290,9 @@ export declare class ShiftService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        reason: string;
-        employeeId: string;
         status: string;
+        employeeId: string;
+        reason: string;
         type: string;
         approvedById: string | null;
         requestedShiftId: string | null;
@@ -305,9 +305,9 @@ export declare class ShiftService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        reason: string;
-        employeeId: string;
         status: string;
+        employeeId: string;
+        reason: string;
         type: string;
         approvedById: string | null;
         requestedShiftId: string | null;
@@ -327,10 +327,10 @@ export declare class ShiftService {
     createException(dto: CreateShiftExceptionDto): Promise<{
         id: string;
         createdAt: Date;
-        reason: string;
         employeeId: string | null;
-        type: string;
         date: Date;
+        reason: string;
+        type: string;
         shiftId: string | null;
     }>;
     getHistory(): Promise<{
@@ -363,9 +363,9 @@ export declare class ShiftService {
     getCalendar(year: number, month: number): Promise<({
         employee: {
             id: string;
-            employeeId: string;
             firstName: string;
             lastName: string;
+            employeeId: string;
             attendances: {
                 status: string;
                 date: Date;
@@ -375,9 +375,9 @@ export declare class ShiftService {
         shift: {
             id: string;
             name: string;
-            type: string;
             startTime: string;
             endTime: string;
+            type: string;
             color: string;
         };
     } & {
@@ -385,8 +385,8 @@ export declare class ShiftService {
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
-        shiftId: string;
         startDate: Date;
         endDate: Date | null;
+        shiftId: string;
     })[]>;
 }

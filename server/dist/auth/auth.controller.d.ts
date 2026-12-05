@@ -42,12 +42,12 @@ export declare class AuthController {
     register(body: RegisterDto): Promise<{
         id: string;
         email: string;
-        createdAt: Date;
-        updatedAt: Date;
         name: string;
         isActive: boolean;
         resetToken: string | null;
         resetTokenExpiry: Date | null;
+        createdAt: Date;
+        updatedAt: Date;
     }>;
     logout(req: {
         user?: {
@@ -62,12 +62,12 @@ export declare class AuthController {
         access_token: string;
         device: {
             id: string;
-            createdAt: Date;
             name: string;
+            createdAt: Date;
+            branch: string | null;
             status: string;
             code: string;
             lastActive: Date | null;
-            branch: string | null;
             managerExitPin: string | null;
         };
     }>;

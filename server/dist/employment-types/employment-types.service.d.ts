@@ -13,9 +13,9 @@ export declare class EmploymentTypesService {
             employees: number;
         };
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
         status: string;
     }[]>;
@@ -25,33 +25,33 @@ export declare class EmploymentTypesService {
             employees: number;
         };
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
         status: string;
     }>;
     createEmploymentType(data: CreateEmploymentTypeDto): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
         status: string;
     }>;
     updateEmploymentType(id: string, data: CreateEmploymentTypeDto): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
         status: string;
     }>;
     deleteEmploymentType(id: string): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
         status: string;
     }>;

@@ -9,8 +9,8 @@ export declare class SecurityController {
         };
     } & {
         id: string;
-        userId: string;
         createdAt: Date;
+        userId: string;
         status: string;
         ipAddress: string | null;
         userAgent: string | null;

@@ -29,8 +29,8 @@ export declare class ExpensesService {
         createdAt: Date;
         updatedAt: Date;
         description: string;
-        date: Date;
         amount: number;
+        date: Date;
         categoryId: string;
         recordedById: string;
     })[]>;
@@ -39,8 +39,8 @@ export declare class ExpensesService {
         createdAt: Date;
         updatedAt: Date;
         description: string;
-        date: Date;
         amount: number;
+        date: Date;
         categoryId: string;
         recordedById: string;
     }>;

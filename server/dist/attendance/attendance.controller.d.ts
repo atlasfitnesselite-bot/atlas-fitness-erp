@@ -39,39 +39,39 @@ export declare class AttendanceController {
             employee: {
                 department: {
                     id: string;
+                    name: string;
                     createdAt: Date;
                     updatedAt: Date;
-                    name: string;
                     description: string | null;
-                    managerId: string | null;
                     status: string;
+                    managerId: string | null;
                     code: string;
                 } | null;
             } & {
                 id: string;
                 email: string;
-                userId: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                employeeId: string;
+                userId: string | null;
                 firstName: string;
                 lastName: string;
+                mobile: string | null;
+                status: string;
                 profilePicture: string | null;
                 gender: string | null;
                 dateOfBirth: Date | null;
                 bloodGroup: string | null;
-                maritalStatus: string | null;
                 nationality: string | null;
-                mobile: string | null;
+                joiningDate: Date;
+                maritalStatus: string | null;
+                employeeId: string;
                 departmentId: string | null;
                 designationId: string | null;
                 employmentTypeId: string | null;
-                joiningDate: Date;
                 probationEnd: Date | null;
                 confirmationDate: Date | null;
                 managerId: string | null;
                 workLocation: string | null;
-                status: string;
                 hashedPin: string | null;
             };
         } & {
@@ -80,10 +80,10 @@ export declare class AttendanceController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
             status: string;
-            date: Date;
             clockIn: Date | null;
+            employeeId: string;
+            date: Date;
             clockOut: Date | null;
             breakStart: Date | null;
             breakEnd: Date | null;
@@ -101,38 +101,38 @@ export declare class AttendanceController {
         employee: {
             id: string;
             email: string;
-            userId: string | null;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
+            userId: string | null;
             firstName: string;
             lastName: string;
+            mobile: string | null;
+            status: string;
             profilePicture: string | null;
             gender: string | null;
             dateOfBirth: Date | null;
             bloodGroup: string | null;
-            maritalStatus: string | null;
             nationality: string | null;
-            mobile: string | null;
+            joiningDate: Date;
+            maritalStatus: string | null;
+            employeeId: string;
             departmentId: string | null;
             designationId: string | null;
             employmentTypeId: string | null;
-            joiningDate: Date;
             probationEnd: Date | null;
             confirmationDate: Date | null;
             managerId: string | null;
             workLocation: string | null;
-            status: string;
             hashedPin: string | null;
         };
     } & {
-        month: number;
-        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
+        month: number;
         lateMinutes: number;
+        year: number;
         workingDays: number;
         presentDays: number;
         absentDays: number;
@@ -150,28 +150,28 @@ export declare class AttendanceController {
         employee: {
             id: string;
             email: string;
-            userId: string | null;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
+            userId: string | null;
             firstName: string;
             lastName: string;
+            mobile: string | null;
+            status: string;
             profilePicture: string | null;
             gender: string | null;
             dateOfBirth: Date | null;
             bloodGroup: string | null;
-            maritalStatus: string | null;
             nationality: string | null;
-            mobile: string | null;
+            joiningDate: Date;
+            maritalStatus: string | null;
+            employeeId: string;
             departmentId: string | null;
             designationId: string | null;
             employmentTypeId: string | null;
-            joiningDate: Date;
             probationEnd: Date | null;
             confirmationDate: Date | null;
             managerId: string | null;
             workLocation: string | null;
-            status: string;
             hashedPin: string | null;
         };
         attendance: {
@@ -180,10 +180,10 @@ export declare class AttendanceController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
             status: string;
-            date: Date;
             clockIn: Date | null;
+            employeeId: string;
+            date: Date;
             clockOut: Date | null;
             breakStart: Date | null;
             breakEnd: Date | null;
@@ -204,28 +204,28 @@ export declare class AttendanceController {
         employee: {
             id: string;
             email: string;
-            userId: string | null;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
+            userId: string | null;
             firstName: string;
             lastName: string;
+            mobile: string | null;
+            status: string;
             profilePicture: string | null;
             gender: string | null;
             dateOfBirth: Date | null;
             bloodGroup: string | null;
-            maritalStatus: string | null;
             nationality: string | null;
-            mobile: string | null;
+            joiningDate: Date;
+            maritalStatus: string | null;
+            employeeId: string;
             departmentId: string | null;
             designationId: string | null;
             employmentTypeId: string | null;
-            joiningDate: Date;
             probationEnd: Date | null;
             confirmationDate: Date | null;
             managerId: string | null;
             workLocation: string | null;
-            status: string;
             hashedPin: string | null;
         };
         attendance: {
@@ -234,10 +234,10 @@ export declare class AttendanceController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
             status: string;
-            date: Date;
             clockIn: Date | null;
+            employeeId: string;
+            date: Date;
             clockOut: Date | null;
             breakStart: Date | null;
             breakEnd: Date | null;
@@ -249,8 +249,8 @@ export declare class AttendanceController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        employeeId: string;
         status: string;
+        employeeId: string;
         hours: number;
         attendanceId: string;
         approvedById: string | null;
@@ -259,28 +259,28 @@ export declare class AttendanceController {
         employee: {
             id: string;
             email: string;
-            userId: string | null;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
+            userId: string | null;
             firstName: string;
             lastName: string;
+            mobile: string | null;
+            status: string;
             profilePicture: string | null;
             gender: string | null;
             dateOfBirth: Date | null;
             bloodGroup: string | null;
-            maritalStatus: string | null;
             nationality: string | null;
-            mobile: string | null;
+            joiningDate: Date;
+            maritalStatus: string | null;
+            employeeId: string;
             departmentId: string | null;
             designationId: string | null;
             employmentTypeId: string | null;
-            joiningDate: Date;
             probationEnd: Date | null;
             confirmationDate: Date | null;
             managerId: string | null;
             workLocation: string | null;
-            status: string;
             hashedPin: string | null;
         };
         attendance: {
@@ -289,10 +289,10 @@ export declare class AttendanceController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
             status: string;
-            date: Date;
             clockIn: Date | null;
+            employeeId: string;
+            date: Date;
             clockOut: Date | null;
             breakStart: Date | null;
             breakEnd: Date | null;
@@ -304,10 +304,10 @@ export declare class AttendanceController {
         id: string;
         createdAt: Date;
         employeeId: string;
-        attendanceId: string;
         startTime: Date;
         endTime: Date | null;
         duration: number;
+        attendanceId: string;
         exceededBy: number;
     })[]>;
     getTimeline(employeeId: string, limit?: string): Promise<({
@@ -317,10 +317,10 @@ export declare class AttendanceController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
             status: string;
-            date: Date;
             clockIn: Date | null;
+            employeeId: string;
+            date: Date;
             clockOut: Date | null;
             breakStart: Date | null;
             breakEnd: Date | null;
@@ -332,11 +332,11 @@ export declare class AttendanceController {
         id: string;
         createdAt: Date;
         employeeId: string;
-        device: string | null;
-        type: string;
-        attendanceId: string | null;
         timestamp: Date;
         method: string;
+        type: string;
+        device: string | null;
+        attendanceId: string | null;
         location: string | null;
     })[]>;
     getKioskEmployees(): Promise<{
@@ -344,10 +344,10 @@ export declare class AttendanceController {
             name: string;
         } | null;
         id: string;
-        employeeId: string;
         firstName: string;
         lastName: string;
         profilePicture: string | null;
+        employeeId: string;
     }[]>;
     checkIn(data: CheckInOutDto): Promise<{
         success: boolean;
@@ -438,10 +438,10 @@ export declare class AttendanceController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
             status: string;
-            date: Date;
             clockIn: Date | null;
+            employeeId: string;
+            date: Date;
             clockOut: Date | null;
             breakStart: Date | null;
             breakEnd: Date | null;
@@ -456,19 +456,19 @@ export declare class AttendanceController {
             employee: {
                 department: {
                     id: string;
+                    name: string;
                     createdAt: Date;
                     updatedAt: Date;
-                    name: string;
                     description: string | null;
-                    managerId: string | null;
                     status: string;
+                    managerId: string | null;
                     code: string;
                 } | null;
                 designation: {
                     id: string;
+                    name: string;
                     createdAt: Date;
                     updatedAt: Date;
-                    name: string;
                     description: string | null;
                     status: string;
                     level: string | null;
@@ -476,37 +476,37 @@ export declare class AttendanceController {
             } & {
                 id: string;
                 email: string;
-                userId: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                employeeId: string;
+                userId: string | null;
                 firstName: string;
                 lastName: string;
+                mobile: string | null;
+                status: string;
                 profilePicture: string | null;
                 gender: string | null;
                 dateOfBirth: Date | null;
                 bloodGroup: string | null;
-                maritalStatus: string | null;
                 nationality: string | null;
-                mobile: string | null;
+                joiningDate: Date;
+                maritalStatus: string | null;
+                employeeId: string;
                 departmentId: string | null;
                 designationId: string | null;
                 employmentTypeId: string | null;
-                joiningDate: Date;
                 probationEnd: Date | null;
                 confirmationDate: Date | null;
                 managerId: string | null;
                 workLocation: string | null;
-                status: string;
                 hashedPin: string | null;
             };
             corrections: {
                 id: string;
                 createdAt: Date;
                 updatedAt: Date;
-                reason: string;
-                employeeId: string;
                 status: string;
+                employeeId: string;
+                reason: string;
                 type: string;
                 attendanceId: string | null;
                 requestedById: string;
@@ -521,10 +521,10 @@ export declare class AttendanceController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
             status: string;
-            date: Date;
             clockIn: Date | null;
+            employeeId: string;
+            date: Date;
             clockOut: Date | null;
             breakStart: Date | null;
             breakEnd: Date | null;
@@ -548,19 +548,19 @@ export declare class AttendanceController {
             employee: {
                 department: {
                     id: string;
+                    name: string;
                     createdAt: Date;
                     updatedAt: Date;
-                    name: string;
                     description: string | null;
-                    managerId: string | null;
                     status: string;
+                    managerId: string | null;
                     code: string;
                 } | null;
                 designation: {
                     id: string;
+                    name: string;
                     createdAt: Date;
                     updatedAt: Date;
-                    name: string;
                     description: string | null;
                     status: string;
                     level: string | null;
@@ -568,28 +568,28 @@ export declare class AttendanceController {
             } & {
                 id: string;
                 email: string;
-                userId: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                employeeId: string;
+                userId: string | null;
                 firstName: string;
                 lastName: string;
+                mobile: string | null;
+                status: string;
                 profilePicture: string | null;
                 gender: string | null;
                 dateOfBirth: Date | null;
                 bloodGroup: string | null;
-                maritalStatus: string | null;
                 nationality: string | null;
-                mobile: string | null;
+                joiningDate: Date;
+                maritalStatus: string | null;
+                employeeId: string;
                 departmentId: string | null;
                 designationId: string | null;
                 employmentTypeId: string | null;
-                joiningDate: Date;
                 probationEnd: Date | null;
                 confirmationDate: Date | null;
                 managerId: string | null;
                 workLocation: string | null;
-                status: string;
                 hashedPin: string | null;
             };
         } & {
@@ -598,10 +598,10 @@ export declare class AttendanceController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
             status: string;
-            date: Date;
             clockIn: Date | null;
+            employeeId: string;
+            date: Date;
             clockOut: Date | null;
             breakStart: Date | null;
             breakEnd: Date | null;
@@ -614,39 +614,39 @@ export declare class AttendanceController {
         employee: {
             department: {
                 id: string;
+                name: string;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
-                managerId: string | null;
                 status: string;
+                managerId: string | null;
                 code: string;
             } | null;
         } & {
             id: string;
             email: string;
-            userId: string | null;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
+            userId: string | null;
             firstName: string;
             lastName: string;
+            mobile: string | null;
+            status: string;
             profilePicture: string | null;
             gender: string | null;
             dateOfBirth: Date | null;
             bloodGroup: string | null;
-            maritalStatus: string | null;
             nationality: string | null;
-            mobile: string | null;
+            joiningDate: Date;
+            maritalStatus: string | null;
+            employeeId: string;
             departmentId: string | null;
             designationId: string | null;
             employmentTypeId: string | null;
-            joiningDate: Date;
             probationEnd: Date | null;
             confirmationDate: Date | null;
             managerId: string | null;
             workLocation: string | null;
-            status: string;
             hashedPin: string | null;
         };
     } & {
@@ -655,10 +655,10 @@ export declare class AttendanceController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        employeeId: string;
         status: string;
-        date: Date;
         clockIn: Date | null;
+        employeeId: string;
+        date: Date;
         clockOut: Date | null;
         breakStart: Date | null;
         breakEnd: Date | null;
@@ -670,19 +670,19 @@ export declare class AttendanceController {
         employee: {
             department: {
                 id: string;
+                name: string;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
-                managerId: string | null;
                 status: string;
+                managerId: string | null;
                 code: string;
             } | null;
             designation: {
                 id: string;
+                name: string;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
                 status: string;
                 level: string | null;
@@ -690,28 +690,28 @@ export declare class AttendanceController {
         } & {
             id: string;
             email: string;
-            userId: string | null;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
+            userId: string | null;
             firstName: string;
             lastName: string;
+            mobile: string | null;
+            status: string;
             profilePicture: string | null;
             gender: string | null;
             dateOfBirth: Date | null;
             bloodGroup: string | null;
-            maritalStatus: string | null;
             nationality: string | null;
-            mobile: string | null;
+            joiningDate: Date;
+            maritalStatus: string | null;
+            employeeId: string;
             departmentId: string | null;
             designationId: string | null;
             employmentTypeId: string | null;
-            joiningDate: Date;
             probationEnd: Date | null;
             confirmationDate: Date | null;
             managerId: string | null;
             workLocation: string | null;
-            status: string;
             hashedPin: string | null;
         };
     } & {
@@ -720,10 +720,10 @@ export declare class AttendanceController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        employeeId: string;
         status: string;
-        date: Date;
         clockIn: Date | null;
+        employeeId: string;
+        date: Date;
         clockOut: Date | null;
         breakStart: Date | null;
         breakEnd: Date | null;
@@ -733,34 +733,34 @@ export declare class AttendanceController {
     })[]>;
     getSettings(): Promise<{
         id: string;
-        timezone: string;
-        dateFormat: string;
         createdAt: Date;
         updatedAt: Date;
         breakDuration: number;
-        lateThreshold: number;
-        minWorkingHours: number;
-        maxWorkingHours: number;
+        timezone: string;
+        dateFormat: string;
         officeStartTime: string;
         officeEndTime: string;
         graceTime: number;
+        lateThreshold: number;
+        minWorkingHours: number;
+        maxWorkingHours: number;
         autoLogoutTime: number;
         deviceName: string;
         timeFormat: string;
     }>;
     updateSettings(data: UpdateSettingsDto): Promise<{
         id: string;
-        timezone: string;
-        dateFormat: string;
         createdAt: Date;
         updatedAt: Date;
         breakDuration: number;
-        lateThreshold: number;
-        minWorkingHours: number;
-        maxWorkingHours: number;
+        timezone: string;
+        dateFormat: string;
         officeStartTime: string;
         officeEndTime: string;
         graceTime: number;
+        lateThreshold: number;
+        minWorkingHours: number;
+        maxWorkingHours: number;
         autoLogoutTime: number;
         deviceName: string;
         timeFormat: string;
@@ -768,17 +768,17 @@ export declare class AttendanceController {
     getCorrections(status?: string): Promise<({
         employee: {
             id: string;
-            employeeId: string;
             firstName: string;
             lastName: string;
+            employeeId: string;
         };
     } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        reason: string;
-        employeeId: string;
         status: string;
+        employeeId: string;
+        reason: string;
         type: string;
         attendanceId: string | null;
         requestedById: string;
@@ -795,9 +795,9 @@ export declare class AttendanceController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        reason: string;
-        employeeId: string;
         status: string;
+        employeeId: string;
+        reason: string;
         type: string;
         attendanceId: string | null;
         requestedById: string;
@@ -814,19 +814,19 @@ export declare class AttendanceController {
         employee: {
             department: {
                 id: string;
+                name: string;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
-                managerId: string | null;
                 status: string;
+                managerId: string | null;
                 code: string;
             } | null;
             designation: {
                 id: string;
+                name: string;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
                 status: string;
                 level: string | null;
@@ -834,28 +834,28 @@ export declare class AttendanceController {
         } & {
             id: string;
             email: string;
-            userId: string | null;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
+            userId: string | null;
             firstName: string;
             lastName: string;
+            mobile: string | null;
+            status: string;
             profilePicture: string | null;
             gender: string | null;
             dateOfBirth: Date | null;
             bloodGroup: string | null;
-            maritalStatus: string | null;
             nationality: string | null;
-            mobile: string | null;
+            joiningDate: Date;
+            maritalStatus: string | null;
+            employeeId: string;
             departmentId: string | null;
             designationId: string | null;
             employmentTypeId: string | null;
-            joiningDate: Date;
             probationEnd: Date | null;
             confirmationDate: Date | null;
             managerId: string | null;
             workLocation: string | null;
-            status: string;
             hashedPin: string | null;
         };
     } & {
@@ -864,10 +864,10 @@ export declare class AttendanceController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        employeeId: string;
         status: string;
-        date: Date;
         clockIn: Date | null;
+        employeeId: string;
+        date: Date;
         clockOut: Date | null;
         breakStart: Date | null;
         breakEnd: Date | null;
@@ -883,9 +883,9 @@ export declare class AttendanceController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        reason: string;
-        employeeId: string;
         status: string;
+        employeeId: string;
+        reason: string;
         type: string;
         attendanceId: string | null;
         requestedById: string;
@@ -899,9 +899,9 @@ export declare class AttendanceController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            reason: string;
-            employeeId: string;
             status: string;
+            employeeId: string;
+            reason: string;
             type: string;
             attendanceId: string | null;
             requestedById: string;
@@ -914,11 +914,11 @@ export declare class AttendanceController {
             id: string;
             createdAt: Date;
             employeeId: string;
-            device: string | null;
-            type: string;
-            attendanceId: string | null;
             timestamp: Date;
             method: string;
+            type: string;
+            device: string | null;
+            attendanceId: string | null;
             location: string | null;
         }[];
     } & {
@@ -927,10 +927,10 @@ export declare class AttendanceController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        employeeId: string;
         status: string;
-        date: Date;
         clockIn: Date | null;
+        employeeId: string;
+        date: Date;
         clockOut: Date | null;
         breakStart: Date | null;
         breakEnd: Date | null;

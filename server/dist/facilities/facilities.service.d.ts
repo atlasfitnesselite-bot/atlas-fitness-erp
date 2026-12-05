@@ -8,10 +8,10 @@ export declare class FacilitiesService {
         createdAt: Date;
         updatedAt: Date;
         status: string;
-        priority: string;
-        resolvedAt: Date | null;
         issue: string;
+        priority: string;
         reportedBy: string;
+        resolvedAt: Date | null;
     }[]>;
     createMaintenanceTicket(data: {
         equipment: string;
@@ -24,10 +24,10 @@ export declare class FacilitiesService {
         createdAt: Date;
         updatedAt: Date;
         status: string;
-        priority: string;
-        resolvedAt: Date | null;
         issue: string;
+        priority: string;
         reportedBy: string;
+        resolvedAt: Date | null;
     }>;
     resolveMaintenanceTicket(id: string): Promise<{
         equipment: string;
@@ -35,10 +35,10 @@ export declare class FacilitiesService {
         createdAt: Date;
         updatedAt: Date;
         status: string;
-        priority: string;
-        resolvedAt: Date | null;
         issue: string;
+        priority: string;
         reportedBy: string;
+        resolvedAt: Date | null;
     }>;
     getCleaningZones(): Promise<void>;
     createCleaningZone(data: {

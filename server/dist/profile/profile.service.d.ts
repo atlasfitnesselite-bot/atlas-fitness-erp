@@ -6,18 +6,18 @@ export declare class ProfileService {
     getProfile(userId: string): Promise<{
         themeSettings: {
             id: string;
-            userId: string;
             createdAt: Date;
             updatedAt: Date;
+            userId: string;
             mode: string;
             primaryColor: string;
             secondaryColor: string;
         } | null;
         userPreferences: {
             id: string;
-            userId: string;
             createdAt: Date;
             updatedAt: Date;
+            userId: string;
             language: string;
             emailAlerts: boolean;
             pushAlerts: boolean;
@@ -25,19 +25,19 @@ export declare class ProfileService {
         employee: {
             department: {
                 id: string;
+                name: string;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
-                managerId: string | null;
                 status: string;
+                managerId: string | null;
                 code: string;
             } | null;
             designation: {
                 id: string;
+                name: string;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
                 status: string;
                 level: string | null;
@@ -46,17 +46,17 @@ export declare class ProfileService {
         } | null;
         id: string;
         email: string;
-        createdAt: Date;
         name: string;
         isActive: boolean;
+        createdAt: Date;
         userRoles: ({
             role: {
                 name: string;
             };
         } & {
             id: string;
-            userId: string;
             createdAt: Date;
+            userId: string;
             roleId: string;
         })[];
     }>;
@@ -70,9 +70,9 @@ export declare class ProfileService {
     }>;
     updatePreferences(userId: string, dto: UpdatePreferencesDto): Promise<{
         id: string;
-        userId: string;
         createdAt: Date;
         updatedAt: Date;
+        userId: string;
         language: string;
         emailAlerts: boolean;
         pushAlerts: boolean;

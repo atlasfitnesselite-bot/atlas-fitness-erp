@@ -34,13 +34,13 @@ export declare class AuthService implements OnModuleInit {
     findUserByEmail(email: string): Promise<{
         id: string;
         email: string;
-        createdAt: Date;
-        updatedAt: Date;
-        name: string;
         password: string;
+        name: string;
         isActive: boolean;
         resetToken: string | null;
         resetTokenExpiry: Date | null;
+        createdAt: Date;
+        updatedAt: Date;
     } | null>;
     private findUserWithRelations;
     login(user: LoginUser): {
@@ -57,23 +57,23 @@ export declare class AuthService implements OnModuleInit {
     register(data: RegisterDto): Promise<{
         id: string;
         email: string;
-        createdAt: Date;
-        updatedAt: Date;
         name: string;
         isActive: boolean;
         resetToken: string | null;
         resetTokenExpiry: Date | null;
+        createdAt: Date;
+        updatedAt: Date;
     }>;
     launchKiosk(deviceCode: string): Promise<{
         access_token: string;
         device: {
             id: string;
-            createdAt: Date;
             name: string;
+            createdAt: Date;
+            branch: string | null;
             status: string;
             code: string;
             lastActive: Date | null;
-            branch: string | null;
             managerExitPin: string | null;
         };
     }>;

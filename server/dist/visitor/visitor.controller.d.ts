@@ -7,9 +7,9 @@ export declare class VisitorController {
     create(createVisitorDto: CreateVisitorDto, req: any): import("@prisma/client").Prisma.Prisma__VisitorEntryClient<{
         id: string;
         name: string;
+        phone: string;
         checkIn: Date;
         checkOut: Date | null;
-        phone: string;
         purpose: string | null;
         preferredDate: Date | null;
         callStatus: string;
@@ -20,9 +20,9 @@ export declare class VisitorController {
     findAll(status?: string, purpose?: string, search?: string): import("@prisma/client").Prisma.PrismaPromise<{
         id: string;
         name: string;
+        phone: string;
         checkIn: Date;
         checkOut: Date | null;
-        phone: string;
         purpose: string | null;
         preferredDate: Date | null;
         callStatus: string;
@@ -33,9 +33,9 @@ export declare class VisitorController {
     findToday(): import("@prisma/client").Prisma.PrismaPromise<{
         id: string;
         name: string;
+        phone: string;
         checkIn: Date;
         checkOut: Date | null;
-        phone: string;
         purpose: string | null;
         preferredDate: Date | null;
         callStatus: string;
@@ -46,9 +46,9 @@ export declare class VisitorController {
     updatePatch(id: string, updateVisitorDto: UpdateVisitorDto): Promise<{
         id: string;
         name: string;
+        phone: string;
         checkIn: Date;
         checkOut: Date | null;
-        phone: string;
         purpose: string | null;
         preferredDate: Date | null;
         callStatus: string;
@@ -59,9 +59,9 @@ export declare class VisitorController {
     updatePut(id: string, updateVisitorDto: UpdateVisitorDto): Promise<{
         id: string;
         name: string;
+        phone: string;
         checkIn: Date;
         checkOut: Date | null;
-        phone: string;
         purpose: string | null;
         preferredDate: Date | null;
         callStatus: string;
@@ -72,9 +72,9 @@ export declare class VisitorController {
     checkout(id: string): import("@prisma/client").Prisma.Prisma__VisitorEntryClient<{
         id: string;
         name: string;
+        phone: string;
         checkIn: Date;
         checkOut: Date | null;
-        phone: string;
         purpose: string | null;
         preferredDate: Date | null;
         callStatus: string;
@@ -85,9 +85,9 @@ export declare class VisitorController {
     remove(id: string): Promise<{
         id: string;
         name: string;
+        phone: string;
         checkIn: Date;
         checkOut: Date | null;
-        phone: string;
         purpose: string | null;
         preferredDate: Date | null;
         callStatus: string;

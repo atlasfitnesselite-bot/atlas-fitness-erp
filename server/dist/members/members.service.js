@@ -201,17 +201,23 @@ let MembersService = class MembersService {
         const skip = numericLimit ? (numericPage - 1) * numericLimit : undefined;
         const take = numericLimit;
         const where = {};
-        if (search) {
-            where.OR = [
-                { firstName: { contains: search, mode: 'insensitive' } },
-                { lastName: { contains: search, mode: 'insensitive' } },
-                { memberId: { contains: search, mode: 'insensitive' } },
-                { mobile: { contains: search, mode: 'insensitive' } },
-                { email: { contains: search, mode: 'insensitive' } },
-            ];
+        const trimmedSearch = typeof search === 'string' ? search.trim() : '';
+        const andConditions = [];
+        if (trimmedSearch) {
+            const tokens = trimmedSearch.split(/\s+/).filter(Boolean);
+            const tokenConditions = tokens.map((token) => ({
+                OR: [
+                    { firstName: { contains: token, mode: 'insensitive' } },
+                    { lastName: { contains: token, mode: 'insensitive' } },
+                    { memberId: { contains: token, mode: 'insensitive' } },
+                    { mobile: { contains: token, mode: 'insensitive' } },
+                    { altMobile: { contains: token, mode: 'insensitive' } },
+                    { email: { contains: token, mode: 'insensitive' } },
+                ],
+            }));
+            andConditions.push(...tokenConditions);
         }
         const normalizedStatus = typeof status === 'string' ? status.trim().toUpperCase() : '';
-        const andConditions = [];
         if (normalizedStatus === 'PENDING') {
             andConditions.push({
                 OR: [

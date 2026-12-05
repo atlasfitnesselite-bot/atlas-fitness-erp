@@ -9,9 +9,9 @@ export declare class VisitorService implements OnModuleInit {
     create(dto: CreateVisitorDto, employeeId?: string): import("@prisma/client").Prisma.Prisma__VisitorEntryClient<{
         id: string;
         name: string;
+        phone: string;
         checkIn: Date;
         checkOut: Date | null;
-        phone: string;
         purpose: string | null;
         preferredDate: Date | null;
         callStatus: string;
@@ -26,9 +26,9 @@ export declare class VisitorService implements OnModuleInit {
     }): import("@prisma/client").Prisma.PrismaPromise<{
         id: string;
         name: string;
+        phone: string;
         checkIn: Date;
         checkOut: Date | null;
-        phone: string;
         purpose: string | null;
         preferredDate: Date | null;
         callStatus: string;
@@ -39,9 +39,9 @@ export declare class VisitorService implements OnModuleInit {
     findToday(): import("@prisma/client").Prisma.PrismaPromise<{
         id: string;
         name: string;
+        phone: string;
         checkIn: Date;
         checkOut: Date | null;
-        phone: string;
         purpose: string | null;
         preferredDate: Date | null;
         callStatus: string;
@@ -52,9 +52,9 @@ export declare class VisitorService implements OnModuleInit {
     update(id: string, dto: UpdateVisitorDto): Promise<{
         id: string;
         name: string;
+        phone: string;
         checkIn: Date;
         checkOut: Date | null;
-        phone: string;
         purpose: string | null;
         preferredDate: Date | null;
         callStatus: string;
@@ -65,9 +65,9 @@ export declare class VisitorService implements OnModuleInit {
     checkout(id: string): import("@prisma/client").Prisma.Prisma__VisitorEntryClient<{
         id: string;
         name: string;
+        phone: string;
         checkIn: Date;
         checkOut: Date | null;
-        phone: string;
         purpose: string | null;
         preferredDate: Date | null;
         callStatus: string;
@@ -78,9 +78,9 @@ export declare class VisitorService implements OnModuleInit {
     remove(id: string): Promise<{
         id: string;
         name: string;
+        phone: string;
         checkIn: Date;
         checkOut: Date | null;
-        phone: string;
         purpose: string | null;
         preferredDate: Date | null;
         callStatus: string;

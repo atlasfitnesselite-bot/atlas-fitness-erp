@@ -5,9 +5,9 @@ export declare class LeaveController {
     constructor(leaveService: LeaveService);
     getLeaveTypes(): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
         status: string;
         code: string;
@@ -19,9 +19,9 @@ export declare class LeaveController {
     }[]>;
     getLeaveTypeById(id: string): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
         status: string;
         code: string;
@@ -33,9 +33,9 @@ export declare class LeaveController {
     }>;
     createLeaveType(dto: CreateLeaveTypeDto): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
         status: string;
         code: string;
@@ -47,9 +47,9 @@ export declare class LeaveController {
     }>;
     updateLeaveType(id: string, dto: UpdateLeaveTypeDto): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
         status: string;
         code: string;
@@ -61,9 +61,9 @@ export declare class LeaveController {
     }>;
     deleteLeaveType(id: string): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
         status: string;
         code: string;
@@ -77,16 +77,16 @@ export declare class LeaveController {
         employee: {
             id: string;
             email: string;
-            employeeId: string;
             firstName: string;
             lastName: string;
             mobile: string | null;
+            employeeId: string;
         };
         leaveType: {
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
             status: string;
             code: string;
@@ -97,11 +97,11 @@ export declare class LeaveController {
             requiresApproval: boolean;
         };
     } & {
-        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
+        year: number;
         leaveTypeId: string;
         allocated: number;
         used: number;
@@ -109,11 +109,11 @@ export declare class LeaveController {
         balance: number;
     })[]>;
     adjustLeaveBalance(dto: AdjustLeaveBalanceDto): Promise<{
-        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
+        year: number;
         leaveTypeId: string;
         allocated: number;
         used: number;
@@ -124,35 +124,35 @@ export declare class LeaveController {
         employee: {
             id: string;
             email: string;
-            userId: string | null;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
+            userId: string | null;
             firstName: string;
             lastName: string;
+            mobile: string | null;
+            status: string;
             profilePicture: string | null;
             gender: string | null;
             dateOfBirth: Date | null;
             bloodGroup: string | null;
-            maritalStatus: string | null;
             nationality: string | null;
-            mobile: string | null;
+            joiningDate: Date;
+            maritalStatus: string | null;
+            employeeId: string;
             departmentId: string | null;
             designationId: string | null;
             employmentTypeId: string | null;
-            joiningDate: Date;
             probationEnd: Date | null;
             confirmationDate: Date | null;
             managerId: string | null;
             workLocation: string | null;
-            status: string;
             hashedPin: string | null;
         };
         leaveType: {
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
             status: string;
             code: string;
@@ -166,45 +166,45 @@ export declare class LeaveController {
             manager: {
                 id: string;
                 email: string;
-                userId: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                employeeId: string;
+                userId: string | null;
                 firstName: string;
                 lastName: string;
+                mobile: string | null;
+                status: string;
                 profilePicture: string | null;
                 gender: string | null;
                 dateOfBirth: Date | null;
                 bloodGroup: string | null;
-                maritalStatus: string | null;
                 nationality: string | null;
-                mobile: string | null;
+                joiningDate: Date;
+                maritalStatus: string | null;
+                employeeId: string;
                 departmentId: string | null;
                 designationId: string | null;
                 employmentTypeId: string | null;
-                joiningDate: Date;
                 probationEnd: Date | null;
                 confirmationDate: Date | null;
                 managerId: string | null;
                 workLocation: string | null;
-                status: string;
                 hashedPin: string | null;
             } | null;
         } & {
             id: string;
             createdAt: Date;
-            managerId: string | null;
             status: string;
-            leaveRequestId: string;
+            managerId: string | null;
             comments: string | null;
+            leaveRequestId: string;
         })[];
     } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        reason: string;
-        employeeId: string;
         status: string;
+        employeeId: string;
+        reason: string;
         leaveTypeId: string;
         fromDate: Date;
         toDate: Date;
@@ -215,9 +215,9 @@ export declare class LeaveController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        reason: string;
-        employeeId: string;
         status: string;
+        employeeId: string;
+        reason: string;
         leaveTypeId: string;
         fromDate: Date;
         toDate: Date;
@@ -233,52 +233,52 @@ export declare class LeaveController {
     getHolidays(year?: string): Promise<({
         department: {
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
-            managerId: string | null;
             status: string;
+            managerId: string | null;
             code: string;
         } | null;
     } & {
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        departmentId: string | null;
         status: string;
+        departmentId: string | null;
         date: Date;
     })[]>;
     createHoliday(dto: CreateHolidayDto): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        departmentId: string | null;
         status: string;
+        departmentId: string | null;
         date: Date;
     }>;
     updateHoliday(id: string, dto: UpdateHolidayDto): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        departmentId: string | null;
         status: string;
+        departmentId: string | null;
         date: Date;
     }>;
     deleteHoliday(id: string): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        departmentId: string | null;
         status: string;
+        departmentId: string | null;
         date: Date;
     }>;
     getDashboardStats(): Promise<{

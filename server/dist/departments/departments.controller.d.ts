@@ -8,12 +8,12 @@ export declare class DepartmentsController {
             employees: number;
         };
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        managerId: string | null;
         status: string;
+        managerId: string | null;
         code: string;
     }[]>;
     getDepartmentById(id: string): Promise<{
@@ -22,42 +22,42 @@ export declare class DepartmentsController {
             employees: number;
         };
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        managerId: string | null;
         status: string;
+        managerId: string | null;
         code: string;
     }>;
     createDepartment(data: CreateDepartmentDto): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        managerId: string | null;
         status: string;
+        managerId: string | null;
         code: string;
     }>;
     updateDepartment(id: string, data: CreateDepartmentDto): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        managerId: string | null;
         status: string;
+        managerId: string | null;
         code: string;
     }>;
     deleteDepartment(id: string): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        managerId: string | null;
         status: string;
+        managerId: string | null;
         code: string;
     }>;
 }

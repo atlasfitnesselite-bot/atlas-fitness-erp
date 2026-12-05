@@ -11,52 +11,52 @@ export declare class EmployeesController {
         items: {
             department: {
                 id: string;
+                name: string;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
-                managerId: string | null;
                 status: string;
+                managerId: string | null;
                 code: string;
             } | null;
             designation: {
                 id: string;
+                name: string;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
                 status: string;
                 level: string | null;
             } | null;
             employmentType: {
                 id: string;
+                name: string;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
                 status: string;
             } | null;
             id: string;
             email: string;
-            userId: string | null;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
+            userId: string | null;
             firstName: string;
             lastName: string;
-            gender: string | null;
             mobile: string | null;
+            status: string;
+            gender: string | null;
+            joiningDate: Date;
+            employeeId: string;
             departmentId: string | null;
             designationId: string | null;
             employmentTypeId: string | null;
-            joiningDate: Date;
             workLocation: string | null;
-            status: string;
             manager: {
                 id: string;
-                employeeId: string;
                 firstName: string;
                 lastName: string;
+                employeeId: string;
             } | null;
         }[];
     }>;
@@ -68,91 +68,91 @@ export declare class EmployeesController {
             name: string;
         } | null;
         id: string;
-        employeeId: string;
         firstName: string;
         lastName: string;
         profilePicture: string | null;
+        employeeId: string;
         managerId: string | null;
     }[]>;
     createEmployee(data: CreateEmployeeDto): Promise<{
         id: string;
         email: string;
-        userId: string | null;
         createdAt: Date;
         updatedAt: Date;
-        employeeId: string;
+        userId: string | null;
         firstName: string;
         lastName: string;
+        mobile: string | null;
+        status: string;
         profilePicture: string | null;
         gender: string | null;
         dateOfBirth: Date | null;
         bloodGroup: string | null;
-        maritalStatus: string | null;
         nationality: string | null;
-        mobile: string | null;
+        joiningDate: Date;
+        maritalStatus: string | null;
+        employeeId: string;
         departmentId: string | null;
         designationId: string | null;
         employmentTypeId: string | null;
-        joiningDate: Date;
         probationEnd: Date | null;
         confirmationDate: Date | null;
         managerId: string | null;
         workLocation: string | null;
-        status: string;
         hashedPin: string | null;
     }>;
     updateEmployee(id: string, data: CreateEmployeeDto): Promise<{
         id: string;
         email: string;
-        userId: string | null;
         createdAt: Date;
         updatedAt: Date;
-        employeeId: string;
+        userId: string | null;
         firstName: string;
         lastName: string;
+        mobile: string | null;
+        status: string;
         profilePicture: string | null;
         gender: string | null;
         dateOfBirth: Date | null;
         bloodGroup: string | null;
-        maritalStatus: string | null;
         nationality: string | null;
-        mobile: string | null;
+        joiningDate: Date;
+        maritalStatus: string | null;
+        employeeId: string;
         departmentId: string | null;
         designationId: string | null;
         employmentTypeId: string | null;
-        joiningDate: Date;
         probationEnd: Date | null;
         confirmationDate: Date | null;
         managerId: string | null;
         workLocation: string | null;
-        status: string;
         hashedPin: string | null;
     }>;
     deleteEmployee(id: string): Promise<{
         id: string;
         email: string;
-        userId: string | null;
         createdAt: Date;
         updatedAt: Date;
-        employeeId: string;
+        userId: string | null;
         firstName: string;
         lastName: string;
+        mobile: string | null;
+        status: string;
         profilePicture: string | null;
         gender: string | null;
         dateOfBirth: Date | null;
         bloodGroup: string | null;
-        maritalStatus: string | null;
         nationality: string | null;
-        mobile: string | null;
+        joiningDate: Date;
+        maritalStatus: string | null;
+        employeeId: string;
         departmentId: string | null;
         designationId: string | null;
         employmentTypeId: string | null;
-        joiningDate: Date;
         probationEnd: Date | null;
         confirmationDate: Date | null;
         managerId: string | null;
         workLocation: string | null;
-        status: string;
         hashedPin: string | null;
     }>;
     bulkDelete(body: {
@@ -185,10 +185,10 @@ export declare class EmployeesController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
             status: string;
-            date: Date;
             clockIn: Date | null;
+            employeeId: string;
+            date: Date;
             clockOut: Date | null;
             breakStart: Date | null;
             breakEnd: Date | null;
@@ -208,9 +208,9 @@ export declare class EmployeesController {
     getEmployeeLeaveBalance(id: string): Promise<({
         leaveType: {
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
             status: string;
             code: string;
@@ -221,11 +221,11 @@ export declare class EmployeesController {
             requiresApproval: boolean;
         };
     } & {
-        year: number;
         id: string;
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
+        year: number;
         leaveTypeId: string;
         allocated: number;
         used: number;
@@ -235,22 +235,22 @@ export declare class EmployeesController {
     getEmployeeShifts(id: string): Promise<({
         shift: {
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
             status: string;
-            code: string;
-            type: string;
-            breakDuration: number;
             startTime: string;
             endTime: string;
-            color: string;
-            gracePeriod: number;
+            breakDuration: number;
+            type: string;
+            code: string;
             lateThreshold: number;
-            earlyExitThreshold: number;
             minWorkingHours: number;
             maxWorkingHours: number;
+            color: string;
+            gracePeriod: number;
+            earlyExitThreshold: number;
             overtimeEligibility: boolean;
         };
     } & {
@@ -258,9 +258,9 @@ export declare class EmployeesController {
         createdAt: Date;
         updatedAt: Date;
         employeeId: string;
-        shiftId: string;
         startDate: Date;
         endDate: Date | null;
+        shiftId: string;
     })[]>;
     getEmployeeNotes(id: string): Promise<{
         id: string;
@@ -268,8 +268,8 @@ export declare class EmployeesController {
         updatedAt: Date;
         employeeId: string;
         type: string;
-        authorId: string;
         content: string;
+        authorId: string;
     }[]>;
     createEmployeeNote(id: string, req: {
         user?: {
@@ -284,21 +284,21 @@ export declare class EmployeesController {
         updatedAt: Date;
         employeeId: string;
         type: string;
-        authorId: string;
         content: string;
+        authorId: string;
     }>;
     getEmployeeDocuments(id: string): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
-        version: number;
-        employeeId: string;
         category: string;
-        fileName: string;
+        employeeId: string;
+        version: number;
         fileUrl: string;
         fileSize: number;
         mimeType: string;
+        fileName: string;
     }[]>;
     addEmployeeDocument(id: string, body: {
         name: string;
@@ -308,16 +308,16 @@ export declare class EmployeesController {
         mimeType: string;
     }): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
-        version: number;
-        employeeId: string;
         category: string;
-        fileName: string;
+        employeeId: string;
+        version: number;
         fileUrl: string;
         fileSize: number;
         mimeType: string;
+        fileName: string;
     }>;
     deleteEmployeeDocument(id: string, docId: string): Promise<{
         success: boolean;
@@ -325,28 +325,28 @@ export declare class EmployeesController {
     getEmployeeById(id: string): Promise<{
         department: {
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
-            managerId: string | null;
             status: string;
+            managerId: string | null;
             code: string;
         } | null;
         designation: {
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
             status: string;
             level: string | null;
         } | null;
         employmentType: {
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
             status: string;
         } | null;
@@ -360,23 +360,19 @@ export declare class EmployeesController {
             standardAllowances: string | null;
             standardDeductions: string | null;
         } | null;
-        emergencyContacts: {
+        documents: {
             id: string;
-            address: string | null;
-            email: string | null;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
+            category: string;
             employeeId: string;
-            mobile: string;
-            relationship: string;
+            version: number;
+            fileUrl: string;
+            fileSize: number;
+            mimeType: string;
+            fileName: string;
         }[];
-        manager: {
-            id: string;
-            employeeId: string;
-            firstName: string;
-            lastName: string;
-        } | null;
         addresses: {
             id: string;
             createdAt: Date;
@@ -389,18 +385,16 @@ export declare class EmployeesController {
             country: string;
             postalCode: string;
         }[];
-        documents: {
+        emergencyContacts: {
             id: string;
+            email: string | null;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
-            version: number;
+            mobile: string;
             employeeId: string;
-            category: string;
-            fileName: string;
-            fileUrl: string;
-            fileSize: number;
-            mimeType: string;
+            address: string | null;
+            relationship: string;
         }[];
         notes: {
             id: string;
@@ -408,14 +402,14 @@ export declare class EmployeesController {
             updatedAt: Date;
             employeeId: string;
             type: string;
-            authorId: string;
             content: string;
+            authorId: string;
         }[];
         statusHistory: {
             id: string;
             createdAt: Date;
-            reason: string | null;
             employeeId: string;
+            reason: string | null;
             oldStatus: string | null;
             newStatus: string;
             changedById: string | null;
@@ -427,13 +421,19 @@ export declare class EmployeesController {
             employeeId: string;
             event: string;
         }[];
+        manager: {
+            id: string;
+            firstName: string;
+            lastName: string;
+            employeeId: string;
+        } | null;
         govDocs: {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
             aadhaarNumber: string | null;
             panNumber: string | null;
+            employeeId: string;
             passport: string | null;
             drivingLicense: string | null;
         } | null;
@@ -442,39 +442,39 @@ export declare class EmployeesController {
             createdAt: Date;
             updatedAt: Date;
             employeeId: string;
+            upi: string | null;
             structure: string;
             basicSalary: number;
             allowances: number;
             bankName: string | null;
             accountNumber: string | null;
             ifscCode: string | null;
-            upi: string | null;
         } | null;
     } & {
         id: string;
         email: string;
-        userId: string | null;
         createdAt: Date;
         updatedAt: Date;
-        employeeId: string;
+        userId: string | null;
         firstName: string;
         lastName: string;
+        mobile: string | null;
+        status: string;
         profilePicture: string | null;
         gender: string | null;
         dateOfBirth: Date | null;
         bloodGroup: string | null;
-        maritalStatus: string | null;
         nationality: string | null;
-        mobile: string | null;
+        joiningDate: Date;
+        maritalStatus: string | null;
+        employeeId: string;
         departmentId: string | null;
         designationId: string | null;
         employmentTypeId: string | null;
-        joiningDate: Date;
         probationEnd: Date | null;
         confirmationDate: Date | null;
         managerId: string | null;
         workLocation: string | null;
-        status: string;
         hashedPin: string | null;
     }>;
 }

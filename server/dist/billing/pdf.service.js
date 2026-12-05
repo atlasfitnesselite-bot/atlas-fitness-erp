@@ -194,7 +194,11 @@ let PdfService = class PdfService {
                     return hasUnicodeFont ? formatted : formatted.replace('₹', 'Rs. ');
                 };
                 const branding = (0, atlas_branding_1.resolveCompanyBranding)(companySettings);
-                const logoPath = (0, atlas_branding_1.resolveAssetFile)('atlas-logo.png', companySettings?.companyLogo) ||
+                const displayBrandName = /^atlas(\s+fitness(\s+elite)?)?$/i.test(branding.companyName.trim())
+                    ? 'ATLAS'
+                    : branding.companyName;
+                const logoPath = (0, atlas_branding_1.resolveAssetFile)('atlas-billing-logo.png') ||
+                    (0, atlas_branding_1.resolveAssetFile)('atlas-logo.png', companySettings?.companyLogo) ||
                     (0, atlas_branding_1.resolveAssetFile)('atlas-standing-logo.png');
                 const stampPath = (0, atlas_branding_1.resolveAssetFile)('stamp.png');
                 const drawPageBars = () => {
@@ -211,20 +215,14 @@ let PdfService = class PdfService {
                 let leftY = MARGIN_Y + 6;
                 if (logoPath) {
                     try {
-                        doc.image(logoPath, MARGIN_X, leftY, { fit: [48, 46] });
-                        leftY += 49;
+                        doc.image(logoPath, MARGIN_X, leftY, { fit: [120, 38] });
+                        leftY += 42;
                     }
                     catch {
                     }
                 }
                 doc.font(BOLD).fontSize(17);
-                if (branding.companyName.toUpperCase() === 'ATLAS FITNESS') {
-                    doc.fillColor(DARK_TEXT).text('ATLAS ', MARGIN_X, leftY, { continued: true });
-                    doc.fillColor(CRIMSON).text('FITNESS');
-                }
-                else {
-                    doc.fillColor(CRIMSON).text(branding.companyName, MARGIN_X, leftY);
-                }
+                doc.fillColor(CRIMSON).text(displayBrandName, MARGIN_X, leftY);
                 leftY = doc.y + 3;
                 doc.font(REG).fontSize(8).fillColor(MUTED_TEXT);
                 if (branding.address === atlas_branding_1.ATLAS_DEFAULT_BRANDING.address) {
@@ -487,7 +485,7 @@ let PdfService = class PdfService {
                     .font(BOLD)
                     .fontSize(10.5)
                     .fillColor(DARK_TEXT)
-                    .text('ATLAS FITNESS', MARGIN_X, cursorY, { width: CONTENT_W, align: 'center', characterSpacing: 2 });
+                    .text('ATLAS', MARGIN_X, cursorY, { width: CONTENT_W, align: 'center', characterSpacing: 2 });
                 cursorY += 13;
                 doc
                     .font(BOLD)
@@ -554,7 +552,7 @@ let PdfService = class PdfService {
                     .text('Thank you for choosing ', MARGIN_X, noteY + 13, { continued: true })
                     .font(BOLD)
                     .fillColor(DARK_TEXT)
-                    .text('Atlas Fitness', { continued: true })
+                    .text('Atlas', { continued: true })
                     .font(REG)
                     .fillColor('#555555')
                     .text('! Stay strong and keep pushing!');

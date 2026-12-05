@@ -27,8 +27,8 @@ export declare class ExpensesController {
         createdAt: Date;
         updatedAt: Date;
         description: string;
-        date: Date;
         amount: number;
+        date: Date;
         categoryId: string;
         recordedById: string;
     })[]>;
@@ -43,8 +43,8 @@ export declare class ExpensesController {
         createdAt: Date;
         updatedAt: Date;
         description: string;
-        date: Date;
         amount: number;
+        date: Date;
         categoryId: string;
         recordedById: string;
     }>;

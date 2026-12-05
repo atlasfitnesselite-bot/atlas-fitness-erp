@@ -4,8 +4,8 @@ export declare class AttendanceReportsService {
     constructor(prisma: PrismaService);
     generateReport(type: string, format: string, generatedBy: string, metadata?: any): Promise<{
         id: string;
-        createdAt: Date;
         name: string;
+        createdAt: Date;
         status: string;
         type: string;
         fileUrl: string | null;
@@ -14,8 +14,8 @@ export declare class AttendanceReportsService {
     }>;
     getReports(): Promise<{
         id: string;
-        createdAt: Date;
         name: string;
+        createdAt: Date;
         status: string;
         type: string;
         fileUrl: string | null;
@@ -26,28 +26,28 @@ export declare class AttendanceReportsService {
         employee: {
             id: string;
             email: string;
-            userId: string | null;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
+            userId: string | null;
             firstName: string;
             lastName: string;
+            mobile: string | null;
+            status: string;
             profilePicture: string | null;
             gender: string | null;
             dateOfBirth: Date | null;
             bloodGroup: string | null;
-            maritalStatus: string | null;
             nationality: string | null;
-            mobile: string | null;
+            joiningDate: Date;
+            maritalStatus: string | null;
+            employeeId: string;
             departmentId: string | null;
             designationId: string | null;
             employmentTypeId: string | null;
-            joiningDate: Date;
             probationEnd: Date | null;
             confirmationDate: Date | null;
             managerId: string | null;
             workLocation: string | null;
-            status: string;
             hashedPin: string | null;
         };
         attendance: {
@@ -56,10 +56,10 @@ export declare class AttendanceReportsService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
             status: string;
-            date: Date;
             clockIn: Date | null;
+            employeeId: string;
+            date: Date;
             clockOut: Date | null;
             breakStart: Date | null;
             breakEnd: Date | null;
@@ -80,28 +80,28 @@ export declare class AttendanceReportsService {
         employee: {
             id: string;
             email: string;
-            userId: string | null;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
+            userId: string | null;
             firstName: string;
             lastName: string;
+            mobile: string | null;
+            status: string;
             profilePicture: string | null;
             gender: string | null;
             dateOfBirth: Date | null;
             bloodGroup: string | null;
-            maritalStatus: string | null;
             nationality: string | null;
-            mobile: string | null;
+            joiningDate: Date;
+            maritalStatus: string | null;
+            employeeId: string;
             departmentId: string | null;
             designationId: string | null;
             employmentTypeId: string | null;
-            joiningDate: Date;
             probationEnd: Date | null;
             confirmationDate: Date | null;
             managerId: string | null;
             workLocation: string | null;
-            status: string;
             hashedPin: string | null;
         };
         attendance: {
@@ -110,10 +110,10 @@ export declare class AttendanceReportsService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
             status: string;
-            date: Date;
             clockIn: Date | null;
+            employeeId: string;
+            date: Date;
             clockOut: Date | null;
             breakStart: Date | null;
             breakEnd: Date | null;
@@ -125,8 +125,8 @@ export declare class AttendanceReportsService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        employeeId: string;
         status: string;
+        employeeId: string;
         hours: number;
         attendanceId: string;
         approvedById: string | null;
@@ -135,28 +135,28 @@ export declare class AttendanceReportsService {
         employee: {
             id: string;
             email: string;
-            userId: string | null;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
+            userId: string | null;
             firstName: string;
             lastName: string;
+            mobile: string | null;
+            status: string;
             profilePicture: string | null;
             gender: string | null;
             dateOfBirth: Date | null;
             bloodGroup: string | null;
-            maritalStatus: string | null;
             nationality: string | null;
-            mobile: string | null;
+            joiningDate: Date;
+            maritalStatus: string | null;
+            employeeId: string;
             departmentId: string | null;
             designationId: string | null;
             employmentTypeId: string | null;
-            joiningDate: Date;
             probationEnd: Date | null;
             confirmationDate: Date | null;
             managerId: string | null;
             workLocation: string | null;
-            status: string;
             hashedPin: string | null;
         };
         attendance: {
@@ -165,10 +165,10 @@ export declare class AttendanceReportsService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
             status: string;
-            date: Date;
             clockIn: Date | null;
+            employeeId: string;
+            date: Date;
             clockOut: Date | null;
             breakStart: Date | null;
             breakEnd: Date | null;
@@ -180,10 +180,10 @@ export declare class AttendanceReportsService {
         id: string;
         createdAt: Date;
         employeeId: string;
-        attendanceId: string;
         startTime: Date;
         endTime: Date | null;
         duration: number;
+        attendanceId: string;
         exceededBy: number;
     })[]>;
     getTimeline(employeeId: string, limit?: number): Promise<({
@@ -193,10 +193,10 @@ export declare class AttendanceReportsService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
             status: string;
-            date: Date;
             clockIn: Date | null;
+            employeeId: string;
+            date: Date;
             clockOut: Date | null;
             breakStart: Date | null;
             breakEnd: Date | null;
@@ -208,11 +208,11 @@ export declare class AttendanceReportsService {
         id: string;
         createdAt: Date;
         employeeId: string;
-        device: string | null;
-        type: string;
-        attendanceId: string | null;
         timestamp: Date;
         method: string;
+        type: string;
+        device: string | null;
+        attendanceId: string | null;
         location: string | null;
     })[]>;
 }

@@ -20,9 +20,9 @@ export declare class ChatService {
         }[];
     } & {
         id: string;
+        name: string | null;
         createdAt: Date;
         updatedAt: Date;
-        name: string | null;
         type: string;
     })[]>;
     isParticipant(roomId: string, userId: string): Promise<boolean>;
@@ -44,9 +44,9 @@ export declare class ChatService {
         }[];
     } & {
         id: string;
+        name: string | null;
         createdAt: Date;
         updatedAt: Date;
-        name: string | null;
         type: string;
     }>;
     sendMessage(roomId: string, senderId: string, content: string, type: string): Promise<{
@@ -66,13 +66,13 @@ export declare class ChatService {
         createdAt: Date;
         updatedAt: Date;
         description: string | null;
-        status: string;
-        category: string;
         title: string;
-        assignedTo: string | null;
+        category: string;
+        status: string;
         priority: string;
-        assignedBy: string | null;
+        assignedTo: string | null;
         dueDate: Date | null;
+        assignedBy: string | null;
         completedAt: Date | null;
         photoProof: string | null;
         remarks: string | null;

@@ -14,12 +14,12 @@ export declare class CafeController {
         }[];
     } & {
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        category: string;
         price: number;
+        category: string;
         gstRate: number;
         stock: number;
         minStock: number;
@@ -29,12 +29,12 @@ export declare class CafeController {
     })[]>;
     createMenuItem(data: any): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        category: string;
         price: number;
+        category: string;
         gstRate: number;
         stock: number;
         minStock: number;
@@ -44,12 +44,12 @@ export declare class CafeController {
     }>;
     updateMenuItem(id: string, data: any): Promise<{
         id: string;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        category: string;
         price: number;
+        category: string;
         gstRate: number;
         stock: number;
         minStock: number;
@@ -60,12 +60,12 @@ export declare class CafeController {
     getInventoryTransactions(): Promise<({
         item: {
             id: string;
+            name: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
-            category: string;
             price: number;
+            category: string;
             gstRate: number;
             stock: number;
             minStock: number;
@@ -98,57 +98,57 @@ export declare class CafeController {
     }>;
     getSuppliers(): Promise<{
         id: string;
-        address: string | null;
         email: string | null;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
-        status: string;
-        category: string | null;
-        contactName: string | null;
         phone: string | null;
+        category: string | null;
+        status: string;
+        address: string | null;
+        contactName: string | null;
     }[]>;
     createSupplier(data: any): Promise<{
         id: string;
-        address: string | null;
         email: string | null;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
-        status: string;
-        category: string | null;
-        contactName: string | null;
         phone: string | null;
+        category: string | null;
+        status: string;
+        address: string | null;
+        contactName: string | null;
     }>;
     updateSupplier(id: string, data: any): Promise<{
         id: string;
-        address: string | null;
         email: string | null;
+        name: string;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
-        status: string;
-        category: string | null;
-        contactName: string | null;
         phone: string | null;
+        category: string | null;
+        status: string;
+        address: string | null;
+        contactName: string | null;
     }>;
     getOrders(): Promise<({
         member: {
             id: string;
+            memberId: string;
             firstName: string;
             lastName: string;
             mobile: string;
-            memberId: string;
         } | null;
         items: ({
             item: {
                 id: string;
+                name: string;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
-                category: string;
                 price: number;
+                category: string;
                 gstRate: number;
                 stock: number;
                 minStock: number;
@@ -158,9 +158,9 @@ export declare class CafeController {
             };
         } & {
             id: string;
-            notes: string | null;
             amount: number;
             price: number;
+            notes: string | null;
             gstRate: number;
             productName: string | null;
             quantity: number;
@@ -171,44 +171,44 @@ export declare class CafeController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        status: string;
         memberId: string | null;
+        totalAmount: number;
+        paidAmount: number;
+        paymentMethod: string | null;
+        status: string;
         gstAmount: number;
         cgst: number;
         sgst: number;
         discount: number;
+        subtotal: number;
+        prepTime: number | null;
         discountType: string | null;
-        totalAmount: number;
-        paidAmount: number;
-        paymentMethod: string | null;
         razorpayOrderId: string | null;
         razorpayPaymentId: string | null;
         orderNumber: string;
-        subtotal: number;
         paymentStatus: string;
         customerName: string | null;
         customerPhone: string | null;
         tableNumber: string | null;
-        prepTime: number | null;
     })[]>;
     getOrderById(id: string): Promise<{
         member: {
             id: string;
             email: string | null;
+            memberId: string;
             firstName: string;
             lastName: string;
             mobile: string;
-            memberId: string;
         } | null;
         items: ({
             item: {
                 id: string;
+                name: string;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
-                category: string;
                 price: number;
+                category: string;
                 gstRate: number;
                 stock: number;
                 minStock: number;
@@ -218,9 +218,9 @@ export declare class CafeController {
             };
         } & {
             id: string;
-            notes: string | null;
             amount: number;
             price: number;
+            notes: string | null;
             gstRate: number;
             productName: string | null;
             quantity: number;
@@ -231,32 +231,32 @@ export declare class CafeController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        status: string;
         memberId: string | null;
+        totalAmount: number;
+        paidAmount: number;
+        paymentMethod: string | null;
+        status: string;
         gstAmount: number;
         cgst: number;
         sgst: number;
         discount: number;
+        subtotal: number;
+        prepTime: number | null;
         discountType: string | null;
-        totalAmount: number;
-        paidAmount: number;
-        paymentMethod: string | null;
         razorpayOrderId: string | null;
         razorpayPaymentId: string | null;
         orderNumber: string;
-        subtotal: number;
         paymentStatus: string;
         customerName: string | null;
         customerPhone: string | null;
         tableNumber: string | null;
-        prepTime: number | null;
     }>;
     createOrder(data: any): Promise<{
         items: {
             id: string;
-            notes: string | null;
             amount: number;
             price: number;
+            notes: string | null;
             gstRate: number;
             productName: string | null;
             quantity: number;
@@ -267,25 +267,25 @@ export declare class CafeController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        status: string;
         memberId: string | null;
+        totalAmount: number;
+        paidAmount: number;
+        paymentMethod: string | null;
+        status: string;
         gstAmount: number;
         cgst: number;
         sgst: number;
         discount: number;
+        subtotal: number;
+        prepTime: number | null;
         discountType: string | null;
-        totalAmount: number;
-        paidAmount: number;
-        paymentMethod: string | null;
         razorpayOrderId: string | null;
         razorpayPaymentId: string | null;
         orderNumber: string;
-        subtotal: number;
         paymentStatus: string;
         customerName: string | null;
         customerPhone: string | null;
         tableNumber: string | null;
-        prepTime: number | null;
     }>;
     payOrder(id: string, data: {
         paymentMethod: string;
@@ -293,20 +293,20 @@ export declare class CafeController {
     }): Promise<{
         member: {
             id: string;
+            memberId: string;
             firstName: string;
             lastName: string;
             mobile: string;
-            memberId: string;
         } | null;
         items: ({
             item: {
                 id: string;
+                name: string;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
-                category: string;
                 price: number;
+                category: string;
                 gstRate: number;
                 stock: number;
                 minStock: number;
@@ -316,9 +316,9 @@ export declare class CafeController {
             };
         } & {
             id: string;
-            notes: string | null;
             amount: number;
             price: number;
+            notes: string | null;
             gstRate: number;
             productName: string | null;
             quantity: number;
@@ -329,25 +329,25 @@ export declare class CafeController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        status: string;
         memberId: string | null;
+        totalAmount: number;
+        paidAmount: number;
+        paymentMethod: string | null;
+        status: string;
         gstAmount: number;
         cgst: number;
         sgst: number;
         discount: number;
+        subtotal: number;
+        prepTime: number | null;
         discountType: string | null;
-        totalAmount: number;
-        paidAmount: number;
-        paymentMethod: string | null;
         razorpayOrderId: string | null;
         razorpayPaymentId: string | null;
         orderNumber: string;
-        subtotal: number;
         paymentStatus: string;
         customerName: string | null;
         customerPhone: string | null;
         tableNumber: string | null;
-        prepTime: number | null;
     }>;
     createRazorpayOrder(id: string): Promise<{
         success: boolean;
@@ -363,20 +363,20 @@ export declare class CafeController {
         order: {
             member: {
                 id: string;
+                memberId: string;
                 firstName: string;
                 lastName: string;
                 mobile: string;
-                memberId: string;
             } | null;
             items: ({
                 item: {
                     id: string;
+                    name: string;
                     createdAt: Date;
                     updatedAt: Date;
-                    name: string;
                     description: string | null;
-                    category: string;
                     price: number;
+                    category: string;
                     gstRate: number;
                     stock: number;
                     minStock: number;
@@ -386,9 +386,9 @@ export declare class CafeController {
                 };
             } & {
                 id: string;
-                notes: string | null;
                 amount: number;
                 price: number;
+                notes: string | null;
                 gstRate: number;
                 productName: string | null;
                 quantity: number;
@@ -399,25 +399,25 @@ export declare class CafeController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            status: string;
             memberId: string | null;
+            totalAmount: number;
+            paidAmount: number;
+            paymentMethod: string | null;
+            status: string;
             gstAmount: number;
             cgst: number;
             sgst: number;
             discount: number;
+            subtotal: number;
+            prepTime: number | null;
             discountType: string | null;
-            totalAmount: number;
-            paidAmount: number;
-            paymentMethod: string | null;
             razorpayOrderId: string | null;
             razorpayPaymentId: string | null;
             orderNumber: string;
-            subtotal: number;
             paymentStatus: string;
             customerName: string | null;
             customerPhone: string | null;
             tableNumber: string | null;
-            prepTime: number | null;
         };
     }>;
     updateOrderStatus(id: string, data: {
@@ -427,25 +427,25 @@ export declare class CafeController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        status: string;
         memberId: string | null;
+        totalAmount: number;
+        paidAmount: number;
+        paymentMethod: string | null;
+        status: string;
         gstAmount: number;
         cgst: number;
         sgst: number;
         discount: number;
+        subtotal: number;
+        prepTime: number | null;
         discountType: string | null;
-        totalAmount: number;
-        paidAmount: number;
-        paymentMethod: string | null;
         razorpayOrderId: string | null;
         razorpayPaymentId: string | null;
         orderNumber: string;
-        subtotal: number;
         paymentStatus: string;
         customerName: string | null;
         customerPhone: string | null;
         tableNumber: string | null;
-        prepTime: number | null;
     }>;
     getReportsSummary(): Promise<{
         totalSalesToday: number;
@@ -520,8 +520,8 @@ export declare class CafeController {
         createdAt: Date;
         updatedAt: Date;
         description: string;
-        date: Date;
         amount: number;
+        date: Date;
         categoryId: string;
         recordedById: string;
     })[]>;
@@ -535,8 +535,8 @@ export declare class CafeController {
         createdAt: Date;
         updatedAt: Date;
         description: string;
-        date: Date;
         amount: number;
+        date: Date;
         categoryId: string;
         recordedById: string;
     }>;

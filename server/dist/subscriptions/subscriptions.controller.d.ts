@@ -7,80 +7,80 @@ export declare class SubscriptionsController {
     constructor(subscriptionsService: SubscriptionsService);
     createPlan(createMembershipPlanDto: CreateMembershipPlanDto): Promise<{
         id: string;
+        name: string;
+        isActive: boolean;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        isActive: boolean;
         price: number;
-        gstRate: number;
         durationInMonths: number;
+        gstRate: number;
     }>;
     getPlans(): Promise<{
         id: string;
+        name: string;
+        isActive: boolean;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        isActive: boolean;
         price: number;
-        gstRate: number;
         durationInMonths: number;
+        gstRate: number;
     }[]>;
     getPlanById(id: string): Promise<{
         id: string;
+        name: string;
+        isActive: boolean;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        isActive: boolean;
         price: number;
-        gstRate: number;
         durationInMonths: number;
+        gstRate: number;
     }>;
     updatePlan(id: string, updateDto: Partial<CreateMembershipPlanDto>): Promise<{
         id: string;
+        name: string;
+        isActive: boolean;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        isActive: boolean;
         price: number;
-        gstRate: number;
         durationInMonths: number;
+        gstRate: number;
     }>;
     deletePlan(id: string): Promise<{
         id: string;
+        name: string;
+        isActive: boolean;
         createdAt: Date;
         updatedAt: Date;
-        name: string;
         description: string | null;
-        isActive: boolean;
         price: number;
-        gstRate: number;
         durationInMonths: number;
+        gstRate: number;
     }>;
     assignPlan(assignPlanDto: AssignPlanDto, req: any): Promise<{
         plan: {
             id: string;
+            name: string;
+            isActive: boolean;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
-            isActive: boolean;
             price: number;
-            gstRate: number;
             durationInMonths: number;
+            gstRate: number;
         };
     } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
+        memberId: string;
+        planId: string;
         status: string;
         startDate: Date;
         endDate: Date;
-        memberId: string;
-        planId: string;
         isFrozen: boolean;
         frozenDate: Date | null;
         frozenUntil: Date | null;
@@ -90,24 +90,24 @@ export declare class SubscriptionsController {
         subscription: {
             plan: {
                 id: string;
+                name: string;
+                isActive: boolean;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
-                isActive: boolean;
                 price: number;
-                gstRate: number;
                 durationInMonths: number;
+                gstRate: number;
             };
         } & {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            memberId: string;
+            planId: string;
             status: string;
             startDate: Date;
             endDate: Date;
-            memberId: string;
-            planId: string;
             isFrozen: boolean;
             frozenDate: Date | null;
             frozenUntil: Date | null;
@@ -116,24 +116,24 @@ export declare class SubscriptionsController {
         previousSubscription: {
             plan: {
                 id: string;
+                name: string;
+                isActive: boolean;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 description: string | null;
-                isActive: boolean;
                 price: number;
-                gstRate: number;
                 durationInMonths: number;
+                gstRate: number;
             };
         } & {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            memberId: string;
+            planId: string;
             status: string;
             startDate: Date;
             endDate: Date;
-            memberId: string;
-            planId: string;
             isFrozen: boolean;
             frozenDate: Date | null;
             frozenUntil: Date | null;
@@ -151,33 +151,33 @@ export declare class SubscriptionsController {
         member: {
             id: string;
             email: string | null;
+            memberId: string;
             firstName: string;
             lastName: string;
             mobile: string;
             status: string;
-            memberId: string;
             altMobile: string | null;
         };
         plan: {
             id: string;
+            name: string;
+            isActive: boolean;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             description: string | null;
-            isActive: boolean;
             price: number;
-            gstRate: number;
             durationInMonths: number;
+            gstRate: number;
         };
     } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
+        memberId: string;
+        planId: string;
         status: string;
         startDate: Date;
         endDate: Date;
-        memberId: string;
-        planId: string;
         isFrozen: boolean;
         frozenDate: Date | null;
         frozenUntil: Date | null;

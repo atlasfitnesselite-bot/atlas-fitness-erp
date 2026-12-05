@@ -19,28 +19,28 @@ export declare class ClassesController {
         instructor: {
             id: string;
             email: string;
-            userId: string | null;
             createdAt: Date;
             updatedAt: Date;
-            employeeId: string;
+            userId: string | null;
             firstName: string;
             lastName: string;
+            mobile: string | null;
+            status: string;
             profilePicture: string | null;
             gender: string | null;
             dateOfBirth: Date | null;
             bloodGroup: string | null;
-            maritalStatus: string | null;
             nationality: string | null;
-            mobile: string | null;
+            joiningDate: Date;
+            maritalStatus: string | null;
+            employeeId: string;
             departmentId: string | null;
             designationId: string | null;
             employmentTypeId: string | null;
-            joiningDate: Date;
             probationEnd: Date | null;
             confirmationDate: Date | null;
             managerId: string | null;
             workLocation: string | null;
-            status: string;
             hashedPin: string | null;
         };
     } & {
@@ -59,8 +59,8 @@ export declare class ClassesController {
     }): Promise<{
         id: string;
         createdAt: Date;
-        status: string;
         memberId: string;
+        status: string;
         classId: string;
     }>;
 }
