@@ -250,10 +250,17 @@ export default function Settings() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="razorpayKeyId">Razorpay Key ID</Label>
+                  <Label htmlFor="razorpayKeyId">
+                    Razorpay Key ID (Online Payment){' '}
+                    {companySettings.razorpayKeyId && companySettings.razorpayKeySecret ? (
+                      <span className="text-xs text-emerald-500 font-normal ml-1">• Configured</span>
+                    ) : (
+                      <span className="text-xs text-amber-500 font-normal ml-1">• Not configured</span>
+                    )}
+                  </Label>
                   <Input 
                     id="razorpayKeyId" 
-                    placeholder="rzp_live_..."
+                    placeholder="rzp_live_... or rzp_test_..."
                     value={companySettings.razorpayKeyId || ""} 
                     onChange={e => setCompanySettings({...companySettings, razorpayKeyId: e.target.value})} 
                   />

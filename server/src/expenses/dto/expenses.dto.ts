@@ -27,3 +27,21 @@ export class CreateExpenseDto {
   @IsOptional()
   date?: string;
 }
+
+export class UpdateExpenseDto {
+  @IsString()
+  @IsOptional()
+  categoryId?: string;
+
+  @IsNumber()
+  @IsOptional()
+  amount?: number;
+
+  @IsString()
+  @IsOptional()
+  description?: string;
+
+  @IsDateString()
+  @IsOptional()
+  date?: string;
+}

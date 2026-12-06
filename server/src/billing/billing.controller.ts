@@ -104,6 +104,12 @@ export class BillingController {
   }
 
   @Roles('OWNER', 'MANAGER', 'RECEPTION')
+  @Get('razorpay/status')
+  getRazorpayStatus() {
+    return this.billingService.getRazorpayStatus();
+  }
+
+  @Roles('OWNER', 'MANAGER', 'RECEPTION')
   @Post('razorpay/create')
   createRazorpayOrder(@Body() body: { invoiceId: string }) {
     return this.billingService.createRazorpayOrder(body.invoiceId);

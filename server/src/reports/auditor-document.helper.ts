@@ -444,9 +444,9 @@ export async function buildAuditorDocxBuffer(r: AuditorReportData): Promise<Buff
       { isHeader: true, fill: '0F172A', defaultColor: 'FFFFFF', fontSize: 17 },
     ),
     makeStyledRow([
-      { text: 'Membership & PT Gross Billing' },
+      { text: 'Membership Gross Billing' },
       { text: fmtMoney(s.membershipBase), align: AlignmentType.RIGHT },
-      { text: `${r.invoiceLedger.length} Tax Invoices` },
+      { text: `${r.invoiceLedger.length} Tax Invoices (PT Excluded)` },
     ]),
     makeStyledRow(
       [
@@ -457,9 +457,9 @@ export async function buildAuditorDocxBuffer(r: AuditorReportData): Promise<Buff
       { fill: 'F8FAFC' },
     ),
     makeStyledRow([
-      { text: 'Membership & PT Net Taxable Value', bold: true },
+      { text: 'Membership Net Taxable Value', bold: true },
       { text: fmtMoney(s.membershipTaxable), align: AlignmentType.RIGHT, bold: true },
-      { text: 'Excl. GST & late fees' },
+      { text: 'Excl. GST, PT & late fees' },
     ]),
     makeStyledRow(
       [

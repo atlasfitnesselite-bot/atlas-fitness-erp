@@ -1,5 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateExpenseCategoryDto, CreateExpenseDto } from './dto/expenses.dto';
+import { CreateExpenseCategoryDto, CreateExpenseDto, UpdateExpenseDto } from './dto/expenses.dto';
 import { EventsGateway } from '../events/events.gateway';
 export declare class ExpensesService {
     private readonly prisma;
@@ -43,5 +43,28 @@ export declare class ExpensesService {
         date: Date;
         categoryId: string;
         recordedById: string;
+    }>;
+    updateExpense(id: string, dto: UpdateExpenseDto): Promise<{
+        category: {
+            id: string;
+            name: string;
+            description: string | null;
+        };
+        recordedBy: {
+            name: string;
+        };
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        description: string;
+        amount: number;
+        date: Date;
+        categoryId: string;
+        recordedById: string;
+    }>;
+    deleteExpense(id: string): Promise<{
+        deleted: boolean;
+        id: string;
     }>;
 }

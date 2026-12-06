@@ -1,6 +1,8 @@
 import { CustomSelect } from '@/components/ui/custom-select';
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
+import { initiateInvoiceRazorpayPayment } from '../../lib/razorpay';
 import { matchesSearchQuery } from '../../lib/searchUtils';
 import InvoiceLivePreview, { printInvoiceElement } from '../../components/InvoiceLivePreview';
 import RenewPlanDialog from '../../components/RenewPlanDialog';
@@ -55,7 +57,10 @@ const getEffectiveTotal = (inv) => {
 
 export default function BillingDashboard() {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [invoices, setInvoices] = useState([]);
+  const [razorpayStatus, setRazorpayStatus] = useState({ configured: false, mode: 'NOT_CONFIGURED' });
+  const [onlineSetupInvoice, setOnlineSetupInvoice] = useState(null);
   const [members, setMembers] = useState([]);
   const [plans, setPlans] = useState([]);
   const [ptPackages, setPtPackages] = useState([]);
@@ -240,13 +245,14 @@ export default function BillingDashboard() {
   const fetchAll = async () => {
     try {
       setLoading(true);
-      const [invRes, memRes, planRes, ptPkgRes, trRes, compRes] = await Promise.allSettled([
+      const [invRes, memRes, planRes, ptPkgRes, trRes, compRes, rzpRes] = await Promise.allSettled([
         api.get('/api/billing/invoices'),
         api.get('/api/members?limit=all'),
         api.get('/api/subscriptions/plans'),
         api.get('/api/pt/packages'),
         api.get('/api/pt/trainers'),
         api.get('/api/settings/company'),
+        api.get('/api/billing/razorpay/status'),
       ]);
 
       if (invRes.status === 'fulfilled') {
@@ -273,6 +279,9 @@ export default function BillingDashboard() {
       }
       if (compRes.status === 'fulfilled') {
         setCompanySettings(compRes.value.data || null);
+      }
+      if (rzpRes.status === 'fulfilled' && rzpRes.value.data) {
+        setRazorpayStatus(rzpRes.value.data);
       }
     } catch (error) {
       toast({
@@ -446,41 +455,25 @@ export default function BillingDashboard() {
   };
 
   const handleRazorpayPay = async (invoice) => {
-    try {
-      const { data } = await api.post('/api/billing/razorpay/create', { invoiceId: invoice.id });
-      if (!window.Razorpay) {
+    await initiateInvoiceRazorpayPayment({
+      invoice,
+      api,
+      onSuccess: () => {
+        toast({ title: 'Success', description: 'Online payment verified successfully!' });
+        setIsPaymentOpen(false);
+        fetchAll();
+      },
+      onMissingKeys: () => {
+        setOnlineSetupInvoice(invoice);
+      },
+      onError: (msg) => {
         toast({
-          title: 'Razorpay SDK not loaded',
-          description: 'Please include Razorpay checkout script or use manual payment collection.',
+          title: 'Online Payment Error',
+          description: msg || 'Could not initiate online payment',
           variant: 'destructive',
         });
-        return;
-      }
-      const options = {
-        key: data.key,
-        amount: data.order.amount,
-        currency: data.order.currency,
-        name: 'Atlas Fitness',
-        description: `Invoice ${invoice.invoiceNumber || ''}`,
-        order_id: data.order.id,
-        handler: async (response) => {
-          await api.post('/api/billing/razorpay/verify', {
-            invoiceId: invoice.id,
-            ...response,
-          });
-          toast({ title: 'Success', description: 'Razorpay payment verified!' });
-          fetchAll();
-        },
-      };
-      const rzp = new window.Razorpay(options);
-      rzp.open();
-    } catch (error) {
-      toast({
-        title: 'Razorpay Error',
-        description: error.response?.data?.message || 'Could not initiate Razorpay order',
-        variant: 'destructive',
-      });
-    }
+      },
+    });
   };
 
   const handleDownloadPdf = async (invoice) => {
@@ -659,6 +652,21 @@ export default function BillingDashboard() {
           <p className="text-muted-foreground">GST invoices, partial &amp; Razorpay payments, PDF &amp; email receipts</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={() => navigate('/settings')}
+            className={`gap-2 ${
+              razorpayStatus.configured
+                ? 'border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10'
+                : 'border-amber-500/40 text-amber-400 hover:bg-amber-500/10'
+            }`}
+            title="Configure Razorpay Online Payment Gateway"
+          >
+            <CreditCard className="h-4 w-4" />
+            {razorpayStatus.configured
+              ? `Online Pay: Active (${razorpayStatus.mode})`
+              : 'Setup Online Payment'}
+          </Button>
           <Button variant="outline" onClick={handleSyncOldDb} disabled={syncingOld} className="gap-2">
             <RefreshCw className={`h-4 w-4 ${syncingOld ? 'animate-spin' : ''}`} />
             {syncingOld ? 'Syncing...' : 'Sync Old DB'}
@@ -1007,6 +1015,7 @@ export default function BillingDashboard() {
                   <option value="CASH">Cash</option>
                   <option value="UPI">UPI</option>
                   <option value="CARD">Card</option>
+                  <option value="RAZORPAY">Online / Razorpay</option>
                   <option value="NETBANKING">NetBanking</option>
                 </CustomSelect>
               </div>
@@ -1016,13 +1025,24 @@ export default function BillingDashboard() {
                 <Input
                   value={transactionRef}
                   onChange={(e) => setTransactionRef(e.target.value)}
-                  placeholder="UPI Ref / Receipt #"
+                  placeholder="UPI / Online Ref / Receipt #"
                 />
               </div>
 
-              <Button type="submit" className="w-full bg-red-600 hover:bg-red-700 text-white">
-                Confirm Payment
-              </Button>
+              <div className="flex flex-col gap-2">
+                <Button type="submit" className="w-full bg-red-600 hover:bg-red-700 text-white">
+                  Confirm Payment
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full gap-2 border-indigo-500/40 text-indigo-400 hover:bg-indigo-500/10"
+                  onClick={() => handleRazorpayPay(selectedInvoice)}
+                >
+                  <CreditCard className="h-4 w-4" />
+                  Pay Online via Razorpay
+                </Button>
+              </div>
             </form>
           )}
         </DialogContent>
@@ -1261,6 +1281,7 @@ export default function BillingDashboard() {
                     <option value="CASH">Cash</option>
                     <option value="UPI">UPI</option>
                     <option value="CARD">Card</option>
+                    <option value="RAZORPAY">Online / Razorpay</option>
                     <option value="BANK_TRANSFER">Bank Transfer</option>
                   </CustomSelect>
                 </div>
@@ -1361,6 +1382,16 @@ export default function BillingDashboard() {
               </DialogTitle>
               {detailsInvoice && (
                 <div className="flex gap-2 flex-wrap">
+                  {detailsInvoice.status !== 'PAID' && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5 border-indigo-500/40 text-indigo-400 hover:bg-indigo-500/10"
+                      onClick={() => handleRazorpayPay(detailsInvoice)}
+                    >
+                      <CreditCard className="h-4 w-4" /> Pay Online
+                    </Button>
+                  )}
                   <Button variant="outline" size="sm" className="gap-1.5" onClick={() => handleDownloadPdf(detailsInvoice)}>
                     <Download className="h-4 w-4" /> Download PDF
                   </Button>
@@ -1614,6 +1645,54 @@ export default function BillingDashboard() {
         plans={plans}
         onSuccess={fetchAll}
       />
+
+      {/* Online Payment / Razorpay Setup Prompt */}
+      <Dialog open={Boolean(onlineSetupInvoice)} onOpenChange={() => setOnlineSetupInvoice(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CreditCard className="h-5 w-5 text-indigo-400" />
+              Configure Online Payment (Razorpay)
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 text-sm text-muted-foreground">
+            <p>
+              To accept live online payments (UPI, Cards, NetBanking) via Razorpay on{' '}
+              <span className="font-semibold text-foreground">
+                {onlineSetupInvoice?.invoiceNumber || 'this invoice'}
+              </span>
+              , add your Razorpay Key ID &amp; Key Secret in Company Settings.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2 pt-2">
+              <Button
+                type="button"
+                className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white"
+                onClick={() => {
+                  setOnlineSetupInvoice(null);
+                  navigate('/settings');
+                }}
+              >
+                Open Settings to Configure
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                onClick={() => {
+                  const inv = onlineSetupInvoice;
+                  setOnlineSetupInvoice(null);
+                  if (inv) {
+                    setPaymentMethod('UPI');
+                    openPaymentModal(inv);
+                  }
+                }}
+              >
+                Record UPI / Online Ref
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

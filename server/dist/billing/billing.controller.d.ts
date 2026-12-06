@@ -539,6 +539,10 @@ export declare class BillingController {
         razorpayOrderId: string | null;
         razorpayPaymentId: string | null;
     }>;
+    getRazorpayStatus(): Promise<{
+        configured: boolean;
+        mode: string;
+    }>;
     createRazorpayOrder(body: {
         invoiceId: string;
     }): Promise<{

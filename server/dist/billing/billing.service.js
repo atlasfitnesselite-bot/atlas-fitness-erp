@@ -407,6 +407,25 @@ let BillingService = class BillingService {
         const filename = `Invoice_${invoice.invoiceNumber || invoice.id.slice(0, 8)}.pdf`;
         return { buffer, filename };
     }
+    async getRazorpayStatus() {
+        const settings = await this.prisma.companySettings.findFirst({
+            select: {
+                razorpayKeyId: true,
+                razorpayKeySecret: true,
+            },
+        });
+        const keyId = settings?.razorpayKeyId || process.env.RAZORPAY_KEY_ID;
+        const keySecret = settings?.razorpayKeySecret || process.env.RAZORPAY_KEY_SECRET;
+        const configured = Boolean(keyId && keySecret);
+        return {
+            configured,
+            mode: !configured
+                ? 'NOT_CONFIGURED'
+                : String(keyId).startsWith('rzp_live_')
+                    ? 'LIVE'
+                    : 'TEST',
+        };
+    }
     async getRazorpayConfig() {
         const settings = await this.prisma.companySettings.findFirst({
             where: {

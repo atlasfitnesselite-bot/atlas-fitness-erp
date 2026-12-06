@@ -40,10 +40,15 @@ let ReportsService = class ReportsService {
         return 0;
     }
     isPtInvoice(inv) {
-        if (inv.plan?.name || inv.subscription?.plan?.name)
-            return false;
+        const planText = String(inv.plan?.name || inv.subscription?.plan?.name || '');
+        if (/\bpt\b|personal\s+training/i.test(planText))
+            return true;
         const notes = String(inv.notes || '');
-        return /personal training|\bpt\b/i.test(notes);
+        if (/^personal\s+training\s*:/i.test(notes))
+            return true;
+        if (planText)
+            return false;
+        return /personal\s+training|\bpt\b/i.test(notes);
     }
     formatYyyyMmDd(d) {
         const year = d.getFullYear();
@@ -841,6 +846,7 @@ let ReportsService = class ReportsService {
             }),
         ]);
         const branding = (0, atlas_branding_1.resolveCompanyBranding)(company);
+        const auditableInvoices = invoices.filter((inv) => !this.isPtInvoice(inv));
         let invBase = 0;
         let invDiscount = 0;
         let invTaxable = 0;
@@ -880,7 +886,7 @@ let ReportsService = class ReportsService {
             }
             return monthlyMap.get(monthKey);
         };
-        const invoiceLedger = invoices.map((inv) => {
+        const invoiceLedger = auditableInvoices.map((inv) => {
             const rawAmount = Number(inv.amount || 0);
             const discSetting = Number(inv.discount || 0);
             const lateFee = Number(inv.lateFee || 0);
@@ -1065,7 +1071,7 @@ let ReportsService = class ReportsService {
         let effectiveStart = start || new Date();
         if (!start) {
             const allDates = [
-                ...invoices.map((i) => new Date(i.paidDate || i.createdAt)),
+                ...auditableInvoices.map((i) => new Date(i.paidDate || i.createdAt)),
                 ...cafeOrders.map((c) => new Date(c.createdAt)),
                 ...expenses.map((e) => new Date(e.date)),
             ].filter((d) => !Number.isNaN(d.getTime()));

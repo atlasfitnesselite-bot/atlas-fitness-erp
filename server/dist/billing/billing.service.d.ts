@@ -431,6 +431,10 @@ export declare class BillingService {
         buffer: Buffer;
         filename: string;
     }>;
+    getRazorpayStatus(): Promise<{
+        configured: boolean;
+        mode: string;
+    }>;
     private getRazorpayConfig;
     createRazorpayOrder(invoiceId: string): Promise<{
         success: boolean;

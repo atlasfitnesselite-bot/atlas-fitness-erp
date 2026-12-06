@@ -16,9 +16,11 @@ import {
   FileText,
   FileType2,
   Loader2,
+  Lock,
 } from "lucide-react";
 import Chart from "react-apexcharts";
 import { toast } from "sonner";
+import RevenuePinGate from "../../components/RevenuePinGate";
 
 const RANGE_PRESETS = [
   { key: 'ALL', label: 'Since Start (All Months)' },
@@ -34,6 +36,17 @@ const formatInr = (val) =>
   `₹${Number(val || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 export default function SalesReport() {
+  return (
+    <RevenuePinGate
+      title="Sales Report"
+      subtitle="Enter your Revenue PIN to unlock sales revenue, charts, and downloads."
+    >
+      {({ lock }) => <SalesReportContent onLock={lock} />}
+    </RevenuePinGate>
+  );
+}
+
+function SalesReportContent({ onLock }) {
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [exportingType, setExportingType] = useState(null);
@@ -212,6 +225,9 @@ export default function SalesReport() {
         </div>
 
         <div className="flex flex-wrap gap-2.5">
+          <Button variant="outline" className="flex gap-2 bg-card border-amber-500/30 text-amber-400 hover:bg-amber-500/10" onClick={onLock}>
+            <Lock className="h-4 w-4" /> Lock
+          </Button>
           <Button variant="outline" className="flex gap-2 bg-card" onClick={() => window.print()}>
             <Printer className="h-4 w-4" /> Print
           </Button>

@@ -2,10 +2,22 @@ import api from '../../lib/api';
 import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { IndianRupee, ArrowUpRight, ArrowDownRight, Download, Printer } from "lucide-react"
+import { IndianRupee, ArrowUpRight, ArrowDownRight, Download, Printer, Lock } from "lucide-react"
 import { useAuthStore } from '@/store/useAuthStore'
+import RevenuePinGate from '../../components/RevenuePinGate'
 
 export default function FinanceReport() {
+  return (
+    <RevenuePinGate
+      title="Finance Report"
+      subtitle="Enter your Revenue PIN to unlock profit & loss, expense breakdown, and financial exports."
+    >
+      {({ lock }) => <FinanceReportContent onLock={lock} />}
+    </RevenuePinGate>
+  );
+}
+
+function FinanceReportContent({ onLock }) {
   const { token } = useAuthStore()
   const [report, setReport] = useState(null)
 
@@ -55,6 +67,9 @@ export default function FinanceReport() {
           <p className="text-sm text-muted-foreground mt-1">Overall P&L, expense tracking, and financial health.</p>
         </div>
         <div className="flex gap-3">
+          <Button variant="outline" className="flex gap-2 bg-card border-amber-500/30 text-amber-400 hover:bg-amber-500/10" onClick={onLock}>
+            <Lock className="h-4 w-4" /> Lock
+          </Button>
           <Button variant="outline" className="flex gap-2 bg-card" onClick={() => window.print()}>
             <Printer className="h-4 w-4" /> Print
           </Button>

@@ -13,6 +13,17 @@ exports.ExpensesService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
 const events_gateway_1 = require("../events/events.gateway");
+const DEFAULT_EXPENSE_CATEGORIES = [
+    { name: 'Rent & Facility', description: 'Monthly gym rent, maintenance, and facility lease' },
+    { name: 'Electricity & Utilities', description: 'Power, water, AC, and utility bills' },
+    { name: 'Equipment & Maintenance', description: 'Gym machines, weights, servicing, and repairs' },
+    { name: 'Cleaning & Supplies', description: 'Housekeeping, sanitizers, towels, and consumables' },
+    { name: 'Staff & Welfare', description: 'Staff refreshments, uniforms, and team expenses' },
+    { name: 'Marketing & Promotions', description: 'Social media, banners, print ads, and events' },
+    { name: 'Software & Internet', description: 'Wi-Fi, ERP/software subscriptions, and phone bills' },
+    { name: 'Electronics & Appliances', description: 'TV, audio systems, AC hardware, and IT assets' },
+    { name: 'Miscellaneous', description: 'Other general operating expenses' },
+];
 let ExpensesService = class ExpensesService {
     prisma;
     eventsGateway;
@@ -22,9 +33,19 @@ let ExpensesService = class ExpensesService {
     }
     async getCategories() {
         try {
-            return await this.prisma.expenseCategory.findMany({
+            let existing = await this.prisma.expenseCategory.findMany({
                 orderBy: { name: 'asc' },
             });
+            if (existing.length === 0) {
+                await this.prisma.expenseCategory.createMany({
+                    data: DEFAULT_EXPENSE_CATEGORIES,
+                    skipDuplicates: true,
+                });
+                existing = await this.prisma.expenseCategory.findMany({
+                    orderBy: { name: 'asc' },
+                });
+            }
+            return existing;
         }
         catch (error) {
             throw new common_1.InternalServerErrorException('Failed to fetch expense categories');
@@ -80,6 +101,33 @@ let ExpensesService = class ExpensesService {
         catch (error) {
             throw new common_1.InternalServerErrorException('Failed to create expense');
         }
+    }
+    async updateExpense(id, dto) {
+        const existing = await this.prisma.expense.findUnique({ where: { id } });
+        if (!existing) {
+            throw new common_1.NotFoundException('Expense record not found');
+        }
+        return this.prisma.expense.update({
+            where: { id },
+            data: {
+                ...(dto.categoryId !== undefined ? { categoryId: dto.categoryId } : {}),
+                ...(dto.amount !== undefined ? { amount: Number(dto.amount) } : {}),
+                ...(dto.description !== undefined ? { description: dto.description } : {}),
+                ...(dto.date !== undefined ? { date: new Date(dto.date) } : {}),
+            },
+            include: {
+                category: true,
+                recordedBy: { select: { name: true } },
+            },
+        });
+    }
+    async deleteExpense(id) {
+        const existing = await this.prisma.expense.findUnique({ where: { id } });
+        if (!existing) {
+            throw new common_1.NotFoundException('Expense record not found');
+        }
+        await this.prisma.expense.delete({ where: { id } });
+        return { deleted: true, id };
     }
 };
 exports.ExpensesService = ExpensesService;

@@ -279,9 +279,9 @@ async function buildAuditorDocxBuffer(r) {
             { text: 'Audit / Tax Notes', widthPct: 30 },
         ], { isHeader: true, fill: '0F172A', defaultColor: 'FFFFFF', fontSize: 17 }),
         makeStyledRow([
-            { text: 'Membership & PT Gross Billing' },
+            { text: 'Membership Gross Billing' },
             { text: fmtMoney(s.membershipBase), align: docx_1.AlignmentType.RIGHT },
-            { text: `${r.invoiceLedger.length} Tax Invoices` },
+            { text: `${r.invoiceLedger.length} Tax Invoices (PT Excluded)` },
         ]),
         makeStyledRow([
             { text: 'Less: Discounts Allowed' },
@@ -289,9 +289,9 @@ async function buildAuditorDocxBuffer(r) {
             { text: 'Trade / membership discounts' },
         ], { fill: 'F8FAFC' }),
         makeStyledRow([
-            { text: 'Membership & PT Net Taxable Value', bold: true },
+            { text: 'Membership Net Taxable Value', bold: true },
             { text: fmtMoney(s.membershipTaxable), align: docx_1.AlignmentType.RIGHT, bold: true },
-            { text: 'Excl. GST & late fees' },
+            { text: 'Excl. GST, PT & late fees' },
         ]),
         makeStyledRow([
             { text: 'Cafeteria & Merchandise Net Taxable Sales', bold: true },

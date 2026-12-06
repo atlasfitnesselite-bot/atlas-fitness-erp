@@ -66,6 +66,9 @@ let BillingController = class BillingController {
             transactionReference: body.transactionReference,
         });
     }
+    getRazorpayStatus() {
+        return this.billingService.getRazorpayStatus();
+    }
     createRazorpayOrder(body) {
         return this.billingService.createRazorpayOrder(body.invoiceId);
     }
@@ -159,6 +162,13 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], BillingController.prototype, "collectPayment", null);
+__decorate([
+    (0, roles_decorator_1.Roles)('OWNER', 'MANAGER', 'RECEPTION'),
+    (0, common_1.Get)('razorpay/status'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], BillingController.prototype, "getRazorpayStatus", null);
 __decorate([
     (0, roles_decorator_1.Roles)('OWNER', 'MANAGER', 'RECEPTION'),
     (0, common_1.Post)('razorpay/create'),

@@ -202,10 +202,13 @@ export default function AuditorReportSection() {
                   {report.period.label}
                 </Badge>
               )}
+              <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-500">
+                PT Excluded (Non-Taxable)
+              </Badge>
             </div>
             <CardDescription>
               Taxable Value, CGST/SGST (GSTR-1/3B), B2B vs B2C, Payment Mode Reconciliation, Itemized
-              Invoice Ledger, Cafe &amp; Expense Schedules for your Chartered Accountant.
+              Invoice Ledger, Cafe &amp; Expense Schedules for your Chartered Accountant (Personal Training excluded).
             </CardDescription>
             {report?.company && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground pt-1 flex-wrap">

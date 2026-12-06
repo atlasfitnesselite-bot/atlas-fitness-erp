@@ -32,9 +32,12 @@ export class ReportsService {
   }
 
   private isPtInvoice(inv: any): boolean {
-    if (inv.plan?.name || inv.subscription?.plan?.name) return false;
+    const planText = String(inv.plan?.name || inv.subscription?.plan?.name || '');
+    if (/\bpt\b|personal\s+training/i.test(planText)) return true;
     const notes = String(inv.notes || '');
-    return /personal training|\bpt\b/i.test(notes);
+    if (/^personal\s+training\s*:/i.test(notes)) return true;
+    if (planText) return false;
+    return /personal\s+training|\bpt\b/i.test(notes);
   }
 
   private formatYyyyMmDd(d: Date): string {
@@ -1023,6 +1026,9 @@ export class ReportsService {
 
     const branding = resolveCompanyBranding(company);
 
+    // Exclude Personal Training (PT) invoices from CA Tax / GST Audit (no tax collected on PT)
+    const auditableInvoices = invoices.filter((inv: any) => !this.isPtInvoice(inv));
+
     let invBase = 0;
     let invDiscount = 0;
     let invTaxable = 0;
@@ -1083,7 +1089,7 @@ export class ReportsService {
       return monthlyMap.get(monthKey)!;
     };
 
-    const invoiceLedger = invoices.map((inv: any) => {
+    const invoiceLedger = auditableInvoices.map((inv: any) => {
       const rawAmount = Number(inv.amount || 0);
       const discSetting = Number(inv.discount || 0);
       const lateFee = Number(inv.lateFee || 0);
@@ -1291,7 +1297,7 @@ export class ReportsService {
     let effectiveStart: Date = start || new Date();
     if (!start) {
       const allDates = [
-        ...invoices.map((i: any) => new Date(i.paidDate || i.createdAt)),
+        ...auditableInvoices.map((i: any) => new Date(i.paidDate || i.createdAt)),
         ...cafeOrders.map((c: any) => new Date(c.createdAt)),
         ...expenses.map((e: any) => new Date(e.date)),
       ].filter((d) => !Number.isNaN(d.getTime()));

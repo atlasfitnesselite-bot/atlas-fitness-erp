@@ -568,6 +568,7 @@ export default function SubscriptionsDashboard() {
                             <SelectItem value="UPI">UPI</SelectItem>
                             <SelectItem value="CASH">Cash</SelectItem>
                             <SelectItem value="CARD">Card</SelectItem>
+                            <SelectItem value="RAZORPAY">Online / Razorpay</SelectItem>
                             <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
                           </SelectContent>
                         </Select>

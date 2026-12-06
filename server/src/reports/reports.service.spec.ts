@@ -72,6 +72,35 @@ describe('ReportsService - CA Auditor GST / IT & Document Exports', () => {
       plan: { name: '3 Months Plan' },
       subscription: null,
     },
+    // Personal Training invoice (0% tax) — MUST be excluded from CA Auditor GST/IT reports
+    {
+      id: 'inv-pt-1',
+      invoiceNumber: 'INV-2026-0099',
+      amount: 15000,
+      discount: 0,
+      discountType: 'AMOUNT',
+      gstRate: 0,
+      gstAmount: 0,
+      cgst: 0,
+      sgst: 0,
+      lateFee: 0,
+      totalAmount: 15000,
+      paidAmount: 15000,
+      status: 'PAID',
+      paymentMethod: 'UPI',
+      memberGstNumber: null,
+      notes: 'Personal Training: Gold PT (Trainer)',
+      createdAt: new Date('2026-11-18T12:00:00Z'),
+      paidDate: new Date('2026-11-18T12:00:00Z'),
+      member: {
+        memberId: 'AFE-009',
+        firstName: 'Kiran',
+        lastName: 'Rao',
+        mobile: '9111222333',
+      },
+      plan: null,
+      subscription: null,
+    },
   ];
 
   const mockCafeOrders = [
@@ -175,7 +204,9 @@ describe('ReportsService - CA Auditor GST / IT & Document Exports', () => {
     expect(res.summary.totalCollected).toBe(14175);
     expect(res.summary.totalReceivable).toBe(0);
 
-    // Legacy member '-' surname cleaned up
+    // Legacy member '-' surname cleaned up & PT invoice excluded from audit
+    expect(res.invoiceLedger).toHaveLength(2);
+    expect(res.invoiceLedger.some((i) => i.invoiceNumber === 'INV-2026-0099')).toBe(false);
     expect(res.invoiceLedger[1].memberName).toBe('Sita');
     expect(res.gstBreakdown.b2b.count).toBe(1);
     expect(res.gstBreakdown.b2c.count).toBe(1);
