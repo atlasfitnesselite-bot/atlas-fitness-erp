@@ -73,4 +73,48 @@ describe('PdfService - 2-Page A4 Duplex Invoice Layout & 5% GST', () => {
     expect(mediaBoxes.length).toBeGreaterThanOrEqual(1);
     expect(buf.length).toBeGreaterThan(10_000);
   });
+
+  it('computes exact 5% GST and restored planPrice for converted old net-discounted invoices', async () => {
+    const service = new PdfService() as any;
+    const legacyConverted = {
+      id: 'inv-0002',
+      invoiceNumber: 'INV-2026-0002',
+      createdAt: new Date('2026-05-01T10:00:00Z'),
+      dueDate: new Date('2026-06-01T10:00:00Z'),
+      status: 'PAID',
+      amount: 1499.5,
+      discount: 50,
+      discountType: 'PERCENTAGE',
+      gstRate: 5,
+      gstAmount: 74.98,
+      cgst: 37.49,
+      sgst: 37.49,
+      lateFee: 0,
+      totalAmount: 1574.48,
+      paidAmount: 1769.41, // Simulate stale 18% paidAmount not yet cleaned up
+      member: { firstName: 'Test', lastName: 'Member', memberId: 'AFE-001', mobile: '9999999999' },
+      plan: { name: '1 Month', durationInMonths: 1 },
+    };
+
+    const computed = service.computeAmounts(legacyConverted);
+    expect(computed.planPrice).toBeCloseTo(2999, 2);
+    expect(computed.discountVal).toBeCloseTo(1499.5, 2);
+    expect(computed.taxableAmount).toBeCloseTo(1499.5, 2);
+    expect(computed.gstAmount).toBeCloseTo(74.98, 2);
+    expect(computed.gstPercentageLabel).toBe('5%');
+    expect(computed.totalAmount).toBeCloseTo(1574.48, 2);
+    expect(computed.paidAmount).toBeCloseTo(1574.48, 2);
+    expect(computed.balanceDue).toBeCloseTo(0, 2);
+
+    const partialComputed = service.computeAmounts({
+      ...legacyConverted,
+      status: 'PARTIAL',
+      paidAmount: 800,
+    });
+    expect(partialComputed.paidAmount).toBeCloseTo(800, 2);
+    expect(partialComputed.balanceDue).toBeCloseTo(774.48, 2);
+
+    const pdfBuf = await service.generateInvoicePdf(legacyConverted, {});
+    expect(pdfBuf.length).toBeGreaterThan(10_000);
+  });
 });

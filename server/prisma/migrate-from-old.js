@@ -202,10 +202,32 @@ async function main() {
       if (inv.invoiceNumber && existingInvNums.has(inv.invoiceNumber)) continue;
       if (inv.invoiceNumber) existingInvNums.add(inv.invoiceNumber);
 
+      const rawAmt = Number(inv.amount || 0);
+      const lateFee = Number(inv.lateFee || 0);
+      const disc = Number(inv.discount || 0);
+      const oldGst = Number(inv.gstAmount || 0);
+      const oldTotal = Number(inv.totalAmount || 0);
+      const isOldNet = oldTotal > 0 && Math.abs(oldTotal - (rawAmt + oldGst + lateFee)) < 0.1;
+      const discVal = isOldNet
+        ? 0
+        : disc > 0
+          ? inv.discountType === 'PERCENTAGE'
+            ? (rawAmt * disc) / 100
+            : disc
+          : 0;
+      const taxable = Math.max(0, rawAmt - discVal);
+      const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+      const isPtZero = Boolean(inv.notes && /personal training/i.test(inv.notes) && oldGst === 0);
+      const normalizedGstRate = isPtZero ? 0 : 5;
+      const normalizedGstAmount = normalizedGstRate > 0 ? round2(taxable * 0.05) : 0;
+      const normalizedCgst = round2(normalizedGstAmount / 2);
+      const normalizedSgst = round2(normalizedGstAmount - normalizedCgst);
+      const normalizedTotal = round2(taxable + normalizedGstAmount + lateFee);
+
       const fixedPaidAmount =
-        inv.paymentStatus === 'PAID' && (!inv.paidAmount || inv.paidAmount === 0)
-          ? inv.totalAmount
-          : inv.paidAmount || 0;
+        inv.paymentStatus === 'PAID'
+          ? normalizedTotal
+          : Math.min(Number(inv.paidAmount || 0), normalizedTotal);
 
       newInvoicesBatch.push({
         id: inv.id,
@@ -215,18 +237,15 @@ async function main() {
         memberGstNumber: inv.memberGstNumber,
         memberPanNumber: inv.memberPanNumber,
         memberAddress: inv.memberAddress,
-        amount: inv.amount,
-        gstRate:
-          Number(inv.gstAmount || 0) > 0 && Number(inv.amount || 0) > 0
-            ? Math.round((Number(inv.gstAmount) / Number(inv.amount)) * 100)
-            : 0,
-        gstAmount: inv.gstAmount || 0,
-        cgst: inv.cgst || 0,
-        sgst: inv.sgst || 0,
-        lateFee: inv.lateFee || 0,
-        discount: inv.discount || 0,
+        amount: rawAmt,
+        gstRate: normalizedGstRate,
+        gstAmount: normalizedGstAmount,
+        cgst: normalizedCgst,
+        sgst: normalizedSgst,
+        lateFee,
+        discount: disc,
         discountType: inv.discountType,
-        totalAmount: inv.totalAmount,
+        totalAmount: normalizedTotal,
         paidAmount: fixedPaidAmount,
         dueDate: inv.dueDate,
         paidDate: inv.paidDate,

@@ -235,7 +235,7 @@ export class BillingService {
 
     const status = data.status ? data.status.toUpperCase() : existing.status;
     let paidAmount = data.paidAmount ?? existing.paidAmount;
-    if (status === 'PAID' && paidAmount < totals.totalAmount) {
+    if (status === 'PAID' && (data.paidAmount === undefined || paidAmount < totals.totalAmount)) {
       paidAmount = totals.totalAmount;
     }
 
@@ -375,28 +375,50 @@ export class BillingService {
     const tomorrowStart = new Date(todayStart);
     tomorrowStart.setDate(tomorrowStart.getDate() + 1);
 
-    const [totalRevenueAgg, todayAgg, pendingInvoices, overdueCount] =
+    const [allInvoices, todayInvoices, overdueCount] =
       await Promise.all([
-        this.prisma.invoice.aggregate({ _sum: { paidAmount: true } }),
-        this.prisma.invoice.aggregate({
-          where: { paidDate: { gte: todayStart, lt: tomorrowStart } },
-          _sum: { paidAmount: true },
+        this.prisma.invoice.findMany({
+          select: { status: true, totalAmount: true, amount: true, paidAmount: true },
         }),
         this.prisma.invoice.findMany({
-          where: { status: { in: ['PENDING', 'PARTIAL', 'OVERDUE'] } },
-          select: { totalAmount: true, amount: true, paidAmount: true },
+          where: { paidDate: { gte: todayStart, lt: tomorrowStart } },
+          select: { status: true, totalAmount: true, amount: true, paidAmount: true },
         }),
         this.prisma.invoice.count({ where: { status: 'OVERDUE' } }),
       ]);
 
-    const pendingAmount = pendingInvoices.reduce((sum, inv) => {
-      const total = inv.totalAmount > 0 ? inv.totalAmount : inv.amount;
-      return sum + Math.max(0, total - (inv.paidAmount || 0));
-    }, 0);
+    const resolveEffectiveTotal = (inv: { totalAmount: number; amount: number }) =>
+      inv.totalAmount > 0 ? inv.totalAmount : inv.amount || 0;
+    const resolveEffectivePaid = (inv: {
+      status?: string | null;
+      totalAmount: number;
+      amount: number;
+      paidAmount?: number | null;
+    }) =>
+      String(inv.status || '').toUpperCase() === 'PAID'
+        ? resolveEffectiveTotal(inv)
+        : Number(inv.paidAmount || 0);
+
+    const totalRevenue = allInvoices.reduce(
+      (sum, inv) => sum + resolveEffectivePaid(inv),
+      0,
+    );
+    const todayCollections = todayInvoices.reduce(
+      (sum, inv) => sum + resolveEffectivePaid(inv),
+      0,
+    );
+    const pendingAmount = allInvoices
+      .filter((inv) =>
+        ['PENDING', 'PARTIAL', 'OVERDUE'].includes(String(inv.status || '').toUpperCase()),
+      )
+      .reduce((sum, inv) => {
+        const total = resolveEffectiveTotal(inv);
+        return sum + Math.max(0, total - resolveEffectivePaid(inv));
+      }, 0);
 
     return {
-      totalRevenue: totalRevenueAgg._sum.paidAmount || 0,
-      todayCollections: todayAgg._sum.paidAmount || 0,
+      totalRevenue,
+      todayCollections,
       pendingAmount,
       overdueCount,
     };

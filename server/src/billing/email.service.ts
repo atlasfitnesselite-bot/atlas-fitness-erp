@@ -144,8 +144,9 @@ export class EmailService {
     const memberName = `${invoice.member.firstName || ''} ${invoice.member.lastName && invoice.member.lastName !== '-' ? invoice.member.lastName : ''}`.trim();
     const invNo = invoice.invoiceNumber || invoice.id.slice(0, 8).toUpperCase();
     const total = Number(invoice.totalAmount > 0 ? invoice.totalAmount : invoice.amount || 0);
-    const paid = Number(invoice.paidAmount || 0);
-    const balance = Math.max(0, total - paid);
+    const isPaid = String(invoice.status || '').toUpperCase() === 'PAID';
+    const paid = isPaid ? total : Number(invoice.paidAmount || 0);
+    const balance = isPaid ? 0 : Math.max(0, total - paid);
     const gstRate = resolveEffectiveGstRate({
       gstRate: invoice.gstRate,
       gstAmount: invoice.gstAmount,

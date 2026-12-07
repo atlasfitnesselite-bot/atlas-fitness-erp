@@ -115,8 +115,10 @@ let PdfService = class PdfService {
             fallbackRate: gstAmount > 0 ? 5 : 0,
         });
         const gstPercentageLabel = `${Number.isInteger(effectiveRate) ? effectiveRate : effectiveRate.toFixed(1)}%`;
-        const paidAmount = Number(invoice.paidAmount || 0);
-        const balanceDue = Math.max(0, totalAmount - paidAmount);
+        const normalizedStatus = String(invoice.status || invoice.paymentStatus || '').toUpperCase();
+        const rawPaidAmount = Number(invoice.paidAmount || 0);
+        const paidAmount = normalizedStatus === 'PAID' ? totalAmount : rawPaidAmount;
+        const balanceDue = normalizedStatus === 'PAID' ? 0 : Math.max(0, totalAmount - paidAmount);
         return {
             planPrice,
             discountVal,
@@ -365,7 +367,7 @@ let PdfService = class PdfService {
                     align: 'center',
                 });
                 const { planPrice, discountVal, taxableAmount, gstAmount, gstPercentageLabel, lateFee, totalAmount, paidAmount, balanceDue, } = this.computeAmounts(invoice);
-                doc.font(BOLD).fontSize(9.5).fillColor(DARK_TEXT).text(fmtMoney(Number(invoice.amount || 0)), MARGIN_X + 400, cursorY + 13, {
+                doc.font(BOLD).fontSize(9.5).fillColor(DARK_TEXT).text(fmtMoney(planPrice), MARGIN_X + 400, cursorY + 13, {
                     width: CONTENT_W - 412,
                     align: 'right',
                 });

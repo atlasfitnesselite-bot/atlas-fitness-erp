@@ -159,13 +159,35 @@ let OldDbSyncService = OldDbSyncService_1 = class OldDbSyncService {
                 const mappedMemberId = memberIdMap.get(inv.memberId);
                 if (!mappedMemberId)
                     continue;
-                const fixedPaidAmount = inv.paymentStatus === 'PAID' && (!inv.paidAmount || Number(inv.paidAmount) === 0)
-                    ? Number(inv.totalAmount)
-                    : Number(inv.paidAmount || 0);
+                const rawAmt = Number(inv.amount || 0);
+                const lateFee = Number(inv.lateFee || 0);
+                const disc = Number(inv.discount || 0);
+                const oldGst = Number(inv.gstAmount || 0);
+                const oldTotal = Number(inv.totalAmount || 0);
+                const isOldNet = oldTotal > 0 && Math.abs(oldTotal - (rawAmt + oldGst + lateFee)) < 0.1;
+                const discVal = isOldNet
+                    ? 0
+                    : disc > 0
+                        ? inv.discountType === 'PERCENTAGE'
+                            ? (rawAmt * disc) / 100
+                            : disc
+                        : 0;
+                const taxable = Math.max(0, rawAmt - discVal);
+                const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+                const isPtZero = Boolean(inv.notes && /personal training/i.test(inv.notes) && oldGst === 0);
+                const normalizedGstRate = isPtZero ? 0 : 5;
+                const normalizedGstAmount = normalizedGstRate > 0 ? round2(taxable * 0.05) : 0;
+                const normalizedCgst = round2(normalizedGstAmount / 2);
+                const normalizedSgst = round2(normalizedGstAmount - normalizedCgst);
+                const normalizedTotal = round2(taxable + normalizedGstAmount + lateFee);
+                const fixedPaidAmount = inv.paymentStatus === 'PAID'
+                    ? normalizedTotal
+                    : Math.min(Number(inv.paidAmount || 0), normalizedTotal);
                 const existing = inv.invoiceNumber ? existingInvMap.get(inv.invoiceNumber) : null;
                 if (existing) {
-                    if (existing.status !== inv.paymentStatus ||
-                        Math.abs((existing.paidAmount || 0) - fixedPaidAmount) > 0.01) {
+                    if (String(existing.status || '').toUpperCase() !== 'PAID' &&
+                        (existing.status !== inv.paymentStatus ||
+                            Math.abs((existing.paidAmount || 0) - fixedPaidAmount) > 0.01)) {
                         await this.prisma.invoice.update({
                             where: { id: existing.id },
                             data: {
@@ -188,17 +210,15 @@ let OldDbSyncService = OldDbSyncService_1 = class OldDbSyncService {
                     memberGstNumber: inv.memberGstNumber,
                     memberPanNumber: inv.memberPanNumber,
                     memberAddress: inv.memberAddress,
-                    amount: Number(inv.amount),
-                    gstRate: Number(inv.gstAmount || 0) > 0 && Number(inv.amount || 0) > 0
-                        ? Math.round((Number(inv.gstAmount) / Number(inv.amount)) * 100)
-                        : 0,
-                    gstAmount: Number(inv.gstAmount || 0),
-                    cgst: Number(inv.cgst || 0),
-                    sgst: Number(inv.sgst || 0),
-                    lateFee: Number(inv.lateFee || 0),
-                    discount: Number(inv.discount || 0),
+                    amount: rawAmt,
+                    gstRate: normalizedGstRate,
+                    gstAmount: normalizedGstAmount,
+                    cgst: normalizedCgst,
+                    sgst: normalizedSgst,
+                    lateFee,
+                    discount: disc,
                     discountType: inv.discountType,
-                    totalAmount: Number(inv.totalAmount),
+                    totalAmount: normalizedTotal,
                     paidAmount: fixedPaidAmount,
                     dueDate: new Date(inv.dueDate),
                     paidDate: inv.paidDate ? new Date(inv.paidDate) : null,

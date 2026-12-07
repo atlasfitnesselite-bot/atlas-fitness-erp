@@ -23,13 +23,14 @@ export class ReportsService {
   }
 
   private getInvoiceCollectedAmount(inv: any): number {
-    const paid = Number(inv.paidAmount || 0);
-    if (paid > 0) return this.round2(paid);
-    if (String(inv.status || '').toUpperCase() === 'PAID') {
-      const total = Number(inv.totalAmount || 0);
-      return this.round2(total > 0 ? total : Number(inv.amount || 0));
+    const status = String(inv.status || '').toUpperCase();
+    const total = Number(inv.totalAmount || 0);
+    const effectiveTotal = this.round2(total > 0 ? total : Number(inv.amount || 0));
+    if (status === 'PAID') {
+      return effectiveTotal;
     }
-    return 0;
+    const paid = Number(inv.paidAmount || 0);
+    return paid > 0 ? this.round2(paid) : 0;
   }
 
   private isPtInvoice(inv: any): boolean {
@@ -1128,7 +1129,7 @@ export class ReportsService {
       const taxable = this.round2(Math.max(0, base - discVal));
 
       let paid = Number(inv.paidAmount || 0);
-      if (paid === 0 && String(inv.status || '').toUpperCase() === 'PAID') {
+      if (String(inv.status || '').toUpperCase() === 'PAID') {
         paid = total;
       }
       paid = this.round2(paid);

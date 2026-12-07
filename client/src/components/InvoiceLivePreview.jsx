@@ -404,8 +404,8 @@ export default function InvoiceLivePreview({
       : taxable + gstAmount + resolvedLate;
 
   const rawPaid = parseFloat(invoice?.paidAmount ?? paidAmount) || 0;
-  const paid = resolvedStatus === 'PAID' && rawPaid === 0 ? grandTotal : rawPaid;
-  const balance = Math.max(0, grandTotal - paid);
+  const paid = resolvedStatus === 'PAID' ? grandTotal : rawPaid;
+  const balance = resolvedStatus === 'PAID' ? 0 : Math.max(0, grandTotal - paid);
 
   const memberFullName = srcMember
     ? `${srcMember.firstName || ''} ${srcMember.lastName && srcMember.lastName !== '-' ? srcMember.lastName : ''}`.trim() ||
@@ -669,7 +669,7 @@ export default function InvoiceLivePreview({
                 {durationLabel}
               </td>
               <td style={{ padding: compact ? '9px 10px' : '12px 14px', textAlign: 'right', fontWeight: '700', color: '#111' }}>
-                {formatInr(rawBase)}
+                {formatInr(planPrice)}
               </td>
             </tr>
           </tbody>

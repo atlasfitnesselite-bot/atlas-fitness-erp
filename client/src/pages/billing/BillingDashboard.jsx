@@ -60,6 +60,13 @@ const getEffectiveTotal = (inv) => {
   return inv.totalAmount > 0 ? inv.totalAmount : inv.amount || 0;
 };
 
+const getEffectivePaid = (inv) => {
+  if (!inv) return 0;
+  const total = getEffectiveTotal(inv);
+  if (String(inv.status || '').toUpperCase() === 'PAID') return total;
+  return Number(inv.paidAmount || 0);
+};
+
 export default function BillingDashboard() {
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -596,7 +603,7 @@ export default function BillingDashboard() {
   const openPaymentModal = (invoice) => {
     setSelectedInvoice(invoice);
     const total = getEffectiveTotal(invoice);
-    const remaining = Math.max(0, total - (invoice.paidAmount || 0));
+    const remaining = Math.max(0, total - getEffectivePaid(invoice));
     setAmount(remaining.toFixed(2));
     setIsPaymentOpen(true);
   };
@@ -616,13 +623,13 @@ export default function BillingDashboard() {
     }
   };
 
-  const totalRevenue = invoices.reduce((sum, i) => sum + (i.paidAmount || 0), 0);
+  const totalRevenue = invoices.reduce((sum, i) => sum + getEffectivePaid(i), 0);
   const totalPending = invoices
     .filter((i) => i.status === 'PENDING' || i.status === 'PARTIAL')
-    .reduce((sum, i) => sum + Math.max(0, getEffectiveTotal(i) - (i.paidAmount || 0)), 0);
+    .reduce((sum, i) => sum + Math.max(0, getEffectiveTotal(i) - getEffectivePaid(i)), 0);
   const totalOverdue = invoices
     .filter((i) => i.status === 'OVERDUE')
-    .reduce((sum, i) => sum + Math.max(0, getEffectiveTotal(i) - (i.paidAmount || 0)), 0);
+    .reduce((sum, i) => sum + Math.max(0, getEffectiveTotal(i) - getEffectivePaid(i)), 0);
 
   const latestInvoiceIdByMember = useMemo(() => {
     const map = new Map();
@@ -864,7 +871,7 @@ export default function BillingDashboard() {
                           <ProtectedAmount value={total} decimals={2} />
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
-                          <ProtectedAmount value={invoice.paidAmount || 0} decimals={2} />
+                          <ProtectedAmount value={getEffectivePaid(invoice)} decimals={2} />
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
                           {invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : 'N/A'}
@@ -1008,7 +1015,7 @@ export default function BillingDashboard() {
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Balance Due:</span>
                   <span className="font-bold text-red-600">
-                    ₹{Math.max(0, getEffectiveTotal(selectedInvoice) - (selectedInvoice.paidAmount || 0)).toFixed(2)}
+                    ₹{Math.max(0, getEffectiveTotal(selectedInvoice) - getEffectivePaid(selectedInvoice)).toFixed(2)}
                   </span>
                 </div>
               </div>
