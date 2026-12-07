@@ -746,9 +746,7 @@ export default function BillingDashboard() {
             <AlertCircle className="h-4 w-4 text-amber-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              <ProtectedAmount value={totalPending} decimals={2} mask="₹ ••••••••" />
-            </div>
+            <div className="text-2xl font-bold">₹{totalPending.toFixed(2)}</div>
             <p className="text-xs text-muted-foreground">Pending &amp; partial dues</p>
           </CardContent>
         </Card>
@@ -758,9 +756,7 @@ export default function BillingDashboard() {
             <AlertCircle className="h-4 w-4 text-red-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">
-              <ProtectedAmount value={totalOverdue} decimals={2} mask="₹ ••••••••" />
-            </div>
+            <div className="text-2xl font-bold text-red-600">₹{totalOverdue.toFixed(2)}</div>
             <p className="text-xs text-red-500/80">Requires immediate attention</p>
           </CardContent>
         </Card>
