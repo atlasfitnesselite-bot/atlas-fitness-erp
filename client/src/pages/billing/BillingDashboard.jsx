@@ -39,6 +39,7 @@ import {
   RefreshCw,
   Phone,
   UserPlus,
+  Loader2,
 } from 'lucide-react';
 
 const getMemberFullName = (inv) => {
@@ -161,6 +162,11 @@ export default function BillingDashboard() {
 
   // Details Modal
   const [detailsInvoice, setDetailsInvoice] = useState(null);
+
+  // Email Sending State & Prompt Modal (for members missing an email address)
+  const [sendingEmailId, setSendingEmailId] = useState(null);
+  const [emailPromptInvoice, setEmailPromptInvoice] = useState(null);
+  const [emailAddressInput, setEmailAddressInput] = useState('');
 
   // Edit Modal
   const [editingInvoice, setEditingInvoice] = useState(null);
@@ -557,16 +563,51 @@ export default function BillingDashboard() {
     }
   };
 
-  const handleSendEmail = async (invoice) => {
+  const handleSendEmail = async (invoice, overrideEmail = null) => {
+    const targetEmail = (overrideEmail || invoice?.member?.email || '').trim();
+    if (!targetEmail) {
+      setEmailPromptInvoice(invoice);
+      setEmailAddressInput('');
+      return;
+    }
     try {
-      const res = await api.post(`/api/billing/invoices/${invoice.id}/send-email`);
-      toast({ title: 'Email Sent', description: res.data?.message || 'Invoice emailed to member' });
+      setSendingEmailId(invoice.id);
+      const res = await api.post(
+        `/api/billing/invoices/${invoice.id}/send-email`,
+        overrideEmail ? { email: targetEmail, saveToMember: true } : {},
+        { timeout: 45000 },
+      );
+      if (res.data?.savedToMember && invoice.memberId) {
+        setInvoices((prev) =>
+          prev.map((inv) =>
+            inv.memberId === invoice.memberId && inv.member
+              ? { ...inv, member: { ...inv.member, email: targetEmail } }
+              : inv,
+          ),
+        );
+        setDetailsInvoice((prev) =>
+          prev?.memberId === invoice.memberId && prev?.member
+            ? { ...prev, member: { ...prev.member, email: targetEmail } }
+            : prev,
+        );
+      }
+      setEmailPromptInvoice(null);
+      setEmailAddressInput('');
+      toast({
+        title: 'Email Sent',
+        description: res.data?.message || `Invoice emailed to ${targetEmail}`,
+      });
     } catch (error) {
       toast({
         title: 'Email Failed',
-        description: error.response?.data?.message || 'Could not send invoice email',
+        description:
+          error.response?.data?.message ||
+          error.message ||
+          'Could not send invoice email',
         variant: 'destructive',
       });
+    } finally {
+      setSendingEmailId(null);
     }
   };
 
@@ -943,6 +984,9 @@ export default function BillingDashboard() {
                                 Phone: {callablePhone}
                               </a>
                             )}
+                            {!invoice.member?.email && (
+                              <span className="text-amber-500/80 whitespace-nowrap">• No Email</span>
+                            )}
                           </div>
                         </TableCell>
                         <TableCell className="whitespace-nowrap">{invoice.plan?.name || '-'}</TableCell>
@@ -1023,12 +1067,21 @@ export default function BillingDashboard() {
                             <Button
                               variant="outline"
                               size="sm"
-                              title="Send Invoice Email"
+                              title={
+                                invoice.member?.email
+                                  ? `Send Invoice Email to ${invoice.member.email}`
+                                  : 'Enter client email & send invoice'
+                              }
+                              disabled={sendingEmailId === invoice.id}
                               onClick={() => handleSendEmail(invoice)}
                               className="h-7 px-2 text-xs"
                             >
-                              <Mail className="h-3.5 w-3.5 mr-1" />
-                              Email
+                              {sendingEmailId === invoice.id ? (
+                                <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+                              ) : (
+                                <Mail className="h-3.5 w-3.5 mr-1" />
+                              )}
+                              {sendingEmailId === invoice.id ? 'Sending...' : 'Email'}
                             </Button>
                             {invoice.status !== 'PAID' && (
                               <>
@@ -1538,8 +1591,19 @@ export default function BillingDashboard() {
                   <Button variant="outline" size="sm" className="gap-1.5" onClick={() => printInvoiceElement('billing-invoice-paper')}>
                     <Printer className="h-4 w-4" /> Print
                   </Button>
-                  <Button variant="outline" size="sm" className="gap-1.5" onClick={() => handleSendEmail(detailsInvoice)}>
-                    <Mail className="h-4 w-4" /> Email
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5"
+                    disabled={sendingEmailId === detailsInvoice.id}
+                    onClick={() => handleSendEmail(detailsInvoice)}
+                  >
+                    {sendingEmailId === detailsInvoice.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Mail className="h-4 w-4" />
+                    )}
+                    {sendingEmailId === detailsInvoice.id ? 'Sending...' : 'Email'}
                   </Button>
                   <Button variant="outline" size="sm" className="gap-1.5" onClick={() => handleShareInvoice(detailsInvoice)}>
                     <Share2 className="h-4 w-4" /> Share
@@ -1862,6 +1926,69 @@ export default function BillingDashboard() {
               </Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Enter Client Email & Send Invoice Dialog */}
+      <Dialog
+        open={Boolean(emailPromptInvoice)}
+        onOpenChange={(open) => {
+          if (!open && sendingEmailId !== emailPromptInvoice?.id) {
+            setEmailPromptInvoice(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Mail className="h-5 w-5 text-red-500" />
+              Send Invoice Email {emailPromptInvoice?.invoiceNumber || ''}
+            </DialogTitle>
+          </DialogHeader>
+          {emailPromptInvoice && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSendEmail(emailPromptInvoice, emailAddressInput);
+              }}
+              className="space-y-4 pt-2"
+            >
+              <p className="text-sm text-muted-foreground">
+                <strong className="text-foreground">{getMemberFullName(emailPromptInvoice)}</strong> does not have an email address saved yet. Enter their email below to save it and send the PDF invoice immediately.
+              </p>
+              <div className="space-y-1.5">
+                <Label>Client Email Address *</Label>
+                <Input
+                  type="email"
+                  required
+                  autoFocus
+                  placeholder="client@example.com"
+                  value={emailAddressInput}
+                  onChange={(e) => setEmailAddressInput(e.target.value)}
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={sendingEmailId === emailPromptInvoice.id}
+                  onClick={() => setEmailPromptInvoice(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={sendingEmailId === emailPromptInvoice.id}
+                  className="bg-red-600 hover:bg-red-700 text-white gap-1.5"
+                >
+                  {sendingEmailId === emailPromptInvoice.id && (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  )}
+                  {sendingEmailId === emailPromptInvoice.id ? 'Sending...' : 'Save & Send Email'}
+                </Button>
+              </div>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
     </div>

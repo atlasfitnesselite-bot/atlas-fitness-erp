@@ -16,6 +16,7 @@ import { OldDbSyncService } from './old-db-sync.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { UpdateInvoiceDto } from './dto/update-invoice.dto';
 import { PayInvoiceDto } from './dto/pay-invoice.dto';
+import { SendInvoiceEmailDto } from './dto/send-invoice-email.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../rbac/guards/roles.guard';
 import { Roles } from '../rbac/decorators/roles.decorator';
@@ -75,8 +76,15 @@ export class BillingController {
 
   @Roles('OWNER', 'MANAGER', 'RECEPTION')
   @Post('invoices/:id/send-email')
-  sendInvoiceEmail(@Param('id') id: string) {
-    return this.billingService.sendInvoiceEmail(id);
+  sendInvoiceEmail(
+    @Param('id') id: string,
+    @Body() body?: SendInvoiceEmailDto,
+  ) {
+    return this.billingService.sendInvoiceEmail(
+      id,
+      body?.email,
+      body?.saveToMember !== false,
+    );
   }
 
   @Roles('OWNER', 'MANAGER', 'RECEPTION')

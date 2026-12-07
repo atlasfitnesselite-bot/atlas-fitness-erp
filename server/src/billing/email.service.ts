@@ -15,7 +15,8 @@ export class EmailService {
   constructor(private readonly prisma: PrismaService) {}
 
   private resolveLogoAttachment() {
-    const logoPath = resolveAssetFile('atlas-logo.png');
+    const logoPath =
+      resolveAssetFile('atlas-email-logo.png') || resolveAssetFile('atlas-logo.png');
     if (logoPath) {
       return {
         filename: path.basename(logoPath),
@@ -114,9 +115,9 @@ export class EmailService {
       port,
       secure: port === 465,
       auth: { user, pass },
-      connectionTimeout: 8000,
-      greetingTimeout: 8000,
-      socketTimeout: 10000,
+      connectionTimeout: 15000,
+      greetingTimeout: 12000,
+      socketTimeout: 30000,
     });
 
     const branding = resolveCompanyBranding(settings);
@@ -277,20 +278,27 @@ export class EmailService {
     const attachments: any[] = [{ filename, content: pdfBuffer }];
     if (logo) attachments.push(logo);
 
-    await config.transporter.sendMail({
-      from: `"${config.companyName}" <${config.from}>`,
-      to: invoice.member.email,
-      subject: `${gstRate > 0 ? 'Tax Invoice' : 'Payment Receipt'} ${invNo} - ${config.companyName}`,
-      text: `Hello ${memberName},\n\nPlease find attached your ${gstRate > 0 ? 'Tax Invoice' : 'Payment Receipt'} (${invNo}) for ${description}.\nInvoice Date: ${invoiceDateLabel}${dates.hasPlanPeriod ? ` | Plan Period: ${planStartLabel} -> ${validUptoLabel}` : ` | Due Date: ${dueDateLabel}`}\nTotal: INR ${total.toFixed(2)} | Paid: INR ${paid.toFixed(2)} | Balance: INR ${balance.toFixed(2)} | Status: ${invoice.status}.\n\nThank you,\n${config.companyName}`,
-      html: this.wrapHtmlLayout(
-        gstRate > 0 ? 'Tax Invoice' : 'Payment Receipt',
-        `Invoice ${invNo} • ${description}`,
-        bodyHtml,
-        config,
-        Boolean(logo),
-      ),
-      attachments,
-    });
+    try {
+      await config.transporter.sendMail({
+        from: `"${config.companyName}" <${config.from}>`,
+        to: invoice.member.email,
+        subject: `${gstRate > 0 ? 'Tax Invoice' : 'Payment Receipt'} ${invNo} - ${config.companyName}`,
+        text: `Hello ${memberName},\n\nPlease find attached your ${gstRate > 0 ? 'Tax Invoice' : 'Payment Receipt'} (${invNo}) for ${description}.\nInvoice Date: ${invoiceDateLabel}${dates.hasPlanPeriod ? ` | Plan Period: ${planStartLabel} -> ${validUptoLabel}` : ` | Due Date: ${dueDateLabel}`}\nTotal: INR ${total.toFixed(2)} | Paid: INR ${paid.toFixed(2)} | Balance: INR ${balance.toFixed(2)} | Status: ${invoice.status}.\n\nThank you,\n${config.companyName}`,
+        html: this.wrapHtmlLayout(
+          gstRate > 0 ? 'Tax Invoice' : 'Payment Receipt',
+          `Invoice ${invNo} • ${description}`,
+          bodyHtml,
+          config,
+          Boolean(logo),
+        ),
+        attachments,
+      });
+    } catch (err: any) {
+      console.error('Invoice email delivery failed:', err);
+      throw new BadRequestException(
+        err?.response || err?.message || 'Failed to deliver invoice email via SMTP',
+      );
+    }
 
     return { success: true, message: `Invoice sent to ${invoice.member.email}` };
   }

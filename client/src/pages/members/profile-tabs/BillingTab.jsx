@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { format } from 'date-fns';
-import { Receipt, Eye, Download, Printer, Mail } from 'lucide-react';
+import { Receipt, Eye, Download, Printer, Mail, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import InvoiceLivePreview, { printInvoiceElement } from '../../../components/InvoiceLivePreview';
 import {
@@ -23,6 +23,7 @@ const BillingTab = ({ member }) => {
   const [companySettings, setCompanySettings] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [viewInvoice, setViewInvoice] = useState(null);
+  const [sendingEmailId, setSendingEmailId] = useState(null);
 
   useEffect(() => {
     const fetchInvoices = async () => {
@@ -68,14 +69,17 @@ const BillingTab = ({ member }) => {
 
   const handleSendEmail = async (invoice) => {
     try {
-      const res = await api.post(`/api/billing/invoices/${invoice.id}/send-email`);
+      setSendingEmailId(invoice.id);
+      const res = await api.post(`/api/billing/invoices/${invoice.id}/send-email`, {}, { timeout: 45000 });
       toast({ title: 'Email Sent', description: res.data?.message || 'Invoice emailed to member' });
     } catch (error) {
       toast({
         title: 'Email Failed',
-        description: error.response?.data?.message || 'Could not send invoice email',
+        description: error.response?.data?.message || error.message || 'Could not send invoice email',
         variant: 'destructive',
       });
+    } finally {
+      setSendingEmailId(null);
     }
   };
 
@@ -161,9 +165,14 @@ const BillingTab = ({ member }) => {
                           variant="ghost"
                           size="icon"
                           title="Send Email"
+                          disabled={sendingEmailId === invoice.id}
                           onClick={() => handleSendEmail(invoice)}
                         >
-                          <Mail className="h-4 w-4" />
+                          {sendingEmailId === invoice.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Mail className="h-4 w-4" />
+                          )}
                         </Button>
                       </div>
                     </TableCell>
@@ -190,8 +199,19 @@ const BillingTab = ({ member }) => {
                   <Button variant="outline" size="sm" className="gap-1.5" onClick={() => printInvoiceElement('member-invoice-paper')}>
                     <Printer className="h-4 w-4" /> Print
                   </Button>
-                  <Button variant="outline" size="sm" className="gap-1.5" onClick={() => handleSendEmail(viewInvoice)}>
-                    <Mail className="h-4 w-4" /> Email
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5"
+                    disabled={sendingEmailId === viewInvoice.id}
+                    onClick={() => handleSendEmail(viewInvoice)}
+                  >
+                    {sendingEmailId === viewInvoice.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Mail className="h-4 w-4" />
+                    )}
+                    {sendingEmailId === viewInvoice.id ? 'Sending...' : 'Email'}
                   </Button>
                 </div>
               )}

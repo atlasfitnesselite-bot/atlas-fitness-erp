@@ -537,7 +537,9 @@ export declare class BillingService {
             razorpayPaymentId: string | null;
         };
     }>;
-    sendInvoiceEmail(id: string): Promise<{
+    sendInvoiceEmail(id: string, overrideEmail?: string, saveToMember?: boolean): Promise<{
+        email: string;
+        savedToMember: boolean;
         success: boolean;
         message: string;
     }>;

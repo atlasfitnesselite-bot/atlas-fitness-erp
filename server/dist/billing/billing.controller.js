@@ -19,6 +19,7 @@ const old_db_sync_service_1 = require("./old-db-sync.service");
 const create_invoice_dto_1 = require("./dto/create-invoice.dto");
 const update_invoice_dto_1 = require("./dto/update-invoice.dto");
 const pay_invoice_dto_1 = require("./dto/pay-invoice.dto");
+const send_invoice_email_dto_1 = require("./dto/send-invoice-email.dto");
 const passport_1 = require("@nestjs/passport");
 const roles_guard_1 = require("../rbac/guards/roles.guard");
 const roles_decorator_1 = require("../rbac/decorators/roles.decorator");
@@ -54,8 +55,8 @@ let BillingController = class BillingController {
         res.setHeader('Content-Length', buffer.length);
         res.end(buffer);
     }
-    sendInvoiceEmail(id) {
-        return this.billingService.sendInvoiceEmail(id);
+    sendInvoiceEmail(id, body) {
+        return this.billingService.sendInvoiceEmail(id, body?.email, body?.saveToMember !== false);
     }
     payInvoice(id, payInvoiceDto) {
         return this.billingService.payInvoice(id, payInvoiceDto);
@@ -142,8 +143,9 @@ __decorate([
     (0, roles_decorator_1.Roles)('OWNER', 'MANAGER', 'RECEPTION'),
     (0, common_1.Post)('invoices/:id/send-email'),
     __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [String, send_invoice_email_dto_1.SendInvoiceEmailDto]),
     __metadata("design:returntype", void 0)
 ], BillingController.prototype, "sendInvoiceEmail", null);
 __decorate([

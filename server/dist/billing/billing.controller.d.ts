@@ -4,6 +4,7 @@ import { OldDbSyncService } from './old-db-sync.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { UpdateInvoiceDto } from './dto/update-invoice.dto';
 import { PayInvoiceDto } from './dto/pay-invoice.dto';
+import { SendInvoiceEmailDto } from './dto/send-invoice-email.dto';
 export declare class BillingController {
     private readonly billingService;
     private readonly oldDbSyncService;
@@ -374,7 +375,9 @@ export declare class BillingController {
         razorpayPaymentId: string | null;
     }>;
     downloadInvoicePdf(id: string, res: Response): Promise<void>;
-    sendInvoiceEmail(id: string): Promise<{
+    sendInvoiceEmail(id: string, body?: SendInvoiceEmailDto): Promise<{
+        email: string;
+        savedToMember: boolean;
         success: boolean;
         message: string;
     }>;

@@ -642,10 +642,61 @@ export class BillingService {
     return { success: true, message: 'Payment verified successfully', invoice };
   }
 
-  async sendInvoiceEmail(id: string) {
-    const invoice = await this.getInvoiceById(id);
-    const { buffer, filename } = await this.generatePdfBuffer(id);
-    return this.emailService.sendInvoiceEmail(invoice, buffer, filename);
+  async sendInvoiceEmail(
+    id: string,
+    overrideEmail?: string,
+    saveToMember = true,
+  ) {
+    const [invoice, settings] = await Promise.all([
+      this.getInvoiceById(id),
+      this.prisma.companySettings.findFirst(),
+    ]);
+
+    const cleanOverride = overrideEmail?.trim();
+    const targetEmail = cleanOverride || invoice.member?.email?.trim() || '';
+    if (!targetEmail) {
+      throw new BadRequestException(
+        'Member does not have an email address. Please enter a client email to send.',
+      );
+    }
+
+    let savedToMember = false;
+    if (
+      cleanOverride &&
+      saveToMember &&
+      invoice.memberId &&
+      cleanOverride !== invoice.member?.email
+    ) {
+      try {
+        await this.prisma.member.update({
+          where: { id: invoice.memberId },
+          data: { email: cleanOverride },
+        });
+        savedToMember = true;
+      } catch (err: any) {
+        // Ignore unique conflict (P2002) if another profile uses the same email; still send invoice.
+        if (err?.code !== 'P2002') {
+          throw err;
+        }
+      }
+    }
+
+    const buffer = await this.pdfService.generateInvoicePdf(invoice, settings);
+    const filename = `Invoice_${invoice.invoiceNumber || invoice.id.slice(0, 8)}.pdf`;
+    const result = await this.emailService.sendInvoiceEmail(
+      {
+        ...invoice,
+        member: invoice.member ? { ...invoice.member, email: targetEmail } : invoice.member,
+      },
+      buffer,
+      filename,
+    );
+
+    return {
+      ...result,
+      email: targetEmail,
+      savedToMember,
+    };
   }
 
   async verifyRevenuePin(userId: string, pin: string) {

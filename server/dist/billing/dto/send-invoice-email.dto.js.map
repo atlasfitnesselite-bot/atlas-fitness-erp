@@ -1,0 +1,1 @@
+{"version":3,"file":"send-invoice-email.dto.js","sourceRoot":"","sources":["../../../src/billing/dto/send-invoice-email.dto.ts"],"names":[],"mappings":";;;;;;;;;;;;AAAA,qDAAiE;AAEjE,MAAa,mBAAmB;IAG9B,KAAK,CAAU;IAIf,YAAY,CAAW;CACxB;AARD,kDAQC;AALC;IAFC,IAAA,4BAAU,GAAE;IACZ,IAAA,yBAAO,GAAE;;kDACK;AAIf;IAFC,IAAA,4BAAU,GAAE;IACZ,IAAA,2BAAS,GAAE;;yDACW"}
