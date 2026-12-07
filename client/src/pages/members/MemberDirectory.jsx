@@ -22,7 +22,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { CustomSelect } from '@/components/ui/custom-select';
 import RenewPlanDialog from '@/components/RenewPlanDialog';
 import { ImagePreviewDialog } from '@/components/ui/image-preview-dialog';
-import ProtectedAmount from '@/components/ProtectedAmount';
 import { isMemberRenewalDue, evaluateSubscriptionRenewal } from '@/lib/renewalUtils';
 
 const getCallablePhone = (member) => {
@@ -486,16 +485,9 @@ const MemberDirectory = () => {
                                 : 'px-2 py-0.5 text-[11px] whitespace-nowrap border-amber-500/40 bg-amber-500/10 text-amber-400'
                             }
                           >
-                            {pendingDues.dueAmount > 0 ? (
-                              <ProtectedAmount
-                                value={pendingDues.dueAmount}
-                                decimals={2}
-                                prefix="Due "
-                                mask="Due ₹••••"
-                              />
-                            ) : (
-                              `${pendingDues.count} Pending Inv`
-                            )}
+                            {pendingDues.dueAmount > 0
+                              ? `Due ₹${pendingDues.dueAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+                              : `${pendingDues.count} Pending Inv`}
                           </Badge>
                         )}
                       </div>

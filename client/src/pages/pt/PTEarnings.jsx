@@ -182,9 +182,7 @@ export default function PTEarnings() {
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="text-right">
-                        <p className="font-bold text-emerald-500">
-                          <ProtectedAmount prefix="+" value={c.amount} decimals={2} />
-                        </p>
+                        <p className="font-bold text-emerald-500">+{formatInr(c.amount)}</p>
                         <p
                           className={`text-xs font-medium uppercase ${
                             c.status === "PAID" ? "text-emerald-500" : "text-amber-400"

@@ -8,7 +8,6 @@ import { format } from 'date-fns';
 import { Receipt, Eye, Download, Printer, Mail } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import InvoiceLivePreview, { printInvoiceElement } from '../../../components/InvoiceLivePreview';
-import ProtectedAmount, { PinAmountsToggle } from '../../../components/ProtectedAmount';
 import {
   Table,
   TableBody,
@@ -101,9 +100,8 @@ const BillingTab = ({ member }) => {
   return (
     <>
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader>
           <CardTitle>Payment History</CardTitle>
-          <PinAmountsToggle />
         </CardHeader>
         <CardContent>
           <Table>
@@ -128,9 +126,7 @@ const BillingTab = ({ member }) => {
                     <TableCell>
                       {format(new Date(invoice.createdAt), 'MMM dd, yyyy')}
                     </TableCell>
-                    <TableCell>
-                      <ProtectedAmount value={effectiveTotal} decimals={0} />
-                    </TableCell>
+                    <TableCell>₹{Number(effectiveTotal || 0).toLocaleString('en-IN')}</TableCell>
                     <TableCell>
                       {invoice.status === 'PAID' ? (
                         <Badge className="bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20">PAID</Badge>

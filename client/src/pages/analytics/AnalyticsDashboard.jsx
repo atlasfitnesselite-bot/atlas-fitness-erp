@@ -125,6 +125,7 @@ export default function AnalyticsDashboard() {
                                     <ProtectedAmount
                                       value={financialData?.revenueData[financialData.revenueData.length - 1]?.revenue || 0}
                                       decimals={0}
+                                      iconClassName="text-white/90"
                                     />
                                 </h2>
                             </div>

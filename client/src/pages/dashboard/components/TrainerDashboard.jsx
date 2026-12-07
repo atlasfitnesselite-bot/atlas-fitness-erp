@@ -193,7 +193,7 @@ export default function TrainerDashboard() {
               <IndianRupee className="h-4 w-4" />
             </div>
             <div className="text-3xl font-bold">
-              <ProtectedAmount value={dashboardData?.totalEarningsThisMonth || 0} decimals={0} />
+              <ProtectedAmount value={dashboardData?.totalEarningsThisMonth || 0} decimals={0} iconClassName="text-white/90" />
             </div>
           </CardContent>
         </Card>

@@ -442,7 +442,7 @@ export default function ReceptionDashboard() {
               <div key={i.id} className="p-4 border rounded flex justify-between items-center bg-card shadow-sm">
                 <div>
                   <p className="font-semibold">
-                    Invoice #{i.id.slice(0,8).toUpperCase()} - <ProtectedAmount value={i.totalAmount} decimals={2} />
+                    Invoice #{i.id.slice(0,8).toUpperCase()} - ₹{Number(i.totalAmount || 0).toFixed(2)}
                   </p>
                   <p className="text-sm text-muted-foreground">Status: {i.status} | Member ID: {i.memberId}</p>
                 </div>

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../../lib/api';
+import ProtectedAmount, { PinAmountsToggle } from '../../components/ProtectedAmount';
 
 const MODE_OPTIONS = [
   { key: 'monthly', purpose: 'GST', label: 'Monthly (GST)' },
@@ -266,6 +267,7 @@ export default function AuditorReportSection() {
               <Printer className="h-4 w-4" />
               Print
             </Button>
+            <PinAmountsToggle />
           </div>
         </div>
 
@@ -394,22 +396,30 @@ export default function AuditorReportSection() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="p-3.5 rounded-lg border bg-muted/30">
                 <p className="text-xs text-muted-foreground">Total Taxable Revenue</p>
-                <p className="text-lg font-bold">{fmtInr(s.totalTaxableRevenue)}</p>
+                <p className="text-lg font-bold">
+                  <ProtectedAmount value={s.totalTaxableRevenue} decimals={2} />
+                </p>
                 <p className="text-[11px] text-muted-foreground">
-                  Mem: {fmtInr(s.membershipTaxable)} | Cafe: {fmtInr(s.cafeTaxable)}
+                  Mem: <ProtectedAmount value={s.membershipTaxable} decimals={2} showIcon={false} /> | Cafe: <ProtectedAmount value={s.cafeTaxable} decimals={2} showIcon={false} />
                 </p>
               </div>
               <div className="p-3.5 rounded-lg border bg-muted/30">
                 <p className="text-xs text-muted-foreground">Output GST (CGST + SGST)</p>
-                <p className="text-lg font-bold">{fmtInr(s.totalGstLiability)}</p>
+                <p className="text-lg font-bold">
+                  <ProtectedAmount value={s.totalGstLiability} decimals={2} />
+                </p>
                 <p className="text-[11px] text-muted-foreground">
-                  {fmtInr(s.totalCgst)} + {fmtInr(s.totalSgst)}
+                  <ProtectedAmount value={s.totalCgst} decimals={2} showIcon={false} /> + <ProtectedAmount value={s.totalSgst} decimals={2} showIcon={false} />
                 </p>
               </div>
               <div className="p-3.5 rounded-lg border bg-muted/30">
                 <p className="text-xs text-muted-foreground">Actual Collected / Receivable</p>
-                <p className="text-lg font-bold text-green-600">{fmtInr(s.totalCollected)}</p>
-                <p className="text-[11px] text-amber-600">Due: {fmtInr(s.totalReceivable)}</p>
+                <p className="text-lg font-bold text-green-600">
+                  <ProtectedAmount value={s.totalCollected} decimals={2} />
+                </p>
+                <p className="text-[11px] text-amber-600">
+                  Due: <ProtectedAmount value={s.totalReceivable} decimals={2} showIcon={false} />
+                </p>
               </div>
               <div className="p-3.5 rounded-lg border bg-muted/30">
                 <p className="text-xs text-muted-foreground">Net Accrual Profit (Excl. GST)</p>
@@ -418,10 +428,10 @@ export default function AuditorReportSection() {
                     s.netAccrualProfit >= 0 ? 'text-emerald-600' : 'text-red-600'
                   }`}
                 >
-                  {fmtInr(s.netAccrualProfit)}
+                  <ProtectedAmount value={s.netAccrualProfit} decimals={2} />
                 </p>
                 <p className="text-[11px] text-muted-foreground">
-                  Outflow: {fmtInr(s.totalOutflow)}
+                  Outflow: <ProtectedAmount value={s.totalOutflow} decimals={2} showIcon={false} />
                 </p>
               </div>
             </div>

@@ -249,13 +249,13 @@ export default function PayrollDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard 
           title="Total Payroll (Gross)" 
-          value={<ProtectedAmount value={summary.totalGross || 0} decimals={0} />} 
+          value={<ProtectedAmount value={summary.totalGross || 0} decimals={0} iconClassName="text-white/90" />} 
           icon={Banknote} 
           gradientClass="bg-gradient-to-br from-slate-800 to-slate-900 text-white" 
         />
         <StatCard 
           title="Net Payroll" 
-          value={<ProtectedAmount value={summary.totalNet || 0} decimals={0} />} 
+          value={<ProtectedAmount value={summary.totalNet || 0} decimals={0} iconClassName="text-white/90" />} 
           icon={Wallet} 
           gradientClass="bg-gradient-to-br from-red-600 to-rose-700 text-white" 
         />
@@ -336,11 +336,9 @@ export default function PayrollDashboard() {
                     <TableCell className="text-muted-foreground text-sm">
                       {slip.employee?.employeeId || '-'}
                     </TableCell>
-                    <TableCell>
-                      <ProtectedAmount value={slip.grossPay || 0} decimals={0} />
-                    </TableCell>
+                    <TableCell>₹{slip.grossPay?.toLocaleString() || 0}</TableCell>
                     <TableCell className="font-semibold text-foreground">
-                      <ProtectedAmount value={slip.netPay || 0} decimals={0} />
+                      ₹{slip.netPay?.toLocaleString() || 0}
                     </TableCell>
                     <TableCell className="text-center">
                       <Badge 

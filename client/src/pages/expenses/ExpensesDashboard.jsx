@@ -487,7 +487,7 @@ export default function ExpensesDashboard() {
                           </span>
                         </TableCell>
                         <TableCell className="text-right font-semibold whitespace-nowrap">
-                          <ProtectedAmount value={expense.amount} decimals={2} />
+                          {formatCurrency(expense.amount)}
                         </TableCell>
                         <TableCell className="text-right whitespace-nowrap">
                           <div className="inline-flex items-center justify-end gap-1">

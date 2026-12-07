@@ -31,7 +31,6 @@ import {
 } from "lucide-react"
 import ConfigurePayrollDialog from "./ConfigurePayrollDialog"
 import { ImagePreviewDialog } from "@/components/ui/image-preview-dialog"
-import { useRevenuePinStore } from "@/store/useRevenuePinStore"
 
 export default function EmployeeProfile() {
   const { id } = useParams()
@@ -484,21 +483,9 @@ export default function EmployeeProfile() {
                   employeeName={`${employee?.firstName} ${employee?.lastName}`} 
                   onSuccess={fetchEmployeeDetails} 
                 />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    if (revealSalary) {
-                      setRevealSalary(false);
-                    } else if (useRevenuePinStore.getState().unlocked) {
-                      setRevealSalary(true);
-                    } else {
-                      useRevenuePinStore.getState().openModal(() => setRevealSalary(true));
-                    }
-                  }}
-                >
+                <Button variant="outline" size="sm" onClick={() => setRevealSalary(!revealSalary)}>
                   {revealSalary ? <EyeOff className="mr-2 h-4 w-4" /> : <Eye className="mr-2 h-4 w-4" />}
-                  {revealSalary ? "Mask Details" : "Reveal Salaries (PIN)"}
+                  {revealSalary ? "Mask Details" : "Reveal Salaries"}
                 </Button>
               </div>
             </CardHeader>

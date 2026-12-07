@@ -24,27 +24,15 @@ import {
   Coffee, 
   Activity,
   Wrench,
-  CheckSquare,
-  Lock
+  CheckSquare
 } from 'lucide-react';
 import api from '../../lib/api';
 import { format } from 'date-fns';
 import { useAuthStore } from '../../store/useAuthStore';
-import RevenuePinGate from '../../components/RevenuePinGate';
+import ProtectedAmount, { PinAmountsToggle } from '../../components/ProtectedAmount';
 import AuditorReportSection from './AuditorReportSection';
 
 export default function ComprehensiveReports() {
-  return (
-    <RevenuePinGate
-      title="Comprehensive Reports"
-      subtitle="Enter your Revenue PIN to unlock financial summaries, payroll totals, and CSV exports."
-    >
-      {({ lock }) => <ComprehensiveReportsContent onLock={lock} />}
-    </RevenuePinGate>
-  );
-}
-
-function ComprehensiveReportsContent({ onLock }) {
   const { token } = useAuthStore();
   const [timeframe, setTimeframe] = useState('monthly');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
@@ -143,11 +131,7 @@ function ComprehensiveReportsContent({ onLock }) {
           <Button onClick={handleExportCSV} className="gap-2">
             <Download className="w-4 h-4" /> Export CSV
           </Button>
-          {onLock && (
-            <Button variant="outline" size="sm" onClick={onLock} className="gap-1.5">
-              <Lock className="w-3.5 w-3.5" /> Lock Report
-            </Button>
-          )}
+          <PinAmountsToggle />
         </div>
       </div>
 
@@ -163,7 +147,9 @@ function ComprehensiveReportsContent({ onLock }) {
                   <TrendingUp className="h-4 w-4 text-green-500" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">₹{Number(m.revenue || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
+                  <div className="text-2xl font-bold">
+                    <ProtectedAmount value={m.revenue || 0} decimals={2} />
+                  </div>
                 </CardContent>
               </Card>
               <Card>
@@ -172,7 +158,9 @@ function ComprehensiveReportsContent({ onLock }) {
                   <TrendingDown className="h-4 w-4 text-red-500" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">₹{Number(m.expenses || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
+                  <div className="text-2xl font-bold">
+                    <ProtectedAmount value={m.expenses || 0} decimals={2} />
+                  </div>
                 </CardContent>
               </Card>
               <Card>
@@ -181,7 +169,9 @@ function ComprehensiveReportsContent({ onLock }) {
                   <Briefcase className="h-4 w-4 text-orange-500" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">₹{Number(m.payroll || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
+                  <div className="text-2xl font-bold">
+                    <ProtectedAmount value={m.payroll || 0} decimals={2} />
+                  </div>
                 </CardContent>
               </Card>
               <Card className="bg-card text-slate-50">
@@ -190,7 +180,9 @@ function ComprehensiveReportsContent({ onLock }) {
                   <Activity className="h-4 w-4 text-blue-400" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">₹{Number(m.netIncome || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
+                  <div className="text-2xl font-bold">
+                    <ProtectedAmount value={m.netIncome || 0} decimals={2} />
+                  </div>
                 </CardContent>
               </Card>
             </div>

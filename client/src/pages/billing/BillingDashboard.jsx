@@ -8,7 +8,7 @@ import InvoiceLivePreview, {
   printInvoiceElement,
   resolveEffectiveGstRate,
 } from '../../components/InvoiceLivePreview';
-import ProtectedAmount, { PinAmountsToggle } from '../../components/ProtectedAmount';
+import ProtectedAmount from '../../components/ProtectedAmount';
 import { useRevenuePinStore } from '../../store/useRevenuePinStore';
 import RenewPlanDialog from '../../components/RenewPlanDialog';
 import { shouldShowInvoiceRenewButton } from '../../lib/renewalUtils';
@@ -733,7 +733,7 @@ export default function BillingDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              <ProtectedAmount value={totalRevenue} decimals={2} mask="₹ ••••••••" />
+              <ProtectedAmount value={totalRevenue} decimals={2} mask="₹ ••••••••" showIcon={false} />
             </div>
             <p className="text-xs text-muted-foreground">
               {showTotalCollected ? 'Actual paid amounts across all invoices' : 'Click lock icon & enter PIN to view'}
@@ -767,12 +767,9 @@ export default function BillingDashboard() {
       </div>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <div>
-            <CardTitle>Invoices</CardTitle>
-            <CardDescription>View, download PDF, email, or collect payments</CardDescription>
-          </div>
-          <PinAmountsToggle />
+        <CardHeader>
+          <CardTitle>Invoices</CardTitle>
+          <CardDescription>View, download PDF, email, or collect payments</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
@@ -867,12 +864,8 @@ export default function BillingDashboard() {
                           </div>
                         </TableCell>
                         <TableCell className="whitespace-nowrap">{invoice.plan?.name || '-'}</TableCell>
-                        <TableCell className="whitespace-nowrap">
-                          <ProtectedAmount value={total} decimals={2} />
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap">
-                          <ProtectedAmount value={getEffectivePaid(invoice)} decimals={2} />
-                        </TableCell>
+                        <TableCell className="whitespace-nowrap">₹{total.toFixed(2)}</TableCell>
+                        <TableCell className="whitespace-nowrap">₹{getEffectivePaid(invoice).toFixed(2)}</TableCell>
                         <TableCell className="whitespace-nowrap">
                           {invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : 'N/A'}
                         </TableCell>

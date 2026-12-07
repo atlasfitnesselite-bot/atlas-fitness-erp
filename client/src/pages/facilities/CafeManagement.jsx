@@ -6,7 +6,7 @@ import { Coffee, ShoppingBag, TrendingUp, PackageSearch } from "lucide-react"
 import { useAuthStore } from '@/store/useAuthStore'
 import { useToast } from "@/hooks/use-toast"
 import api from '../../lib/api';
-import ProtectedAmount, { PinAmountsToggle } from '@/components/ProtectedAmount';
+import ProtectedAmount from '@/components/ProtectedAmount';
 
 export default function CafeManagement() {
   const { token } = useAuthStore()
@@ -119,7 +119,7 @@ export default function CafeManagement() {
               <div>
                 <p className="text-sm font-medium text-amber-100 mb-1">Today's Sales</p>
                 <h3 className="text-3xl font-bold text-white">
-                  <ProtectedAmount value={todaySales} decimals={2} />
+                  <ProtectedAmount value={todaySales} decimals={2} iconClassName="text-white/90" />
                 </h3>
               </div>
               <div className="h-10 w-10 bg-amber-500/50 rounded-lg flex items-center justify-center">
@@ -159,9 +159,7 @@ export default function CafeManagement() {
                     <p className="text-sm text-slate-600 mt-0.5">{order.quantity}x {order.item?.name}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold text-foreground">
-                      <ProtectedAmount value={order.totalAmount} decimals={2} />
-                    </p>
+                    <p className="font-bold text-foreground">₹{Number(order.totalAmount || 0).toFixed(2)}</p>
                     <span className="text-xs px-2 py-1 rounded-full font-medium bg-emerald-100 text-emerald-700">
                       {order.status}
                     </span>

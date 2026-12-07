@@ -5,8 +5,6 @@ import { useUIStore } from "@/store/useUIStore"
 import { useAuthStore } from "@/store/useAuthStore"
 import { useSocketStore } from "@/store/useSocketStore"
 import { useToast } from "@/hooks/use-toast"
-import { PinAmountsToggle } from "@/components/ProtectedAmount"
-import { useRevenuePinStore } from "@/store/useRevenuePinStore"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -87,9 +85,8 @@ export default function TopNav() {
     }
 
     const handleNewExpense = (data) => {
-      const canSeeAmount = useRevenuePinStore.getState().unlocked
       toast({
-        title: canSeeAmount ? `💸 New Expense: ₹${data.amount}` : '💸 New Expense Recorded',
+        title: `💸 New Expense: ₹${data.amount}`,
         description: data.category || 'Business expense recorded'
       })
       refreshUnread()
@@ -207,7 +204,6 @@ export default function TopNav() {
 
         {/* Action Icons */}
         <div className="flex items-center gap-1.5">
-          <PinAmountsToggle className="h-8 px-2.5 text-xs hidden sm:inline-flex" />
           <Button variant="ghost" size="icon" className="text-muted-foreground">
             <Moon className="h-5 w-5" />
           </Button>

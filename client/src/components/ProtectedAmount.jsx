@@ -24,6 +24,7 @@ export function ProtectedAmount({
   suffix = '',
   mask = '₹ ••••••',
   showIcon = true,
+  iconClassName = 'text-amber-500',
   className = '',
   children,
 }) {
@@ -60,7 +61,7 @@ export function ProtectedAmount({
         {mask}
       </span>
       {showIcon && (
-        <Lock className="h-3.5 w-3.5 text-amber-500 shrink-0 group-hover:scale-110 transition-transform" />
+        <Lock className={`h-3.5 w-3.5 shrink-0 group-hover:scale-110 transition-transform ${iconClassName}`} />
       )}
     </button>
   );

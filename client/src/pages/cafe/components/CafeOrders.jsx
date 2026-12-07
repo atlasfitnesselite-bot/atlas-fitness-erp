@@ -10,7 +10,6 @@ import { CustomSelect } from '@/components/ui/custom-select';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Search, Eye, CreditCard, Printer } from 'lucide-react';
-import ProtectedAmount, { PinAmountsToggle } from '@/components/ProtectedAmount';
 
 export default function CafeOrders() {
   const { toast } = useToast();
@@ -70,12 +69,9 @@ export default function CafeOrders() {
 
   return (
     <Card className="border-border">
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <div>
-          <CardTitle>Cafeteria Orders &amp; Billing</CardTitle>
-          <CardDescription>All cafe orders with GST breakdown, payment status, and receipts</CardDescription>
-        </div>
-        <PinAmountsToggle />
+      <CardHeader>
+        <CardTitle>Cafeteria Orders &amp; Billing</CardTitle>
+        <CardDescription>All cafe orders with GST breakdown, payment status, and receipts</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col sm:flex-row justify-between gap-3 mb-4">
@@ -136,9 +132,9 @@ export default function CafeOrders() {
                       )}
                     </TableCell>
                     <TableCell>{ord.items?.length || 0}</TableCell>
-                    <TableCell><ProtectedAmount value={ord.gstAmount || 0} decimals={2} /></TableCell>
-                    <TableCell><ProtectedAmount value={ord.totalAmount || 0} decimals={2} /></TableCell>
-                    <TableCell><ProtectedAmount value={ord.paidAmount || 0} decimals={2} /></TableCell>
+                    <TableCell>₹{Number(ord.gstAmount || 0).toFixed(2)}</TableCell>
+                    <TableCell>₹{Number(ord.totalAmount || 0).toFixed(2)}</TableCell>
+                    <TableCell>₹{Number(ord.paidAmount || 0).toFixed(2)}</TableCell>
                     <TableCell>
                       <Badge
                         variant={ord.paymentStatus === 'PAID' ? 'default' : 'secondary'}
