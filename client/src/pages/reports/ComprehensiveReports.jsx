@@ -24,14 +24,27 @@ import {
   Coffee, 
   Activity,
   Wrench,
-  CheckSquare
+  CheckSquare,
+  Lock
 } from 'lucide-react';
 import api from '../../lib/api';
 import { format } from 'date-fns';
 import { useAuthStore } from '../../store/useAuthStore';
+import RevenuePinGate from '../../components/RevenuePinGate';
 import AuditorReportSection from './AuditorReportSection';
 
 export default function ComprehensiveReports() {
+  return (
+    <RevenuePinGate
+      title="Comprehensive Reports"
+      subtitle="Enter your Revenue PIN to unlock financial summaries, payroll totals, and CSV exports."
+    >
+      {({ lock }) => <ComprehensiveReportsContent onLock={lock} />}
+    </RevenuePinGate>
+  );
+}
+
+function ComprehensiveReportsContent({ onLock }) {
   const { token } = useAuthStore();
   const [timeframe, setTimeframe] = useState('monthly');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
@@ -130,6 +143,11 @@ export default function ComprehensiveReports() {
           <Button onClick={handleExportCSV} className="gap-2">
             <Download className="w-4 h-4" /> Export CSV
           </Button>
+          {onLock && (
+            <Button variant="outline" size="sm" onClick={onLock} className="gap-1.5">
+              <Lock className="w-3.5 w-3.5" /> Lock Report
+            </Button>
+          )}
         </div>
       </div>
 

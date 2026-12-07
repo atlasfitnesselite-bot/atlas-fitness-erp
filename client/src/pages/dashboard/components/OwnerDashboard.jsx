@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Users, IndianRupee, UserCheck, Dumbbell, Coffee, UserPlus, AlertTriangle, Fingerprint, PenTool, Package, Sparkles, Clock, Bell, Cake, Activity, PhoneCall } from 'lucide-react';
 import Chart from 'react-apexcharts';
+import ProtectedAmount from '@/components/ProtectedAmount';
 
 export default function OwnerDashboard() {
   const navigate = useNavigate();
@@ -228,7 +229,9 @@ export default function OwnerDashboard() {
             <div className="flex justify-between items-start">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Today's Revenue</p>
-                <h3 className="text-2xl font-bold text-emerald-400 mt-2">₹{data.todayRevenue.toLocaleString()}</h3>
+                <h3 className="text-2xl font-bold text-emerald-400 mt-2">
+                  <ProtectedAmount value={data.todayRevenue} decimals={0} />
+                </h3>
               </div>
               <div className="p-3 bg-emerald-500/10 rounded-lg">
                 <IndianRupee className="w-5 h-5 text-emerald-500" />
@@ -300,7 +303,9 @@ export default function OwnerDashboard() {
             <div className="flex justify-between items-start">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Cafe Sales Today</p>
-                <h3 className="text-xl font-bold text-orange-400 mt-2">₹{data.cafeSalesToday.toLocaleString()}</h3>
+                <h3 className="text-xl font-bold text-orange-400 mt-2">
+                  <ProtectedAmount value={data.cafeSalesToday} decimals={0} />
+                </h3>
               </div>
               <Coffee className="w-5 h-5 text-orange-500" />
             </div>

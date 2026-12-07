@@ -525,6 +525,18 @@ export class BillingService {
       if (!match) throw new BadRequestException('Incorrect PIN');
       return { valid: true };
     }
+    const ownerWithPin = await this.prisma.employee.findFirst({
+      where: {
+        hashedPin: { not: null },
+        user: { userRoles: { some: { role: { name: 'OWNER' } } } },
+      },
+      select: { hashedPin: true },
+    });
+    if (ownerWithPin?.hashedPin) {
+      const match = await bcrypt.compare(String(pin), ownerWithPin.hashedPin);
+      if (!match) throw new BadRequestException('Incorrect PIN');
+      return { valid: true };
+    }
     if (String(pin) !== '0000') {
       throw new BadRequestException('Incorrect PIN');
     }

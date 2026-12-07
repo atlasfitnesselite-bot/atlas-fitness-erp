@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Lock, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
-import { toast } from 'sonner';
+import { useToast } from '@/hooks/use-toast';
 import api from '../lib/api';
+import { useAuthStore } from '../store/useAuthStore';
 
 /**
  * Reusable Revenue PIN gate for sensitive financial reports.
@@ -16,34 +17,41 @@ export default function RevenuePinGate({
   subtitle = 'Enter your Revenue PIN to unlock and view financial details.',
   children,
 }) {
+  const { toast } = useToast();
+  const hasRole = useAuthStore((s) => s.hasRole);
+  const canChangePin = hasRole('OWNER') || hasRole('MANAGER');
   const [unlocked, setUnlocked] = useState(false);
   const [pinMode, setPinMode] = useState('VERIFY'); // VERIFY | CHANGE
   const [pinInput, setPinInput] = useState('');
   const [newPinInput, setNewPinInput] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const lock = () => {
     setUnlocked(false);
     setPinInput('');
     setNewPinInput('');
+    setErrorMsg('');
     setPinMode('VERIFY');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!pinInput.trim()) {
-      toast.error('Please enter your PIN');
+      setErrorMsg('Please enter your PIN.');
+      toast({ title: 'PIN Required', description: 'Please enter your PIN', variant: 'destructive' });
       return;
     }
 
     setSubmitting(true);
+    setErrorMsg('');
     try {
       if (pinMode === 'CHANGE') {
         await api.post('/api/billing/change-pin', {
           currentPin: pinInput,
           newPin: newPinInput,
         });
-        toast.success('PIN updated successfully. Use your new PIN to unlock.');
+        toast({ title: 'PIN Updated', description: 'PIN updated successfully. Use your new PIN to unlock.' });
         setPinMode('VERIFY');
         setPinInput('');
         setNewPinInput('');
@@ -53,7 +61,10 @@ export default function RevenuePinGate({
         setUnlocked(true);
       }
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Incorrect PIN. Please try again.');
+      const rawMsg = error.response?.data?.message || 'Incorrect PIN. Please try again.';
+      const msg = Array.isArray(rawMsg) ? rawMsg.join(', ') : rawMsg;
+      setErrorMsg(msg);
+      toast({ title: 'Invalid PIN', description: msg, variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }
@@ -115,6 +126,10 @@ export default function RevenuePinGate({
               </div>
             )}
 
+            {errorMsg && (
+              <p className="text-xs font-medium text-red-500">{errorMsg}</p>
+            )}
+
             <Button
               type="submit"
               disabled={submitting}
@@ -135,19 +150,21 @@ export default function RevenuePinGate({
               )}
             </Button>
 
-            <div className="text-center pt-1">
-              <button
-                type="button"
-                className="text-xs text-muted-foreground hover:text-foreground underline"
-                onClick={() => {
-                  setPinMode((m) => (m === 'CHANGE' ? 'VERIFY' : 'CHANGE'));
-                  setPinInput('');
-                  setNewPinInput('');
-                }}
-              >
-                {pinMode === 'CHANGE' ? 'Back to Unlock' : 'Change Revenue PIN'}
-              </button>
-            </div>
+            {canChangePin && (
+              <div className="text-center pt-1">
+                <button
+                  type="button"
+                  className="text-xs text-muted-foreground hover:text-foreground underline"
+                  onClick={() => {
+                    setPinMode((m) => (m === 'CHANGE' ? 'VERIFY' : 'CHANGE'));
+                    setPinInput('');
+                    setNewPinInput('');
+                  }}
+                >
+                  {pinMode === 'CHANGE' ? 'Back to Unlock' : 'Change Revenue PIN'}
+                </button>
+              </div>
+            )}
           </form>
         </CardContent>
       </Card>

@@ -4,6 +4,7 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { toast } from 'sonner'
 import api from '../../lib/api';
 import SalarySlipDialog from './SalarySlipDialog'
+import ProtectedAmount, { PinAmountsToggle } from '@/components/ProtectedAmount'
 
 import {
   Card,
@@ -205,6 +206,7 @@ export default function PayrollDashboard() {
           <p className="text-muted-foreground mt-1">Manage salary slips, generate payroll, and track payments</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3 items-center">
+          <PinAmountsToggle />
           <div className="w-full sm:w-[150px]">
             <Select value={filterMonth.toString()} onValueChange={(val) => setFilterMonth(parseInt(val))}>
               <SelectTrigger>
@@ -247,13 +249,13 @@ export default function PayrollDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard 
           title="Total Payroll (Gross)" 
-          value={`₹${summary.totalGross?.toLocaleString() || 0}`} 
+          value={<ProtectedAmount value={summary.totalGross || 0} decimals={0} />} 
           icon={Banknote} 
           gradientClass="bg-gradient-to-br from-slate-800 to-slate-900 text-white" 
         />
         <StatCard 
           title="Net Payroll" 
-          value={`₹${summary.totalNet?.toLocaleString() || 0}`} 
+          value={<ProtectedAmount value={summary.totalNet || 0} decimals={0} />} 
           icon={Wallet} 
           gradientClass="bg-gradient-to-br from-red-600 to-rose-700 text-white" 
         />
@@ -334,9 +336,11 @@ export default function PayrollDashboard() {
                     <TableCell className="text-muted-foreground text-sm">
                       {slip.employee?.employeeId || '-'}
                     </TableCell>
-                    <TableCell>₹{slip.grossPay?.toLocaleString() || 0}</TableCell>
+                    <TableCell>
+                      <ProtectedAmount value={slip.grossPay || 0} decimals={0} />
+                    </TableCell>
                     <TableCell className="font-semibold text-foreground">
-                      ₹{slip.netPay?.toLocaleString() || 0}
+                      <ProtectedAmount value={slip.netPay || 0} decimals={0} />
                     </TableCell>
                     <TableCell className="text-center">
                       <Badge 

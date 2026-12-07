@@ -22,6 +22,7 @@ import {
 import MyUpcomingShifts from "./MyUpcomingShifts"
 import EmployeeSelfServiceWidget from "@/components/EmployeeSelfServiceWidget"
 import { Badge } from "@/components/ui/badge"
+import ProtectedAmount from "@/components/ProtectedAmount"
 
 export default function ReceptionDashboard() {
   const navigate = useNavigate()
@@ -258,7 +259,9 @@ export default function ReceptionDashboard() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-foreground">₹{(receptionStats.todayPayments?.total || 0).toLocaleString('en-IN')}</div>
+              <div className="text-2xl font-bold text-foreground">
+                <ProtectedAmount value={receptionStats.todayPayments?.total || 0} decimals={0} />
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -438,7 +441,9 @@ export default function ReceptionDashboard() {
             {invoices.filter(i => i.status === 'PENDING' || i.status === 'OVERDUE').map(i => (
               <div key={i.id} className="p-4 border rounded flex justify-between items-center bg-card shadow-sm">
                 <div>
-                  <p className="font-semibold">Invoice #{i.id.slice(0,8).toUpperCase()} - ₹{i.totalAmount}</p>
+                  <p className="font-semibold">
+                    Invoice #{i.id.slice(0,8).toUpperCase()} - <ProtectedAmount value={i.totalAmount} decimals={2} />
+                  </p>
                   <p className="text-sm text-muted-foreground">Status: {i.status} | Member ID: {i.memberId}</p>
                 </div>
                 <Button onClick={() => handlePayInvoice(i.id)}>Process Payment (Cash)</Button>

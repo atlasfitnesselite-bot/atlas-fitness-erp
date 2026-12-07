@@ -6,13 +6,18 @@ import { useAuthStore } from '../../store/useAuthStore';
 import api from '../../lib/api';
 import { useToast } from '../../hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../components/ui/card';
-import { Activity, Users, TrendingUp, IndianRupee, Star, Target } from 'lucide-react';
+import { Button } from '../../components/ui/button';
+import { Activity, Users, TrendingUp, IndianRupee, Star, Target, Lock } from 'lucide-react';
+import ProtectedAmount from '../../components/ProtectedAmount';
+import { useRevenuePinStore } from '../../store/useRevenuePinStore';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
 
 export default function AnalyticsDashboard() {
     const { user, token } = useAuthStore();
     const { toast } = useToast();
+    const pinUnlocked = useRevenuePinStore((s) => s.unlocked);
+    const openPinModal = useRevenuePinStore((s) => s.openModal);
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
 
@@ -117,7 +122,10 @@ export default function AnalyticsDashboard() {
                             </div>
                             <div className="flex items-baseline space-x-2">
                                 <h2 className="text-3xl font-bold">
-                                    ₹{financialData?.revenueData[financialData.revenueData.length - 1]?.revenue?.toLocaleString() || 0}
+                                    <ProtectedAmount
+                                      value={financialData?.revenueData[financialData.revenueData.length - 1]?.revenue || 0}
+                                      decimals={0}
+                                    />
                                 </h2>
                             </div>
                             <p className="text-xs text-green-100 mt-1">This month's revenue</p>
@@ -128,6 +136,22 @@ export default function AnalyticsDashboard() {
 
             {/* Financial Charts - OWNER ONLY */}
             {isOwner && financialData && (
+              !pinUnlocked ? (
+                <Card className="bg-card shadow-sm border-border">
+                  <CardContent className="p-8 flex flex-col items-center justify-center text-center gap-3">
+                    <div className="h-10 w-10 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-500">
+                      <Lock className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-semibold text-foreground">Revenue &amp; Cafe Profit Charts Locked</h3>
+                      <p className="text-xs text-muted-foreground mt-1">Enter your Revenue PIN to inspect monthly revenue and cafe profit figures.</p>
+                    </div>
+                    <Button variant="outline" size="sm" onClick={() => openPinModal()} className="gap-1.5 border-amber-500/40 text-amber-500 hover:bg-amber-500/10">
+                      <Lock className="h-3.5 w-3.5" /> Enter PIN to View Charts
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <Card className="bg-card shadow-sm border-border">
                         <CardHeader>
@@ -169,6 +193,7 @@ export default function AnalyticsDashboard() {
                         </CardContent>
                     </Card>
                 </div>
+              )
             )}
 
             {/* Operational & Growth Charts */}

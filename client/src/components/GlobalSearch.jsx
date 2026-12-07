@@ -20,6 +20,7 @@ import {
   Receipt
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
+import ProtectedAmount from "@/components/ProtectedAmount"
 import {
   CommandDialog,
   CommandEmpty,
@@ -192,7 +193,7 @@ export default function GlobalSearch() {
                 <Receipt className="mr-2 h-4 w-4 text-rose-500" />
                 <div className="flex justify-between w-full items-center">
                   <span>{inv.invoiceNumber || inv.transactionReference || 'Invoice'} - {inv.member?.firstName} {inv.member?.lastName && inv.member.lastName !== '-' ? inv.member.lastName : ''}</span>
-                  <span className="text-xs font-semibold">₹{inv.amount}</span>
+                  <ProtectedAmount value={inv.amount} decimals={0} className="text-xs font-semibold" mask="₹••••" />
                 </div>
               </CommandItem>
             ))}

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { format, isToday, isFuture } from "date-fns"
 import MyUpcomingShifts from "./MyUpcomingShifts"
+import ProtectedAmount from "@/components/ProtectedAmount"
 
 export default function TrainerDashboard() {
   const { user, token } = useAuthStore()
@@ -191,7 +192,9 @@ export default function TrainerDashboard() {
               <p className="text-sm font-medium">Earnings (Month)</p>
               <IndianRupee className="h-4 w-4" />
             </div>
-            <div className="text-3xl font-bold">₹{dashboardData?.totalEarningsThisMonth || 0}</div>
+            <div className="text-3xl font-bold">
+              <ProtectedAmount value={dashboardData?.totalEarningsThisMonth || 0} decimals={0} />
+            </div>
           </CardContent>
         </Card>
       </div>

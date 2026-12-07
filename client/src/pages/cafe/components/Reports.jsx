@@ -5,6 +5,7 @@ import { useToast } from "@/hooks/use-toast"
 import { IndianRupee, ShoppingBag, TrendingUp } from "lucide-react"
 import api from '../../../lib/api';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import ProtectedAmount, { PinAmountsToggle } from '@/components/ProtectedAmount'
 
 export default function Reports() {
   const { token } = useAuthStore()
@@ -56,13 +57,18 @@ export default function Reports() {
 
   return (
     <div className="space-y-6">
+      <div className="flex justify-end">
+        <PinAmountsToggle />
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="bg-card border-border">
           <CardContent className="p-6">
             <div className="flex justify-between items-start">
               <div>
                 <p className="text-sm font-medium text-muted-foreground mb-1">Total Sales</p>
-                <h3 className="text-3xl font-bold text-foreground">₹{totalSales.toFixed(2)}</h3>
+                <h3 className="text-3xl font-bold text-foreground">
+                  <ProtectedAmount value={totalSales} decimals={2} />
+                </h3>
               </div>
               <div className="h-10 w-10 bg-emerald-100 text-emerald-600 rounded-lg flex items-center justify-center">
                 <IndianRupee className="h-5 w-5" />
@@ -91,7 +97,10 @@ export default function Reports() {
               <div>
                 <p className="text-sm font-medium text-muted-foreground mb-1">Avg Order Value</p>
                 <h3 className="text-3xl font-bold text-foreground">
-                  ${totalOrders > 0 ? (totalSales / totalOrders).toFixed(2) : '0.00'}
+                  <ProtectedAmount
+                    value={totalOrders > 0 ? totalSales / totalOrders : 0}
+                    decimals={2}
+                  />
                 </h3>
               </div>
               <div className="h-10 w-10 bg-red-100 text-red-600 rounded-lg flex items-center justify-center">

@@ -135,7 +135,6 @@ export class BillingController {
     return this.billingService.deleteInvoice(id);
   }
 
-  @Roles('OWNER', 'MANAGER')
   @Post('verify-pin')
   verifyPin(@Req() req: { user: { id: string } }, @Body('pin') pin: string) {
     return this.billingService.verifyRevenuePin(req.user.id, pin);

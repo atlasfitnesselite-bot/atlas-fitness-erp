@@ -10,6 +10,7 @@ import { CheckCircle2, ClipboardList, CalendarRange, IndianRupee, Loader2, Plus 
 import api from '../lib/api';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
+import ProtectedAmount, { PinAmountsToggle } from './ProtectedAmount';
 
 export default function EmployeeSelfServiceWidget() {
   const [tasks, setTasks] = useState([]);
@@ -212,6 +213,7 @@ export default function EmployeeSelfServiceWidget() {
                 {latestSlip ? `${latestSlip.month}/${latestSlip.year}` : 'Monthly payroll summary'}
               </CardDescription>
             </div>
+            <PinAmountsToggle />
           </div>
         </CardHeader>
         <CardContent>
@@ -225,7 +227,9 @@ export default function EmployeeSelfServiceWidget() {
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Base Salary:</span>
-                <span className="font-medium">₹{Number(latestSlip.baseSalary || 0).toFixed(2)}</span>
+                <span className="font-medium">
+                  <ProtectedAmount value={latestSlip.baseSalary || 0} decimals={2} />
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Working / Leave Days:</span>
@@ -234,29 +238,37 @@ export default function EmployeeSelfServiceWidget() {
               <div className="flex justify-between text-emerald-600">
                 <span>Allowances + OT + Comm:</span>
                 <span>
-                  +₹
-                  {(
-                    Number(latestSlip.standardAllowances || 0) +
-                    Number(latestSlip.overtimePay || 0) +
-                    Number(latestSlip.ptCommission || 0) +
-                    Number(latestSlip.bonuses || 0)
-                  ).toFixed(2)}
+                  <ProtectedAmount
+                    prefix="+"
+                    value={
+                      Number(latestSlip.standardAllowances || 0) +
+                      Number(latestSlip.overtimePay || 0) +
+                      Number(latestSlip.ptCommission || 0) +
+                      Number(latestSlip.bonuses || 0)
+                    }
+                    decimals={2}
+                  />
                 </span>
               </div>
               <div className="flex justify-between text-red-500">
                 <span>Deductions &amp; LOP:</span>
                 <span>
-                  -₹
-                  {(
-                    Number(latestSlip.standardDeductions || 0) +
-                    Number(latestSlip.latePenalties || 0) +
-                    Number(latestSlip.otherPenalties || 0)
-                  ).toFixed(2)}
+                  <ProtectedAmount
+                    prefix="-"
+                    value={
+                      Number(latestSlip.standardDeductions || 0) +
+                      Number(latestSlip.latePenalties || 0) +
+                      Number(latestSlip.otherPenalties || 0)
+                    }
+                    decimals={2}
+                  />
                 </span>
               </div>
               <div className="flex justify-between font-bold text-base border-t border-border pt-2 mt-1">
                 <span>Net Pay:</span>
-                <span>₹{Number(latestSlip.netPay || 0).toFixed(2)}</span>
+                <span>
+                  <ProtectedAmount value={latestSlip.netPay || 0} decimals={2} />
+                </span>
               </div>
               <div className="pt-1 flex justify-end">
                 <Badge variant={latestSlip.status === 'PAID' ? 'default' : 'secondary'}>

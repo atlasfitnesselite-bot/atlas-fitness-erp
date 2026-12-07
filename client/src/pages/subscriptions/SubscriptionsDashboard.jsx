@@ -4,6 +4,7 @@ import api from '../../lib/api';
 import { matchesSearchQuery } from '../../lib/searchUtils';
 import { useAuthStore } from '@/store/useAuthStore';
 import { toast } from 'sonner';
+import ProtectedAmount, { PinAmountsToggle } from '../../components/ProtectedAmount';
 import { 
   Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter 
 } from '@/components/ui/card';
@@ -457,6 +458,7 @@ export default function SubscriptionsDashboard() {
                   </CardDescription>
                 </div>
                 <div className="flex flex-wrap gap-3">
+                  <PinAmountsToggle />
                   <div className="relative">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input 
@@ -744,7 +746,10 @@ export default function SubscriptionsDashboard() {
                         </TableCell>
                         <TableCell>{getStatusBadge(sub)}</TableCell>
                         <TableCell className="font-medium">
-                          ₹{(sub.paymentAmount ?? sub.plan?.price ?? 0).toLocaleString('en-IN')}
+                          <ProtectedAmount
+                            value={sub.paymentAmount ?? sub.plan?.price ?? 0}
+                            decimals={0}
+                          />
                           {sub.paymentMethod && (
                             <div className="text-[10px] text-muted-foreground mt-0.5 uppercase">{sub.paymentMethod}</div>
                           )}

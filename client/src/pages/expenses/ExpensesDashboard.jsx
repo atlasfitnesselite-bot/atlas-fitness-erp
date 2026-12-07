@@ -1,6 +1,7 @@
 import { CustomSelect } from '@/components/ui/custom-select';
 import React, { useState, useEffect, useMemo } from "react";
 import api from '../../lib/api';
+import ProtectedAmount, { PinAmountsToggle } from '@/components/ProtectedAmount';
 import {
   Plus,
   IndianRupee,
@@ -261,6 +262,7 @@ export default function ExpensesDashboard() {
           </p>
         </div>
         <div className="flex items-center space-x-2">
+          <PinAmountsToggle />
           <Button onClick={openCreateModal}>
             <Plus className="mr-2 h-4 w-4" />
             Record Expense
@@ -274,7 +276,9 @@ export default function ExpensesDashboard() {
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Expenses</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(stats.total)}</div>
+            <div className="text-2xl font-bold">
+              <ProtectedAmount value={stats.total} decimals={2} />
+            </div>
           </CardContent>
         </Card>
         <Card>
@@ -282,7 +286,9 @@ export default function ExpensesDashboard() {
             <CardTitle className="text-sm font-medium text-muted-foreground">This Month</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-rose-400">{formatCurrency(stats.thisMonth)}</div>
+            <div className="text-2xl font-bold text-rose-400">
+              <ProtectedAmount value={stats.thisMonth} decimals={2} />
+            </div>
           </CardContent>
         </Card>
         <Card>
@@ -481,7 +487,7 @@ export default function ExpensesDashboard() {
                           </span>
                         </TableCell>
                         <TableCell className="text-right font-semibold whitespace-nowrap">
-                          {formatCurrency(expense.amount)}
+                          <ProtectedAmount value={expense.amount} decimals={2} />
                         </TableCell>
                         <TableCell className="text-right whitespace-nowrap">
                           <div className="inline-flex items-center justify-end gap-1">

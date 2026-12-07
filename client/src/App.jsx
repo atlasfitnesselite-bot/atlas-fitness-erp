@@ -11,6 +11,7 @@ import NotFound from './pages/NotFound'
 import Forbidden from './pages/Forbidden'
 import ServerError from './pages/ServerError'
 import { Toaster } from './components/ui/toaster'
+import RevenuePinModalHost from './components/RevenuePinModalHost'
 
 const Profile = lazy(() => import('./pages/profile/Profile'))
 const Settings = lazy(() => import('./pages/settings/Settings'))
@@ -408,6 +409,7 @@ function App() {
         </Routes>
       </Suspense>
       <Toaster />
+      <RevenuePinModalHost />
     </BrowserRouter>
   )
 }

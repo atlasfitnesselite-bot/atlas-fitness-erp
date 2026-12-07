@@ -6,6 +6,7 @@ import { Coffee, ShoppingBag, TrendingUp, PackageSearch } from "lucide-react"
 import { useAuthStore } from '@/store/useAuthStore'
 import { useToast } from "@/hooks/use-toast"
 import api from '../../lib/api';
+import ProtectedAmount, { PinAmountsToggle } from '@/components/ProtectedAmount';
 
 export default function CafeManagement() {
   const { token } = useAuthStore()
@@ -78,6 +79,7 @@ export default function CafeManagement() {
           <p className="text-sm text-muted-foreground mt-1">Manage cafe orders, inventory, and point of sale.</p>
         </div>
         <div className="flex gap-3">
+          <PinAmountsToggle />
           <Button onClick={() => setShowOrderForm(!showOrderForm)} className="bg-amber-600 hover:bg-amber-700 text-white flex gap-2">
             <ShoppingBag className="h-4 w-4" /> {showOrderForm ? 'Cancel' : 'New Order'}
           </Button>
@@ -116,7 +118,9 @@ export default function CafeManagement() {
             <div className="flex justify-between items-start">
               <div>
                 <p className="text-sm font-medium text-amber-100 mb-1">Today's Sales</p>
-                <h3 className="text-3xl font-bold text-white">₹{todaySales.toFixed(2)}</h3>
+                <h3 className="text-3xl font-bold text-white">
+                  <ProtectedAmount value={todaySales} decimals={2} />
+                </h3>
               </div>
               <div className="h-10 w-10 bg-amber-500/50 rounded-lg flex items-center justify-center">
                 <Coffee className="h-5 w-5" />
@@ -155,7 +159,9 @@ export default function CafeManagement() {
                     <p className="text-sm text-slate-600 mt-0.5">{order.quantity}x {order.item?.name}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold text-foreground">₹{order.totalAmount.toFixed(2)}</p>
+                    <p className="font-bold text-foreground">
+                      <ProtectedAmount value={order.totalAmount} decimals={2} />
+                    </p>
                     <span className="text-xs px-2 py-1 rounded-full font-medium bg-emerald-100 text-emerald-700">
                       {order.status}
                     </span>

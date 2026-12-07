@@ -6,6 +6,7 @@ import api from "../../lib/api"
 import { IndianRupee, Clock, CheckCircle, Loader2, Check } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
+import ProtectedAmount, { PinAmountsToggle } from "@/components/ProtectedAmount"
 
 const formatInr = (val) =>
   `₹${Number(val || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -86,22 +87,26 @@ export default function PTEarnings() {
           <p className="text-muted-foreground">Track trainer commissions, pending payouts, and paid settlements.</p>
         </div>
         {isAdmin && (
-          <div className="w-full sm:w-64">
-            <Select value={selectedTrainerId} onValueChange={setSelectedTrainerId}>
-              <SelectTrigger className="bg-card border-border">
-                <SelectValue placeholder="Filter by Trainer" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">All Trainers (Overall)</SelectItem>
-                {trainers.map((t) => (
-                  <SelectItem key={t.id} value={t.id.toString()}>
-                    {t.firstName} {t.lastName && t.lastName !== "-" ? t.lastName : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <PinAmountsToggle />
+            <div className="w-full sm:w-64">
+              <Select value={selectedTrainerId} onValueChange={setSelectedTrainerId}>
+                <SelectTrigger className="bg-card border-border">
+                  <SelectValue placeholder="Filter by Trainer" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">All Trainers (Overall)</SelectItem>
+                  {trainers.map((t) => (
+                    <SelectItem key={t.id} value={t.id.toString()}>
+                      {t.firstName} {t.lastName && t.lastName !== "-" ? t.lastName : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         )}
+        {!isAdmin && <PinAmountsToggle />}
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -111,7 +116,9 @@ export default function PTEarnings() {
             <IndianRupee className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatInr(summary.totalEarned)}</div>
+            <div className="text-2xl font-bold">
+              <ProtectedAmount value={summary.totalEarned} decimals={2} />
+            </div>
             <p className="text-xs text-muted-foreground">Lifetime PT commission earnings</p>
           </CardContent>
         </Card>
@@ -122,7 +129,9 @@ export default function PTEarnings() {
             <Clock className="h-4 w-4 text-amber-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-amber-500">{formatInr(summary.totalPending)}</div>
+            <div className="text-2xl font-bold text-amber-500">
+              <ProtectedAmount value={summary.totalPending} decimals={2} />
+            </div>
             <p className="text-xs text-muted-foreground">Awaiting payout settlement</p>
           </CardContent>
         </Card>
@@ -133,7 +142,9 @@ export default function PTEarnings() {
             <CheckCircle className="h-4 w-4 text-emerald-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-emerald-500">{formatInr(summary.totalPaid)}</div>
+            <div className="text-2xl font-bold text-emerald-500">
+              <ProtectedAmount value={summary.totalPaid} decimals={2} />
+            </div>
             <p className="text-xs text-muted-foreground">Successfully settled</p>
           </CardContent>
         </Card>
@@ -171,7 +182,9 @@ export default function PTEarnings() {
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="text-right">
-                        <p className="font-bold text-emerald-500">+{formatInr(c.amount)}</p>
+                        <p className="font-bold text-emerald-500">
+                          <ProtectedAmount prefix="+" value={c.amount} decimals={2} />
+                        </p>
                         <p
                           className={`text-xs font-medium uppercase ${
                             c.status === "PAID" ? "text-emerald-500" : "text-amber-400"

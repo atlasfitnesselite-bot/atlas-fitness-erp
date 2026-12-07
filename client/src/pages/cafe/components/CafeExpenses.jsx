@@ -9,6 +9,7 @@ import { Loader2, Plus, Receipt } from 'lucide-react';
 import api from '../../../lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { format } from 'date-fns';
+import ProtectedAmount, { PinAmountsToggle } from '@/components/ProtectedAmount';
 
 export default function CafeExpenses() {
   const { token } = useAuthStore();
@@ -138,10 +139,11 @@ export default function CafeExpenses() {
       </Card>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <Receipt className="h-5 w-5" /> Expense History
           </CardTitle>
+          <PinAmountsToggle />
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -168,7 +170,7 @@ export default function CafeExpenses() {
                         </span>
                       </td>
                       <td className="px-6 py-4 text-right font-bold text-red-500">
-                        -₹{Number(expense.amount).toFixed(2)}
+                        <ProtectedAmount prefix="-" value={expense.amount} decimals={2} />
                       </td>
                     </tr>
                   ))}

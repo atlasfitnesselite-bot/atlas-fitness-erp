@@ -31,6 +31,7 @@ import {
 } from "lucide-react"
 import ConfigurePayrollDialog from "./ConfigurePayrollDialog"
 import { ImagePreviewDialog } from "@/components/ui/image-preview-dialog"
+import { useRevenuePinStore } from "@/store/useRevenuePinStore"
 
 export default function EmployeeProfile() {
   const { id } = useParams()
@@ -483,9 +484,21 @@ export default function EmployeeProfile() {
                   employeeName={`${employee?.firstName} ${employee?.lastName}`} 
                   onSuccess={fetchEmployeeDetails} 
                 />
-                <Button variant="outline" size="sm" onClick={() => setRevealSalary(!revealSalary)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (revealSalary) {
+                      setRevealSalary(false);
+                    } else if (useRevenuePinStore.getState().unlocked) {
+                      setRevealSalary(true);
+                    } else {
+                      useRevenuePinStore.getState().openModal(() => setRevealSalary(true));
+                    }
+                  }}
+                >
                   {revealSalary ? <EyeOff className="mr-2 h-4 w-4" /> : <Eye className="mr-2 h-4 w-4" />}
-                  {revealSalary ? "Mask Details" : "Reveal Salaries"}
+                  {revealSalary ? "Mask Details" : "Reveal Salaries (PIN)"}
                 </Button>
               </div>
             </CardHeader>
@@ -495,7 +508,7 @@ export default function EmployeeProfile() {
                   <span className="block text-muted-foreground font-medium">Base Salary (Monthly)</span>
                   <span className="font-semibold text-foreground font-mono">
                     {revealSalary
-                      ? `?${employee.payrollStructure?.baseSalary?.toLocaleString() || "0.00"}`
+                      ? `₹${employee.payrollStructure?.baseSalary?.toLocaleString() || "0.00"}`
                       : "••••••"}
                   </span>
                 </div>

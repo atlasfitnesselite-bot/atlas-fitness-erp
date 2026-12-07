@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { CustomSelect } from '@/components/ui/custom-select';
 import { useToast } from '@/hooks/use-toast';
 import PhotoUploader from '@/components/PhotoUploader';
+import ProtectedAmount from '@/components/ProtectedAmount';
 import { Dumbbell, UserPlus, Users, Package, Calendar, Trash2, Link2, Pencil, CheckCircle2, AlertTriangle, Loader2, FileSpreadsheet, Download, Clock, Lock, Unlock } from 'lucide-react';
 import { PT_PRESET_SLOTS, formatSlotRange, getTodayDateInput, inferPackageMonths, calculateEndDate } from '../../lib/ptSlots';
 
@@ -545,7 +546,9 @@ export default function PersonalTrainersHub() {
                         </TableCell>
                         <TableCell>{t.activeClients}</TableCell>
                         <TableCell>{t.completedSessions} / {t.totalSessions}</TableCell>
-                        <TableCell>₹{t.baseSalary} / {t.ptCommissionPercentage}%</TableCell>
+                        <TableCell>
+                          <ProtectedAmount value={t.baseSalary} decimals={0} /> / {t.ptCommissionPercentage}%
+                        </TableCell>
                         <TableCell><Badge>{t.status}</Badge></TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1">
@@ -894,7 +897,9 @@ export default function PersonalTrainersHub() {
                         <TableCell>{r.totalWorkedHours} hrs</TableCell>
                         <TableCell className="font-semibold text-emerald-500">{r.completedSessions}</TableCell>
                         <TableCell>{r.totalTrainingHours} hrs</TableCell>
-                        <TableCell>₹{Number(r.commissionEarned || 0).toFixed(2)}</TableCell>
+                        <TableCell>
+                          <ProtectedAmount value={r.commissionEarned || 0} decimals={2} />
+                        </TableCell>
                         <TableCell className="text-xs max-w-xs">
                           {r.clientBreakdown?.length ? (
                             <div className="space-y-1">
