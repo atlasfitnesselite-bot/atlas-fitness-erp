@@ -74,6 +74,7 @@ export class BillingCronService {
           sub.member,
           sub.plan?.name || 'Gym',
           daysLeft,
+          new Date(sub.endDate),
         );
       }
     } catch (err) {

@@ -13,6 +13,7 @@ exports.MembersService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
 const email_service_1 = require("../billing/email.service");
+const membership_renewal_helper_1 = require("../common/membership-renewal.helper");
 let MembersService = class MembersService {
     prisma;
     emailService;
@@ -97,10 +98,15 @@ let MembersService = class MembersService {
             }))
             : [];
         let subscriptionCreate = undefined;
+        let planSummaryForEmail;
         if (selectedPlan) {
-            const start = planStartDate ? new Date(planStartDate) : new Date();
-            const end = new Date(start);
-            end.setMonth(end.getMonth() + selectedPlan.durationInMonths);
+            const start = (0, membership_renewal_helper_1.parseCalendarDate)(planStartDate, 5) || new Date();
+            const end = (0, membership_renewal_helper_1.addCalendarMonths)(start, selectedPlan.durationInMonths || 1);
+            planSummaryForEmail = {
+                name: selectedPlan.name,
+                startDate: start,
+                endDate: end,
+            };
             subscriptionCreate = {
                 create: [
                     {
@@ -187,7 +193,7 @@ let MembersService = class MembersService {
                 subscriptions: { include: { plan: true } },
             },
         });
-        void this.emailService.sendWelcomeEmail(member);
+        void this.emailService.sendWelcomeEmail(member, planSummaryForEmail);
         return member;
     }
     async findAll(query = {}) {

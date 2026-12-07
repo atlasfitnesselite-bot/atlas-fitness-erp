@@ -14,12 +14,16 @@ export declare class EmailService {
         lastName?: string;
         email?: string | null;
         memberId: string;
+    }, planSummary?: {
+        name: string;
+        startDate: Date;
+        endDate: Date;
     }): Promise<void>;
     sendExpiryReminder(member: {
         firstName: string;
         email?: string | null;
         memberId: string;
-    }, planName: string, daysLeft: number): Promise<void>;
+    }, planName: string, daysLeft: number, expiryDate?: Date): Promise<void>;
     sendPtAssignmentEmail(params: {
         memberName: string;
         memberEmail?: string | null;

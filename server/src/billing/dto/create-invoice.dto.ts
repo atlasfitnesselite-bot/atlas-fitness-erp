@@ -66,6 +66,18 @@ export class CreateInvoiceDto {
   @IsDateString()
   dueDate: string;
 
+  @IsOptional()
+  @IsDateString()
+  invoiceDate?: string;
+
+  @IsOptional()
+  @IsDateString()
+  planStartDate?: string;
+
+  @IsOptional()
+  @IsDateString()
+  planEndDate?: string;
+
   @IsNotEmpty()
   @IsString()
   status: string; // PAID, PENDING, OVERDUE, PARTIAL

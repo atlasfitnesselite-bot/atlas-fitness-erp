@@ -153,17 +153,8 @@ let PdfService = class PdfService {
         const title = activePlan?.name
             ? `Gym Membership — ${activePlan.name}`
             : invoice.notes || 'Fitness Membership / Services';
-        let periodStart = invoice.createdAt ? new Date(invoice.createdAt) : new Date();
-        if (invoice.subscription?.startDate) {
-            periodStart = new Date(invoice.subscription.startDate);
-        }
-        else if (planDuration && invoice.dueDate) {
-            const calcStart = new Date(invoice.dueDate);
-            calcStart.setMonth(calcStart.getMonth() - planDuration);
-            periodStart = calcStart;
-        }
-        const periodEnd = invoice.subscription?.endDate || invoice.dueDate;
-        const periodText = `Period: ${(0, atlas_branding_1.formatInvoiceDate)(periodStart)} → ${(0, atlas_branding_1.formatInvoiceDate)(periodEnd)}`;
+        const dates = (0, membership_renewal_helper_1.resolveInvoiceDates)(invoice);
+        const periodText = `Period: ${(0, atlas_branding_1.formatInvoiceDate)(dates.periodStart)} → ${(0, atlas_branding_1.formatInvoiceDate)(dates.periodEnd)}`;
         return { title, durationText, periodText };
     }
     async generateInvoicePdf(invoice, companySettings) {
@@ -273,8 +264,9 @@ let PdfService = class PdfService {
                     });
                     metaY += 15;
                 };
-                addMetaRow('Invoice Date', (0, atlas_branding_1.formatInvoiceDate)(invoice.createdAt));
-                addMetaRow('Valid Upto', (0, atlas_branding_1.formatInvoiceDate)(invoice.dueDate));
+                const headerDates = (0, membership_renewal_helper_1.resolveInvoiceDates)(invoice);
+                addMetaRow('Invoice Date', (0, atlas_branding_1.formatInvoiceDate)(headerDates.invoiceDate));
+                addMetaRow('Valid Upto', (0, atlas_branding_1.formatInvoiceDate)(headerDates.validUpto));
                 const normalizedStatus = String(invoice.status || invoice.paymentStatus || 'PENDING').toUpperCase();
                 const statusPalette = {
                     PAID: { bg: '#dcfce7', text: '#166534' },

@@ -250,6 +250,7 @@ export function formatInvoiceDate(dateVal: string | Date | null | undefined): st
     day: '2-digit',
     month: 'short',
     year: 'numeric',
+    timeZone: 'Asia/Kolkata',
   });
 }
 

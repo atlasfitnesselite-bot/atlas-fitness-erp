@@ -7,14 +7,17 @@ import {
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
+import { UpdateInvoiceDto } from './dto/update-invoice.dto';
 import { PayInvoiceDto } from './dto/pay-invoice.dto';
 import { PdfService } from './pdf.service';
 import { EmailService } from './email.service';
 import { SLIM_MEMBER_SELECT } from '../common/prisma-selects';
 import {
   activateOrRenewMembershipInTx,
+  addCalendarMonths,
   calculateInvoiceTotals,
   generateInvoiceNumber,
+  parseCalendarDate,
 } from '../common/membership-renewal.helper';
 import Razorpay from 'razorpay';
 import * as crypto from 'crypto';
@@ -43,20 +46,45 @@ export class BillingService {
       paidAmount = totals.totalAmount;
     }
 
+    const parsedInvoiceDate = parseCalendarDate(data.invoiceDate);
+    const parsedPlanStart = parseCalendarDate(data.planStartDate, 5);
+    const parsedDueDate = parseCalendarDate(data.planEndDate || data.dueDate) || new Date();
+
     const invoice = await this.prisma.$transaction(async (tx) => {
       const invoiceNumber = await generateInvoiceNumber(tx);
       let resolvedSubscriptionId = data.subscriptionId || null;
+      let resolvedPlanStart: Date | null = parsedPlanStart || null;
+      let resolvedDueDate = parsedDueDate;
 
       // Auto-activate or renew membership when a PAID membership plan invoice is created directly
       if (normalizedStatus === 'PAID' && data.planId && !resolvedSubscriptionId) {
         const activation = await activateOrRenewMembershipInTx(tx, {
           memberId: data.memberId,
           planId: data.planId,
-          mode: 'EXTEND_EXPIRY',
+          mode: parsedPlanStart ? 'CUSTOM_DATE' : 'EXTEND_EXPIRY',
+          startDate: parsedPlanStart || undefined,
           actionLabel: 'Membership Activated via Invoice',
           extraNotes: `Invoice ${invoiceNumber}`,
         });
         resolvedSubscriptionId = activation.subscription.id;
+        resolvedPlanStart = new Date(activation.subscription.startDate);
+
+        // Keep subscription.endDate and invoice.dueDate synchronized
+        if (parsedPlanStart && (data.planEndDate || data.dueDate)) {
+          resolvedDueDate = parsedDueDate;
+          if (
+            Math.abs(
+              new Date(activation.subscription.endDate).getTime() - resolvedDueDate.getTime(),
+            ) > 1000 * 60 * 60 * 12
+          ) {
+            await tx.memberSubscription.update({
+              where: { id: resolvedSubscriptionId },
+              data: { endDate: resolvedDueDate },
+            });
+          }
+        } else {
+          resolvedDueDate = new Date(activation.subscription.endDate);
+        }
       }
 
       const created = await tx.invoice.create({
@@ -78,8 +106,10 @@ export class BillingService {
           discountType: data.discountType || 'AMOUNT',
           totalAmount: totals.totalAmount,
           paidAmount,
-          paidDate: normalizedStatus === 'PAID' ? new Date() : null,
-          dueDate: new Date(data.dueDate),
+          paidDate: normalizedStatus === 'PAID' ? parsedInvoiceDate || new Date() : null,
+          planStartDate: resolvedPlanStart,
+          dueDate: resolvedDueDate,
+          ...(parsedInvoiceDate ? { createdAt: parsedInvoiceDate } : {}),
           status: normalizedStatus,
           paymentMethod: data.paymentMethod,
           notes: data.notes,
@@ -104,7 +134,7 @@ export class BillingService {
       }
 
       return created;
-    });
+    }, { maxWait: 10000, timeout: 25000 });
 
     if (invoice.member?.email) {
       this.sendInvoiceEmail(invoice.id).catch((err) => {
@@ -216,7 +246,7 @@ export class BillingService {
     return invoice;
   }
 
-  async updateInvoice(id: string, data: Partial<CreateInvoiceDto>) {
+  async updateInvoice(id: string, data: UpdateInvoiceDto) {
     const existing = await this.getInvoiceById(id);
 
     const amount = data.amount ?? existing.amount;
@@ -239,10 +269,15 @@ export class BillingService {
       paidAmount = totals.totalAmount;
     }
 
-    const effectivePlanId = data.planId !== undefined ? data.planId : existing.planId;
+    const effectivePlanId = data.planId !== undefined ? data.planId || null : existing.planId;
+    const parsedInvoiceDate = parseCalendarDate(data.invoiceDate || data.createdAt);
+    const parsedDueDate = parseCalendarDate(data.dueDate);
+    const parsedPlanStart = parseCalendarDate(data.planStartDate, 5);
+    const parsedPlanEnd = parseCalendarDate(data.planEndDate);
 
     return this.prisma.$transaction(async (tx) => {
       let resolvedSubscriptionId = existing.subscriptionId;
+      let nextDueDate = parsedPlanEnd || parsedDueDate || existing.dueDate;
 
       if (
         status === 'PAID' &&
@@ -253,11 +288,63 @@ export class BillingService {
         const activation = await activateOrRenewMembershipInTx(tx, {
           memberId: existing.memberId,
           planId: effectivePlanId,
-          mode: 'EXTEND_EXPIRY',
+          mode: parsedPlanStart ? 'CUSTOM_DATE' : 'EXTEND_EXPIRY',
+          startDate: parsedPlanStart || undefined,
           actionLabel: 'Membership Renewed via Invoice Payment',
           extraNotes: `Invoice ${existing.invoiceNumber}`,
         });
         resolvedSubscriptionId = activation.subscription.id;
+        if (parsedPlanEnd || (parsedPlanStart && parsedDueDate)) {
+          const customEnd = parsedPlanEnd || parsedDueDate!;
+          await tx.memberSubscription.update({
+            where: { id: resolvedSubscriptionId },
+            data: { endDate: customEnd },
+          });
+          nextDueDate = customEnd;
+        } else {
+          nextDueDate = new Date(activation.subscription.endDate);
+        }
+      } else if (
+        resolvedSubscriptionId &&
+        (data.planId !== undefined || parsedPlanStart || parsedPlanEnd || parsedDueDate)
+      ) {
+        const targetPlan = effectivePlanId
+          ? await tx.membershipPlan.findUnique({ where: { id: effectivePlanId } })
+          : existing.subscription?.plan || existing.plan || null;
+        const planMonths = Math.max(1, Number(targetPlan?.durationInMonths || 1));
+
+        const nextSubStart =
+          parsedPlanStart ||
+          (existing.subscription?.startDate
+            ? new Date(existing.subscription.startDate)
+            : new Date(existing.createdAt));
+
+        let nextSubEnd = parsedPlanEnd || parsedDueDate;
+        if (!nextSubEnd) {
+          if (parsedPlanStart || (effectivePlanId && effectivePlanId !== existing.planId)) {
+            nextSubEnd = addCalendarMonths(nextSubStart, planMonths);
+          } else if (existing.subscription?.endDate) {
+            nextSubEnd = new Date(existing.subscription.endDate);
+          } else {
+            nextSubEnd = existing.dueDate;
+          }
+        }
+
+        const startOfToday = new Date();
+        startOfToday.setUTCHours(0, 0, 0, 0);
+
+        await tx.memberSubscription.update({
+          where: { id: resolvedSubscriptionId },
+          data: {
+            ...(effectivePlanId ? { planId: effectivePlanId } : {}),
+            startDate: nextSubStart,
+            endDate: nextSubEnd,
+            ...(status === 'PAID' && nextSubEnd >= startOfToday
+              ? { status: 'ACTIVE', isFrozen: false }
+              : {}),
+          },
+        });
+        nextDueDate = nextSubEnd;
       }
 
       return tx.invoice.update({
@@ -279,9 +366,16 @@ export class BillingService {
           totalAmount: totals.totalAmount,
           paidAmount,
           status,
+          ...(parsedInvoiceDate ? { createdAt: parsedInvoiceDate } : {}),
           paidDate:
-            status === 'PAID' && !existing.paidDate ? new Date() : existing.paidDate,
-          dueDate: data.dueDate ? new Date(data.dueDate) : existing.dueDate,
+            status === 'PAID' && !existing.paidDate
+              ? parsedInvoiceDate || new Date()
+              : parsedInvoiceDate && status === 'PAID'
+                ? parsedInvoiceDate
+                : existing.paidDate,
+          dueDate: nextDueDate,
+          planStartDate:
+            parsedPlanStart || (existing as any).planStartDate || undefined,
           paymentMethod: data.paymentMethod ?? existing.paymentMethod,
           notes: data.notes ?? existing.notes,
         },
@@ -293,7 +387,7 @@ export class BillingService {
           plan: true,
         },
       });
-    });
+    }, { maxWait: 10000, timeout: 25000 });
   }
 
   async payInvoice(id: string, payInvoiceDto: PayInvoiceDto) {
@@ -315,16 +409,30 @@ export class BillingService {
 
     const updated = await this.prisma.$transaction(async (tx) => {
       let resolvedSubscriptionId = invoice.subscriptionId;
+      let resolvedDueDate = invoice.dueDate;
 
       if (newStatus === 'PAID' && invoice.planId && !resolvedSubscriptionId) {
+        const savedStart = (invoice as any).planStartDate
+          ? new Date((invoice as any).planStartDate)
+          : undefined;
         const activation = await activateOrRenewMembershipInTx(tx, {
           memberId: invoice.memberId,
           planId: invoice.planId,
-          mode: 'EXTEND_EXPIRY',
+          mode: savedStart ? 'CUSTOM_DATE' : 'EXTEND_EXPIRY',
+          startDate: savedStart,
           actionLabel: 'Membership Renewed via Invoice Payment',
           extraNotes: `Invoice ${invoice.invoiceNumber}`,
         });
         resolvedSubscriptionId = activation.subscription.id;
+        if (savedStart && invoice.dueDate) {
+          await tx.memberSubscription.update({
+            where: { id: resolvedSubscriptionId },
+            data: { endDate: new Date(invoice.dueDate) },
+          });
+          resolvedDueDate = new Date(invoice.dueDate);
+        } else {
+          resolvedDueDate = new Date(activation.subscription.endDate);
+        }
       }
 
       return tx.invoice.update({
@@ -332,6 +440,7 @@ export class BillingService {
         data: {
           status: newStatus,
           subscriptionId: resolvedSubscriptionId,
+          dueDate: resolvedDueDate,
           paidAmount: newPaidAmount,
           paidDate: new Date(),
           paymentMethod: payInvoiceDto.paymentMethod,
@@ -348,7 +457,7 @@ export class BillingService {
           plan: true,
         },
       });
-    });
+    }, { maxWait: 10000, timeout: 25000 });
 
     if (updated.member?.email) {
       this.sendInvoiceEmail(updated.id).catch((err) => {

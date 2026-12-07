@@ -14,6 +14,9 @@ export declare class CreateInvoiceDto {
     notes?: string;
     paymentMethod?: string;
     dueDate: string;
+    invoiceDate?: string;
+    planStartDate?: string;
+    planEndDate?: string;
     status: string;
     trainerId?: string;
     commissionPercentage?: number;

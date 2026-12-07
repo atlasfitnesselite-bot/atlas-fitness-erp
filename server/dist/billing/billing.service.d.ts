@@ -1,5 +1,6 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
+import { UpdateInvoiceDto } from './dto/update-invoice.dto';
 import { PayInvoiceDto } from './dto/pay-invoice.dto';
 import { PdfService } from './pdf.service';
 import { EmailService } from './email.service';
@@ -99,6 +100,7 @@ export declare class BillingService {
         memberGstNumber: string | null;
         memberPanNumber: string | null;
         discountType: string | null;
+        planStartDate: Date | null;
         dueDate: Date;
         paidDate: Date | null;
         transactionReference: string | null;
@@ -173,6 +175,7 @@ export declare class BillingService {
         memberGstNumber: string | null;
         memberPanNumber: string | null;
         discountType: string | null;
+        planStartDate: Date | null;
         dueDate: Date;
         paidDate: Date | null;
         transactionReference: string | null;
@@ -251,13 +254,14 @@ export declare class BillingService {
         memberGstNumber: string | null;
         memberPanNumber: string | null;
         discountType: string | null;
+        planStartDate: Date | null;
         dueDate: Date;
         paidDate: Date | null;
         transactionReference: string | null;
         razorpayOrderId: string | null;
         razorpayPaymentId: string | null;
     }>;
-    updateInvoice(id: string, data: Partial<CreateInvoiceDto>): Promise<{
+    updateInvoice(id: string, data: UpdateInvoiceDto): Promise<{
         member: {
             id: string;
             email: string | null;
@@ -331,6 +335,7 @@ export declare class BillingService {
         memberGstNumber: string | null;
         memberPanNumber: string | null;
         discountType: string | null;
+        planStartDate: Date | null;
         dueDate: Date;
         paidDate: Date | null;
         transactionReference: string | null;
@@ -411,6 +416,7 @@ export declare class BillingService {
         memberGstNumber: string | null;
         memberPanNumber: string | null;
         discountType: string | null;
+        planStartDate: Date | null;
         dueDate: Date;
         paidDate: Date | null;
         transactionReference: string | null;
@@ -523,6 +529,7 @@ export declare class BillingService {
             memberGstNumber: string | null;
             memberPanNumber: string | null;
             discountType: string | null;
+            planStartDate: Date | null;
             dueDate: Date;
             paidDate: Date | null;
             transactionReference: string | null;

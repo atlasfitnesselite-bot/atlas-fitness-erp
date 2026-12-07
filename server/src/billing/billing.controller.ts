@@ -14,6 +14,7 @@ import type { Response } from 'express';
 import { BillingService } from './billing.service';
 import { OldDbSyncService } from './old-db-sync.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
+import { UpdateInvoiceDto } from './dto/update-invoice.dto';
 import { PayInvoiceDto } from './dto/pay-invoice.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../rbac/guards/roles.guard';
@@ -58,7 +59,7 @@ export class BillingController {
   @Put('invoices/:id')
   updateInvoice(
     @Param('id') id: string,
-    @Body() updateDto: Partial<CreateInvoiceDto>,
+    @Body() updateDto: UpdateInvoiceDto,
   ) {
     return this.billingService.updateInvoice(id, updateDto);
   }

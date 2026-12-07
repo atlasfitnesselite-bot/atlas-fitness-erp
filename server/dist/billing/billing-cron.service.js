@@ -66,7 +66,7 @@ let BillingCronService = BillingCronService_1 = class BillingCronService {
                 if (!sub.member?.email)
                     continue;
                 const daysLeft = Math.max(0, Math.ceil((new Date(sub.endDate).getTime() - now.getTime()) / (1000 * 3600 * 24)));
-                await this.emailService.sendExpiryReminder(sub.member, sub.plan?.name || 'Gym', daysLeft);
+                await this.emailService.sendExpiryReminder(sub.member, sub.plan?.name || 'Gym', daysLeft, new Date(sub.endDate));
             }
         }
         catch (err) {

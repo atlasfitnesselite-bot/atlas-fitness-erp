@@ -67,6 +67,50 @@ const getEffectivePaid = (inv) => {
   return Number(inv.paidAmount || 0);
 };
 
+const toIstDateInput = (value) => {
+  if (!value) return '';
+  const str = typeof value === 'string' ? value.trim() : '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+};
+
+const addCalendarMonthsToInput = (dateStr, months = 1) => {
+  const base = toIstDateInput(dateStr) || toIstDateInput(new Date());
+  const [y, m, d] = base.split('-').map(Number);
+  if (!y || !m || !d) return base;
+  const target = new Date(Date.UTC(y, m - 1 + Math.max(1, Math.round(Number(months || 1))), 1));
+  const daysInTarget = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(d, daysInTarget));
+  return target.toISOString().slice(0, 10);
+};
+
+const subtractCalendarMonthsFromInput = (dateStr, months = 1) => {
+  const base = toIstDateInput(dateStr) || toIstDateInput(new Date());
+  const [y, m, d] = base.split('-').map(Number);
+  if (!y || !m || !d) return base;
+  const target = new Date(Date.UTC(y, m - 1 - Math.max(1, Math.round(Number(months || 1))), 1));
+  const daysInTarget = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(d, daysInTarget));
+  return target.toISOString().slice(0, 10);
+};
+
+const formatIstDisplayDate = (value) => {
+  if (!value) return 'N/A';
+  const str = typeof value === 'string' ? value.trim() : '';
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(str)
+    ? new Date(`${str}T12:00:00.000Z`)
+    : new Date(value);
+  if (Number.isNaN(d.getTime())) return 'N/A';
+  return d.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+};
+
 export default function BillingDashboard() {
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -104,7 +148,9 @@ export default function BillingDashboard() {
     discount: '0',
     discountType: 'PERCENTAGE',
     lateFee: '0',
-    dueDate: new Date().toISOString().split('T')[0],
+    invoiceDate: toIstDateInput(new Date()),
+    planStartDate: toIstDateInput(new Date()),
+    dueDate: toIstDateInput(new Date()),
     status: 'PENDING',
     paymentMethod: 'CASH',
     memberGstNumber: '',
@@ -334,29 +380,43 @@ export default function BillingDashboard() {
 
   const handleMemberChange = (memberId) => {
     const selected = members.find((m) => m.id === memberId);
-    setForm((prev) => ({
-      ...prev,
-      memberId,
-      memberGstNumber: selected?.gstNumber || '',
-      memberPanNumber: selected?.panNumber || '',
-      memberAddress: selected?.address || '',
-    }));
+    const todayStr = toIstDateInput(new Date());
+    const memberSubs = Array.isArray(selected?.subscriptions) ? selected.subscriptions : [];
+    const activeSub =
+      memberSubs.find((s) => (s.status === 'ACTIVE' || s.status === 'FROZEN') && toIstDateInput(s.endDate) >= todayStr) ||
+      null;
+    const nextStart = activeSub ? toIstDateInput(activeSub.endDate) : todayStr;
+    setForm((prev) => {
+      const selectedPlan = plans.find((p) => p.id === prev.planId);
+      const nextDue = selectedPlan?.durationInMonths
+        ? addCalendarMonthsToInput(nextStart, selectedPlan.durationInMonths)
+        : prev.dueDate;
+      return {
+        ...prev,
+        memberId,
+        planStartDate: nextStart,
+        dueDate: nextDue,
+        memberGstNumber: selected?.gstNumber || '',
+        memberPanNumber: selected?.panNumber || '',
+        memberAddress: selected?.address || '',
+      };
+    });
   };
 
   const handlePlanChange = (planId) => {
     const plan = plans.find((p) => p.id === planId);
     setForm((prev) => {
+      const startBase = prev.planStartDate || prev.invoiceDate || toIstDateInput(new Date());
       let nextDueDate = prev.dueDate;
       if (plan?.durationInMonths) {
-        const end = new Date();
-        end.setMonth(end.getMonth() + Number(plan.durationInMonths));
-        nextDueDate = end.toISOString().split('T')[0];
+        nextDueDate = addCalendarMonthsToInput(startBase, plan.durationInMonths);
       }
       return {
         ...prev,
         planId,
         amount: plan ? String(plan.price) : prev.amount,
         gstRate: '5',
+        planStartDate: startBase,
         dueDate: nextDueDate,
       };
     });
@@ -378,6 +438,8 @@ export default function BillingDashboard() {
         discount: parseFloat(form.discount) || 0,
         discountType: form.discountType,
         lateFee: parseFloat(form.lateFee) || 0,
+        invoiceDate: form.invoiceDate || undefined,
+        planStartDate: form.billType === 'MEMBERSHIP' && form.planId ? form.planStartDate || undefined : undefined,
         dueDate: form.dueDate,
         status: form.status,
         paymentMethod: form.status === 'PAID' ? form.paymentMethod : undefined,
@@ -410,7 +472,9 @@ export default function BillingDashboard() {
         discount: '0',
         discountType: 'PERCENTAGE',
         lateFee: '0',
-        dueDate: new Date().toISOString().split('T')[0],
+        invoiceDate: toIstDateInput(new Date()),
+        planStartDate: toIstDateInput(new Date()),
+        dueDate: toIstDateInput(new Date()),
         status: 'PENDING',
         paymentMethod: 'CASH',
         memberGstNumber: '',
@@ -543,9 +607,25 @@ export default function BillingDashboard() {
       taxableAmount: Math.max(0, rawBase - discVal),
       fallbackRate: gstAmt > 0 ? 5 : 5,
     });
+    const resolvedPlanId = invoice.planId || invoice.subscription?.planId || '';
+    const resolvedPlan = plans.find((p) => p.id === resolvedPlanId) || invoice.plan || invoice.subscription?.plan || null;
+    const isPaidSub = String(invoice.status || '').toUpperCase() === 'PAID' && invoice.subscription?.endDate;
+    const resolvedDueInput = toIstDateInput(isPaidSub ? invoice.subscription.endDate : invoice.dueDate);
+    const resolvedInvDateInput = toIstDateInput(invoice.createdAt);
+    const resolvedStartInput = invoice.subscription?.startDate
+      ? toIstDateInput(invoice.subscription.startDate)
+      : invoice.planStartDate
+        ? toIstDateInput(invoice.planStartDate)
+        : resolvedPlan?.durationInMonths && resolvedDueInput
+          ? subtractCalendarMonthsFromInput(resolvedDueInput, resolvedPlan.durationInMonths)
+          : resolvedInvDateInput;
+
     setEditingInvoice({
       ...invoice,
-      dueDate: invoice.dueDate ? new Date(invoice.dueDate).toISOString().split('T')[0] : '',
+      planId: resolvedPlanId,
+      invoiceDate: resolvedInvDateInput,
+      planStartDate: resolvedStartInput,
+      dueDate: resolvedDueInput,
       gstRate: effectiveRate,
       discount: invoice.discount ?? 0,
       discountType: invoice.discountType || 'AMOUNT',
@@ -559,11 +639,14 @@ export default function BillingDashboard() {
     try {
       setSavingEdit(true);
       const res = await api.put(`/api/billing/invoices/${editingInvoice.id}`, {
+        planId: editingInvoice.planId || undefined,
         amount: parseFloat(editingInvoice.amount),
         gstRate: parseFloat(editingInvoice.gstRate),
         discount: parseFloat(editingInvoice.discount) || 0,
         discountType: editingInvoice.discountType,
         lateFee: parseFloat(editingInvoice.lateFee) || 0,
+        invoiceDate: editingInvoice.invoiceDate || undefined,
+        planStartDate: editingInvoice.planStartDate || undefined,
         dueDate: editingInvoice.dueDate,
         status: editingInvoice.status,
         memberGstNumber: editingInvoice.memberGstNumber || undefined,
@@ -572,8 +655,11 @@ export default function BillingDashboard() {
       });
       if (res.data?.id) {
         setInvoices((prev) => prev.map((inv) => (inv.id === res.data.id ? res.data : inv)));
+        setDetailsInvoice((prev) => (prev?.id === res.data.id ? res.data : prev));
       }
-      toast({ title: 'Updated', description: 'Invoice updated successfully' });
+      api.invalidateCache?.('/api/billing/invoices');
+      api.invalidateCache?.('/api/subscriptions');
+      toast({ title: 'Updated', description: 'Invoice & dates updated successfully' });
       setEditingInvoice(null);
     } catch (error) {
       toast({
@@ -863,7 +949,11 @@ export default function BillingDashboard() {
                         <TableCell className="whitespace-nowrap">₹{total.toFixed(2)}</TableCell>
                         <TableCell className="whitespace-nowrap">₹{getEffectivePaid(invoice).toFixed(2)}</TableCell>
                         <TableCell className="whitespace-nowrap">
-                          {invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : 'N/A'}
+                          {formatIstDisplayDate(
+                            String(invoice.status || '').toUpperCase() === 'PAID' && invoice.subscription?.endDate
+                              ? invoice.subscription.endDate
+                              : invoice.dueDate,
+                          )}
                         </TableCell>
                         <TableCell>{getStatusBadge(invoice.status)}</TableCell>
                         <TableCell className="text-right">
@@ -1255,7 +1345,7 @@ export default function BillingDashboard() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div className="space-y-1">
                 <Label>Late Fee (₹)</Label>
                 <Input
@@ -1266,7 +1356,35 @@ export default function BillingDashboard() {
                 />
               </div>
               <div className="space-y-1">
-                <Label>Due Date *</Label>
+                <Label>Invoice Date *</Label>
+                <Input
+                  type="date"
+                  value={form.invoiceDate}
+                  onChange={(e) => setForm({ ...form, invoiceDate: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>{form.billType === 'MEMBERSHIP' && form.planId ? 'Plan Start Date *' : 'Cycle Start'}</Label>
+                <Input
+                  type="date"
+                  value={form.planStartDate}
+                  onChange={(e) => {
+                    const nextStart = e.target.value;
+                    const selectedPlan = plans.find((p) => p.id === form.planId);
+                    setForm((prev) => ({
+                      ...prev,
+                      planStartDate: nextStart,
+                      dueDate:
+                        prev.billType === 'MEMBERSHIP' && selectedPlan?.durationInMonths && nextStart
+                          ? addCalendarMonthsToInput(nextStart, selectedPlan.durationInMonths)
+                          : prev.dueDate,
+                    }));
+                  }}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Valid Upto / Due Date *</Label>
                 <Input
                   type="date"
                   value={form.dueDate}
@@ -1274,6 +1392,8 @@ export default function BillingDashboard() {
                   required
                 />
               </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label>Initial Status</Label>
                 <CustomSelect
@@ -1377,6 +1497,8 @@ export default function BillingDashboard() {
                 discountType={form.discountType}
                 gstRate={form.gstRate === '' ? (form.billType === 'PT' ? 0 : 5) : form.gstRate}
                 lateFee={form.lateFee}
+                createdAt={form.invoiceDate}
+                periodStartDate={form.planStartDate}
                 dueDate={form.dueDate}
                 status={form.status}
                 paymentMethod={form.paymentMethod}
@@ -1444,6 +1566,35 @@ export default function BillingDashboard() {
           </DialogHeader>
           {editingInvoice && (
             <form onSubmit={handleSaveEdit} className="space-y-3 pt-2">
+              <div>
+                <Label>Membership Plan</Label>
+                <CustomSelect
+                  className="flex h-10 w-full rounded-md border border-border bg-card px-3 text-sm"
+                  value={editingInvoice.planId || ''}
+                  onChange={(e) => {
+                    const nextPlanId = e.target.value;
+                    const plan = plans.find((p) => p.id === nextPlanId);
+                    setEditingInvoice((prev) => {
+                      const startBase = prev.planStartDate || prev.invoiceDate || toIstDateInput(new Date());
+                      return {
+                        ...prev,
+                        planId: nextPlanId,
+                        amount: plan ? String(plan.price) : prev.amount,
+                        dueDate: plan?.durationInMonths
+                          ? addCalendarMonthsToInput(startBase, plan.durationInMonths)
+                          : prev.dueDate,
+                      };
+                    });
+                  }}
+                >
+                  <option value="">Custom / No Plan</option>
+                  {plans.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.durationInMonths}m - ₹{p.price})
+                    </option>
+                  ))}
+                </CustomSelect>
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label>Base Amount (₹)</Label>
@@ -1494,14 +1645,52 @@ export default function BillingDashboard() {
                   />
                 </div>
                 <div>
-                  <Label>Due Date</Label>
+                  <Label>Invoice Date *</Label>
                   <Input
                     type="date"
-                    value={editingInvoice.dueDate}
+                    value={editingInvoice.invoiceDate || ''}
+                    onChange={(e) => setEditingInvoice({ ...editingInvoice, invoiceDate: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label>Plan Start Date</Label>
+                  <Input
+                    type="date"
+                    value={editingInvoice.planStartDate || ''}
+                    onChange={(e) => {
+                      const nextStart = e.target.value;
+                      const plan = plans.find((p) => p.id === editingInvoice.planId);
+                      setEditingInvoice((prev) => ({
+                        ...prev,
+                        planStartDate: nextStart,
+                        dueDate:
+                          plan?.durationInMonths && nextStart
+                            ? addCalendarMonthsToInput(nextStart, plan.durationInMonths)
+                            : prev.dueDate,
+                      }));
+                    }}
+                  />
+                </div>
+                <div>
+                  <Label>Valid Upto / Due Date *</Label>
+                  <Input
+                    type="date"
+                    value={editingInvoice.dueDate || ''}
                     onChange={(e) => setEditingInvoice({ ...editingInvoice, dueDate: e.target.value })}
                     required
                   />
                 </div>
+              </div>
+              <div className="rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                Showing in Invoice &amp; Mail:{' '}
+                <strong className="text-foreground">
+                  Invoice {formatIstDisplayDate(editingInvoice.invoiceDate)}
+                </strong>
+                {' • '}
+                <strong className="text-foreground">
+                  Period {formatIstDisplayDate(editingInvoice.planStartDate)} → {formatIstDisplayDate(editingInvoice.dueDate)}
+                </strong>
               </div>
               <div>
                 <Label>Status</Label>

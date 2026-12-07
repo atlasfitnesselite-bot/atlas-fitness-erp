@@ -2,6 +2,7 @@ import type { Response } from 'express';
 import { BillingService } from './billing.service';
 import { OldDbSyncService } from './old-db-sync.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
+import { UpdateInvoiceDto } from './dto/update-invoice.dto';
 import { PayInvoiceDto } from './dto/pay-invoice.dto';
 export declare class BillingController {
     private readonly billingService;
@@ -130,6 +131,7 @@ export declare class BillingController {
         memberGstNumber: string | null;
         memberPanNumber: string | null;
         discountType: string | null;
+        planStartDate: Date | null;
         dueDate: Date;
         paidDate: Date | null;
         transactionReference: string | null;
@@ -204,6 +206,7 @@ export declare class BillingController {
         memberGstNumber: string | null;
         memberPanNumber: string | null;
         discountType: string | null;
+        planStartDate: Date | null;
         dueDate: Date;
         paidDate: Date | null;
         transactionReference: string | null;
@@ -282,13 +285,14 @@ export declare class BillingController {
         memberGstNumber: string | null;
         memberPanNumber: string | null;
         discountType: string | null;
+        planStartDate: Date | null;
         dueDate: Date;
         paidDate: Date | null;
         transactionReference: string | null;
         razorpayOrderId: string | null;
         razorpayPaymentId: string | null;
     }>;
-    updateInvoice(id: string, updateDto: Partial<CreateInvoiceDto>): Promise<{
+    updateInvoice(id: string, updateDto: UpdateInvoiceDto): Promise<{
         member: {
             id: string;
             email: string | null;
@@ -362,6 +366,7 @@ export declare class BillingController {
         memberGstNumber: string | null;
         memberPanNumber: string | null;
         discountType: string | null;
+        planStartDate: Date | null;
         dueDate: Date;
         paidDate: Date | null;
         transactionReference: string | null;
@@ -447,6 +452,7 @@ export declare class BillingController {
         memberGstNumber: string | null;
         memberPanNumber: string | null;
         discountType: string | null;
+        planStartDate: Date | null;
         dueDate: Date;
         paidDate: Date | null;
         transactionReference: string | null;
@@ -533,6 +539,7 @@ export declare class BillingController {
         memberGstNumber: string | null;
         memberPanNumber: string | null;
         discountType: string | null;
+        planStartDate: Date | null;
         dueDate: Date;
         paidDate: Date | null;
         transactionReference: string | null;
@@ -632,6 +639,7 @@ export declare class BillingController {
             memberGstNumber: string | null;
             memberPanNumber: string | null;
             discountType: string | null;
+            planStartDate: Date | null;
             dueDate: Date;
             paidDate: Date | null;
             transactionReference: string | null;

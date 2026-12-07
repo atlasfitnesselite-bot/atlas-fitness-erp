@@ -163,19 +163,51 @@ let EmailService = class EmailService {
         }
         const memberName = `${invoice.member.firstName || ''} ${invoice.member.lastName && invoice.member.lastName !== '-' ? invoice.member.lastName : ''}`.trim();
         const invNo = invoice.invoiceNumber || invoice.id.slice(0, 8).toUpperCase();
-        const total = Number(invoice.totalAmount > 0 ? invoice.totalAmount : invoice.amount || 0);
+        const rawAmount = Number(invoice.amount || 0);
+        const discSetting = Number(invoice.discount || 0);
+        const lateFee = Number(invoice.lateFee || 0);
+        const gstAmt = Number(invoice.gstAmount || 0);
+        const total = Number(invoice.totalAmount > 0 ? invoice.totalAmount : rawAmount);
+        const isOldNetAmount = Math.abs(total - (rawAmount + gstAmt + lateFee)) < 0.1;
+        let planPrice = rawAmount;
+        let discountVal = 0;
+        if (discSetting > 0) {
+            if (isOldNetAmount) {
+                if (invoice.discountType === 'PERCENTAGE' && discSetting < 100) {
+                    planPrice = rawAmount / (1 - discSetting / 100);
+                    discountVal = planPrice * (discSetting / 100);
+                }
+                else {
+                    discountVal = discSetting;
+                    planPrice = rawAmount + discSetting;
+                }
+            }
+            else {
+                discountVal =
+                    invoice.discountType === 'PERCENTAGE'
+                        ? (planPrice * discSetting) / 100
+                        : discSetting;
+            }
+        }
+        const taxableAmount = Math.max(0, planPrice - discountVal);
         const isPaid = String(invoice.status || '').toUpperCase() === 'PAID';
         const paid = isPaid ? total : Number(invoice.paidAmount || 0);
         const balance = isPaid ? 0 : Math.max(0, total - paid);
         const gstRate = (0, membership_renewal_helper_1.resolveEffectiveGstRate)({
             gstRate: invoice.gstRate,
-            gstAmount: invoice.gstAmount,
-            taxableAmount: Number(invoice.amount || 0),
-            fallbackRate: Number(invoice.gstAmount || 0) > 0 ? 5 : 0,
+            gstAmount: gstAmt,
+            taxableAmount,
+            fallbackRate: gstAmt > 0 ? 5 : 0,
         });
-        const description = invoice.plan?.name
-            ? `Membership Plan - ${invoice.plan.name}`
+        const activePlan = invoice.plan || invoice.subscription?.plan;
+        const description = activePlan?.name
+            ? `Membership Plan - ${activePlan.name}`
             : invoice.notes || 'Fitness Membership / Personal Training';
+        const dates = (0, membership_renewal_helper_1.resolveInvoiceDates)(invoice);
+        const invoiceDateLabel = (0, atlas_branding_1.formatInvoiceDate)(dates.invoiceDate);
+        const planStartLabel = (0, atlas_branding_1.formatInvoiceDate)(dates.periodStart);
+        const validUptoLabel = (0, atlas_branding_1.formatInvoiceDate)(dates.validUpto);
+        const dueDateLabel = (0, atlas_branding_1.formatInvoiceDate)(dates.dueDate);
         const statusColor = invoice.status === 'PAID'
             ? '#15803d'
             : invoice.status === 'OVERDUE'
@@ -193,41 +225,64 @@ let EmailService = class EmailService {
           <td style="border-bottom:1px solid #e2e8f0;font-weight:700;text-align:right;">${invNo}</td>
         </tr>
         <tr>
+          <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">Invoice Date</td>
+          <td style="border-bottom:1px solid #e2e8f0;font-weight:600;text-align:right;">${invoiceDateLabel}</td>
+        </tr>
+        <tr style="background-color:#f8fafc;">
           <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">Member ID</td>
           <td style="border-bottom:1px solid #e2e8f0;font-weight:600;text-align:right;">${invoice.member.memberId || '-'}</td>
         </tr>
-        <tr style="background-color:#f8fafc;">
+        <tr>
           <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">Description</td>
           <td style="border-bottom:1px solid #e2e8f0;font-weight:600;text-align:right;">${description}</td>
         </tr>
+        ${dates.hasPlanPeriod ? `
+        <tr style="background-color:#f8fafc;">
+          <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">Plan Start Date</td>
+          <td style="border-bottom:1px solid #e2e8f0;font-weight:600;text-align:right;">${planStartLabel}</td>
+        </tr>
         <tr>
-          <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">Base Amount</td>
-          <td style="border-bottom:1px solid #e2e8f0;text-align:right;">₹${Number(invoice.amount || 0).toFixed(2)}</td>
+          <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">Valid Upto / Due Date</td>
+          <td style="border-bottom:1px solid #e2e8f0;font-weight:700;color:#0f172a;text-align:right;">${validUptoLabel}</td>
+        </tr>` : `
+        <tr style="background-color:#f8fafc;">
+          <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">Due Date</td>
+          <td style="border-bottom:1px solid #e2e8f0;font-weight:700;text-align:right;">${dueDateLabel}</td>
+        </tr>`}
+        <tr style="background-color:#f8fafc;">
+          <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">Plan Price</td>
+          <td style="border-bottom:1px solid #e2e8f0;text-align:right;">₹${planPrice.toFixed(2)}</td>
+        </tr>
+        ${discountVal > 0 ? `
+        <tr>
+          <td style="border-bottom:1px solid #e2e8f0;color:#15803d;">Discount${invoice.discountType === 'PERCENTAGE' && discSetting ? ` (${discSetting}%)` : ''}</td>
+          <td style="border-bottom:1px solid #e2e8f0;color:#15803d;text-align:right;">- ₹${discountVal.toFixed(2)}</td>
+        </tr>` : ''}
+        <tr>
+          <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">GST (${gstRate}%)</td>
+          <td style="border-bottom:1px solid #e2e8f0;text-align:right;">${gstRate > 0 ? `₹${gstAmt.toFixed(2)}` : '₹0.00 (No GST)'}</td>
         </tr>
         <tr style="background-color:#f8fafc;">
-          <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">GST (${gstRate}%)</td>
-          <td style="border-bottom:1px solid #e2e8f0;text-align:right;">${gstRate > 0 ? `₹${Number(invoice.gstAmount || 0).toFixed(2)}` : '₹0.00 (No GST)'}</td>
-        </tr>
-        <tr>
           <td style="border-bottom:1px solid #e2e8f0;font-weight:700;font-size:14px;">Grand Total</td>
           <td style="border-bottom:1px solid #e2e8f0;font-weight:700;font-size:14px;text-align:right;">₹${total.toFixed(2)}</td>
         </tr>
-        <tr style="background-color:#f8fafc;">
+        <tr>
           <td style="border-bottom:1px solid #e2e8f0;color:#15803d;font-weight:600;">Paid Amount</td>
           <td style="border-bottom:1px solid #e2e8f0;color:#15803d;font-weight:600;text-align:right;">₹${paid.toFixed(2)}</td>
         </tr>
-        <tr>
+        <tr style="background-color:#f8fafc;">
           <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">Balance Due</td>
           <td style="border-bottom:1px solid #e2e8f0;font-weight:700;text-align:right;">₹${balance.toFixed(2)}</td>
         </tr>
-        <tr style="background-color:#f8fafc;">
+        <tr>
           <td style="color:#64748b;">Payment Status</td>
           <td style="text-align:right;font-weight:700;color:${statusColor};">${invoice.status}</td>
         </tr>
       </table>
 
       <p style="margin:18px 0 0 0;font-size:13px;color:#475569;">
-        Due Date: <strong>${new Date(invoice.dueDate).toLocaleDateString('en-IN')}</strong>
+        Invoice Date: <strong>${invoiceDateLabel}</strong>
+        ${dates.hasPlanPeriod ? ` &nbsp;|&nbsp; Plan Period: <strong>${planStartLabel} → ${validUptoLabel}</strong>` : ` &nbsp;|&nbsp; Due Date: <strong>${dueDateLabel}</strong>`}
         ${invoice.paymentMethod ? ` &nbsp;|&nbsp; Payment Mode: <strong>${invoice.paymentMethod}</strong>` : ''}
       </p>
     `;
@@ -239,13 +294,13 @@ let EmailService = class EmailService {
             from: `"${config.companyName}" <${config.from}>`,
             to: invoice.member.email,
             subject: `${gstRate > 0 ? 'Tax Invoice' : 'Payment Receipt'} ${invNo} - ${config.companyName}`,
-            text: `Hello ${memberName},\n\nPlease find attached your ${gstRate > 0 ? 'Tax Invoice' : 'Payment Receipt'} (${invNo}) for ${description}.\nTotal: INR ${total.toFixed(2)} | Paid: INR ${paid.toFixed(2)} | Balance: INR ${balance.toFixed(2)} | Status: ${invoice.status}.\n\nThank you,\n${config.companyName}`,
+            text: `Hello ${memberName},\n\nPlease find attached your ${gstRate > 0 ? 'Tax Invoice' : 'Payment Receipt'} (${invNo}) for ${description}.\nInvoice Date: ${invoiceDateLabel}${dates.hasPlanPeriod ? ` | Plan Period: ${planStartLabel} -> ${validUptoLabel}` : ` | Due Date: ${dueDateLabel}`}\nTotal: INR ${total.toFixed(2)} | Paid: INR ${paid.toFixed(2)} | Balance: INR ${balance.toFixed(2)} | Status: ${invoice.status}.\n\nThank you,\n${config.companyName}`,
             html: this.wrapHtmlLayout(gstRate > 0 ? 'Tax Invoice' : 'Payment Receipt', `Invoice ${invNo} • ${description}`, bodyHtml, config, Boolean(logo)),
             attachments,
         });
         return { success: true, message: `Invoice sent to ${invoice.member.email}` };
     }
-    async sendWelcomeEmail(member) {
+    async sendWelcomeEmail(member, planSummary) {
         if (!member.email)
             return;
         const config = await this.getTransporterAndSender();
@@ -267,7 +322,20 @@ let EmailService = class EmailService {
           <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">Member ID</td>
           <td style="border-bottom:1px solid #e2e8f0;font-weight:700;color:#dc2626;text-align:right;">${member.memberId}</td>
         </tr>
+        ${planSummary ? `
         <tr style="background-color:#f8fafc;">
+          <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">Membership Plan</td>
+          <td style="border-bottom:1px solid #e2e8f0;font-weight:600;text-align:right;">${planSummary.name}</td>
+        </tr>
+        <tr>
+          <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">Plan Start Date</td>
+          <td style="border-bottom:1px solid #e2e8f0;font-weight:600;text-align:right;">${(0, atlas_branding_1.formatInvoiceDate)(planSummary.startDate)}</td>
+        </tr>
+        <tr style="background-color:#f8fafc;">
+          <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">Valid Upto</td>
+          <td style="border-bottom:1px solid #e2e8f0;font-weight:700;text-align:right;">${(0, atlas_branding_1.formatInvoiceDate)(planSummary.endDate)}</td>
+        </tr>` : ''}
+        <tr>
           <td style="color:#64748b;">Gym Location</td>
           <td style="text-align:right;">${config.address || config.companyName}</td>
         </tr>
@@ -283,7 +351,7 @@ let EmailService = class EmailService {
                 from: `"${config.companyName}" <${config.from}>`,
                 to: member.email,
                 subject: `Welcome to ${config.companyName}! (ID: ${member.memberId})`,
-                text: `Hello ${fullName},\n\nWelcome to ${config.companyName}! Your Member ID is ${member.memberId}.\n\nWe are excited to have you train with us!`,
+                text: `Hello ${fullName},\n\nWelcome to ${config.companyName}! Your Member ID is ${member.memberId}.${planSummary ? `\nPlan: ${planSummary.name} (${(0, atlas_branding_1.formatInvoiceDate)(planSummary.startDate)} -> ${(0, atlas_branding_1.formatInvoiceDate)(planSummary.endDate)})` : ''}\n\nWe are excited to have you train with us!`,
                 html: this.wrapHtmlLayout('Welcome', 'Your Fitness Journey Starts Today', bodyHtml, config, Boolean(logo)),
                 attachments: logo ? [logo] : [],
             });
@@ -292,12 +360,13 @@ let EmailService = class EmailService {
             console.error('Welcome email failed:', err);
         }
     }
-    async sendExpiryReminder(member, planName, daysLeft) {
+    async sendExpiryReminder(member, planName, daysLeft, expiryDate) {
         if (!member.email)
             return;
         const config = await this.getTransporterAndSender();
         if (!config || !config.emailNotifications)
             return;
+        const expiryLabel = expiryDate ? (0, atlas_branding_1.formatInvoiceDate)(expiryDate) : null;
         const bodyHtml = `
       <p style="margin:0 0 14px 0;font-size:15px;">Hello <strong>${member.firstName}</strong>,</p>
       <p style="margin:0 0 18px 0;font-size:14px;color:#475569;line-height:1.6;">
@@ -313,6 +382,11 @@ let EmailService = class EmailService {
           <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">Current Plan</td>
           <td style="border-bottom:1px solid #e2e8f0;font-weight:600;text-align:right;">${planName}</td>
         </tr>
+        ${expiryLabel ? `
+        <tr style="background-color:#f8fafc;">
+          <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">Expiry Date</td>
+          <td style="border-bottom:1px solid #e2e8f0;font-weight:700;text-align:right;">${expiryLabel}</td>
+        </tr>` : ''}
         <tr style="background-color:#fef2f2;">
           <td style="color:#b91c1c;font-weight:600;">Expires In</td>
           <td style="color:#b91c1c;font-weight:700;text-align:right;">${daysLeft} Day(s)</td>
@@ -329,7 +403,7 @@ let EmailService = class EmailService {
                 from: `"${config.companyName}" <${config.from}>`,
                 to: member.email,
                 subject: `Membership Renewal Reminder (${daysLeft} Day(s) Left) - ${config.companyName}`,
-                text: `Hello ${member.firstName},\n\nYour ${planName} membership (${member.memberId}) expires in ${daysLeft} day(s). Please renew to continue uninterrupted access.\n\nThank you,\n${config.companyName}`,
+                text: `Hello ${member.firstName},\n\nYour ${planName} membership (${member.memberId}) expires in ${daysLeft} day(s)${expiryLabel ? ` on ${expiryLabel}` : ''}. Please renew to continue uninterrupted access.\n\nThank you,\n${config.companyName}`,
                 html: this.wrapHtmlLayout('Renewal Reminder', `Your ${planName} Plan Expires in ${daysLeft} Day(s)`, bodyHtml, config, Boolean(logo)),
                 attachments: logo ? [logo] : [],
             });
@@ -384,11 +458,11 @@ let EmailService = class EmailService {
         </tr>
         <tr style="background-color:#f8fafc;">
           <td style="border-bottom:1px solid #e2e8f0;color:#64748b;">Start Date</td>
-          <td style="border-bottom:1px solid #e2e8f0;text-align:right;">${new Date(params.startDate).toLocaleDateString('en-IN')}</td>
+          <td style="border-bottom:1px solid #e2e8f0;text-align:right;">${(0, atlas_branding_1.formatInvoiceDate)(params.startDate)}</td>
         </tr>
         <tr>
           <td style="color:#64748b;">Expiry Date</td>
-          <td style="text-align:right;">${new Date(params.expiryDate).toLocaleDateString('en-IN')}</td>
+          <td style="text-align:right;">${(0, atlas_branding_1.formatInvoiceDate)(params.expiryDate)}</td>
         </tr>
       </table>
 
@@ -406,8 +480,8 @@ let EmailService = class EmailService {
             params.trainerEmail ? `Trainer Email: ${params.trainerEmail}` : null,
             `Package: ${params.packageName} (${params.sessionsTotal} sessions)`,
             `Daily Time Slot: ${slotText}`,
-            `Start Date: ${new Date(params.startDate).toLocaleDateString('en-IN')}`,
-            `Expiry Date: ${new Date(params.expiryDate).toLocaleDateString('en-IN')}`,
+            `Start Date: ${(0, atlas_branding_1.formatInvoiceDate)(params.startDate)}`,
+            `Expiry Date: ${(0, atlas_branding_1.formatInvoiceDate)(params.expiryDate)}`,
             '',
             `Thank you,\n${config.companyName}`,
         ]

@@ -39,6 +39,98 @@ export function addCalendarMonths(baseDate: Date, months = 1): Date {
   return firstOfTargetMonth;
 }
 
+export function subtractCalendarMonths(baseDate: Date, months = 1): Date {
+  const src = new Date(baseDate);
+  const safeMonths = Math.max(1, Math.round(Number(months || 1)));
+  const targetDay = src.getUTCDate();
+  const targetYear = src.getUTCFullYear();
+  const targetMonth = src.getUTCMonth() - safeMonths;
+
+  const firstOfTargetMonth = new Date(
+    Date.UTC(
+      targetYear,
+      targetMonth,
+      1,
+      src.getUTCHours(),
+      src.getUTCMinutes(),
+      src.getUTCSeconds(),
+      src.getUTCMilliseconds(),
+    ),
+  );
+  const daysInTargetMonth = new Date(
+    Date.UTC(
+      firstOfTargetMonth.getUTCFullYear(),
+      firstOfTargetMonth.getUTCMonth() + 1,
+      0,
+    ),
+  ).getUTCDate();
+
+  firstOfTargetMonth.setUTCDate(Math.min(targetDay, daysInTargetMonth));
+  return firstOfTargetMonth;
+}
+
+/**
+ * Parses a YYYY-MM-DD date string or Date at noon UTC so the calendar date
+ * stays identical across both UTC servers and IST (UTC+5:30) browsers.
+ */
+export function parseCalendarDate(
+  input?: string | Date | null,
+  utcHour = 12,
+): Date | undefined {
+  if (!input) return undefined;
+  if (input instanceof Date) {
+    return Number.isNaN(input.getTime()) ? undefined : new Date(input);
+  }
+  const trimmed = String(input).trim();
+  if (!trimmed) return undefined;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const hourStr = String(utcHour).padStart(2, '0');
+    return new Date(`${trimmed}T${hourStr}:00:00.000Z`);
+  }
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+}
+
+/**
+ * Resolves consistent Invoice Date, Due Date, Valid Upto, and Plan Period dates
+ * across PDFs, invoice emails, and billing tables.
+ */
+export function resolveInvoiceDates(invoice: any) {
+  const invoiceDate = invoice?.createdAt ? new Date(invoice.createdAt) : new Date();
+  const dueDate = invoice?.dueDate ? new Date(invoice.dueDate) : invoiceDate;
+  const activePlan = invoice?.plan || invoice?.subscription?.plan || null;
+  const planDuration = activePlan?.durationInMonths || activePlan?.duration || null;
+  const status = String(invoice?.status || invoice?.paymentStatus || '').toUpperCase();
+
+  const startSrc = invoice?.subscription?.startDate || invoice?.planStartDate;
+  let periodStart = startSrc ? new Date(startSrc) : null;
+  if (!periodStart) {
+    if (planDuration && dueDate) {
+      periodStart = subtractCalendarMonths(dueDate, planDuration);
+    } else {
+      periodStart = invoiceDate;
+    }
+  }
+
+  const periodEnd = invoice?.subscription?.endDate
+    ? new Date(invoice.subscription.endDate)
+    : dueDate;
+  const validUpto =
+    invoice?.subscription?.endDate && status === 'PAID'
+      ? new Date(invoice.subscription.endDate)
+      : dueDate;
+
+  return {
+    invoiceDate,
+    dueDate,
+    validUpto,
+    periodStart,
+    periodEnd,
+    planDuration,
+    hasPlanPeriod: Boolean(activePlan || invoice?.subscription?.startDate),
+  };
+}
+
 export function normalizeGstRateValue(rate: number): number {
   const safe = Math.max(0, Number(rate) || 0);
   const nearestInt = Math.round(safe);
@@ -169,7 +261,7 @@ function parseStartDateInput(input?: string | Date): Date {
   if (input instanceof Date) return new Date(input);
   const trimmed = String(input).trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    return new Date(`${trimmed}T00:00:00.000Z`);
+    return new Date(`${trimmed}T05:00:00.000Z`);
   }
   const parsed = new Date(trimmed);
   return Number.isNaN(parsed.getTime()) ? new Date() : parsed;

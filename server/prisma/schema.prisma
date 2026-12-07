@@ -1080,6 +1080,7 @@ model Invoice {
   discountType         String?
   totalAmount          Float               @default(0)
   paidAmount           Float               @default(0)
+  planStartDate        DateTime?
   dueDate              DateTime
   paidDate             DateTime?
   status               String // PAID, PENDING, OVERDUE, PARTIAL

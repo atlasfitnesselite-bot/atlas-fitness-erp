@@ -54,6 +54,7 @@ export declare class SearchService {
             memberGstNumber: string | null;
             memberPanNumber: string | null;
             discountType: string | null;
+            planStartDate: Date | null;
             dueDate: Date;
             paidDate: Date | null;
             transactionReference: string | null;

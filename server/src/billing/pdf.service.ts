@@ -11,7 +11,10 @@ import {
   resolveAssetFile,
   resolveCompanyBranding,
 } from './atlas-branding';
-import { resolveEffectiveGstRate } from '../common/membership-renewal.helper';
+import {
+  resolveEffectiveGstRate,
+  resolveInvoiceDates,
+} from '../common/membership-renewal.helper';
 
 const CRIMSON = '#c0001a';
 const CRIMSON_BRIGHT = '#e8002a';
@@ -130,17 +133,8 @@ export class PdfService {
       ? `Gym Membership — ${activePlan.name}`
       : invoice.notes || 'Fitness Membership / Services';
 
-    let periodStart: Date = invoice.createdAt ? new Date(invoice.createdAt) : new Date();
-    if (invoice.subscription?.startDate) {
-      periodStart = new Date(invoice.subscription.startDate);
-    } else if (planDuration && invoice.dueDate) {
-      const calcStart = new Date(invoice.dueDate);
-      calcStart.setMonth(calcStart.getMonth() - planDuration);
-      periodStart = calcStart;
-    }
-
-    const periodEnd = invoice.subscription?.endDate || invoice.dueDate;
-    const periodText = `Period: ${formatInvoiceDate(periodStart)} → ${formatInvoiceDate(periodEnd)}`;
+    const dates = resolveInvoiceDates(invoice);
+    const periodText = `Period: ${formatInvoiceDate(dates.periodStart)} → ${formatInvoiceDate(dates.periodEnd)}`;
 
     return { title, durationText, periodText };
   }
@@ -272,8 +266,9 @@ export class PdfService {
           metaY += 15;
         };
 
-        addMetaRow('Invoice Date', formatInvoiceDate(invoice.createdAt));
-        addMetaRow('Valid Upto', formatInvoiceDate(invoice.dueDate));
+        const headerDates = resolveInvoiceDates(invoice);
+        addMetaRow('Invoice Date', formatInvoiceDate(headerDates.invoiceDate));
+        addMetaRow('Valid Upto', formatInvoiceDate(headerDates.validUpto));
 
         const normalizedStatus = String(invoice.status || invoice.paymentStatus || 'PENDING').toUpperCase();
         const statusPalette: Record<string, { bg: string; text: string }> = {

@@ -8,6 +8,7 @@ import { CreateMemberDto } from './dto/create-member.dto';
 import { UpdateMemberDto } from './dto/update-member.dto';
 import { EmailService } from '../billing/email.service';
 import { Prisma } from '@prisma/client';
+import { addCalendarMonths, parseCalendarDate } from '../common/membership-renewal.helper';
 
 @Injectable()
 export class MembersService {
@@ -123,10 +124,17 @@ export class MembersService {
       : [];
 
     let subscriptionCreate: any = undefined;
+    let planSummaryForEmail:
+      | { name: string; startDate: Date; endDate: Date }
+      | undefined;
     if (selectedPlan) {
-      const start = planStartDate ? new Date(planStartDate) : new Date();
-      const end = new Date(start);
-      end.setMonth(end.getMonth() + selectedPlan.durationInMonths);
+      const start = parseCalendarDate(planStartDate, 5) || new Date();
+      const end = addCalendarMonths(start, selectedPlan.durationInMonths || 1);
+      planSummaryForEmail = {
+        name: selectedPlan.name,
+        startDate: start,
+        endDate: end,
+      };
       subscriptionCreate = {
         create: [
           {
@@ -224,7 +232,7 @@ export class MembersService {
       },
     });
 
-    void this.emailService.sendWelcomeEmail(member);
+    void this.emailService.sendWelcomeEmail(member, planSummaryForEmail);
     return member;
   }
 

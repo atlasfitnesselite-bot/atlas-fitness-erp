@@ -217,7 +217,8 @@ export class SubscriptionsService {
             totalAmount: totals.totalAmount,
             paidAmount,
             paidDate: effectiveStatus === 'PAID' ? new Date() : null,
-            dueDate: new Date(),
+            planStartDate: activation.subscription.startDate,
+            dueDate: activation.subscription.endDate,
             status: effectiveStatus,
             paymentMethod: dto.paymentMethod || 'CASH',
             transactionReference: dto.transactionReference || undefined,
@@ -258,7 +259,7 @@ export class SubscriptionsService {
         memberStatusUpdated: activation.memberStatusUpdated,
         invoice,
       };
-    });
+    }, { maxWait: 10000, timeout: 25000 });
 
     if (dto.sendEmail !== false && result.invoice?.id && result.invoice?.member?.email) {
       this.billingService.sendInvoiceEmail(result.invoice.id).catch((err) => {

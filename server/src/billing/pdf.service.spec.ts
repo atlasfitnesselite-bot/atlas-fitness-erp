@@ -1,7 +1,10 @@
 import { PdfService } from './pdf.service';
+import { formatInvoiceDate } from './atlas-branding';
 import {
   calculateInvoiceTotals,
+  parseCalendarDate,
   resolveEffectiveGstRate,
+  resolveInvoiceDates,
 } from '../common/membership-renewal.helper';
 
 describe('PdfService - 2-Page A4 Duplex Invoice Layout & 5% GST', () => {
@@ -116,5 +119,28 @@ describe('PdfService - 2-Page A4 Duplex Invoice Layout & 5% GST', () => {
 
     const pdfBuf = await service.generateInvoicePdf(legacyConverted, {});
     expect(pdfBuf.length).toBeGreaterThan(10_000);
+  });
+
+  it('resolves consistent IST calendar dates for PDFs and emails even across UTC midnight', () => {
+    // 2026-12-06T18:30:00.000Z is 2026-12-07 00:00:00 IST
+    const istMidnightCreated = new Date('2026-12-06T18:30:00.000Z');
+    const parsed = parseCalendarDate('2027-03-07');
+    expect(parsed?.toISOString()).toBe('2027-03-07T12:00:00.000Z');
+    expect(formatInvoiceDate(istMidnightCreated)).toContain('07 Dec 2026');
+
+    const dates = resolveInvoiceDates({
+      status: 'PAID',
+      createdAt: istMidnightCreated,
+      dueDate: new Date('2026-12-07T00:00:00.000Z'), // stale creation-day dueDate
+      plan: { name: '3 Months', durationInMonths: 3 },
+      subscription: {
+        startDate: new Date('2026-12-07T05:00:00.000Z'),
+        endDate: new Date('2027-03-07T05:00:00.000Z'),
+      },
+    });
+    expect(formatInvoiceDate(dates.invoiceDate)).toContain('07 Dec 2026');
+    expect(formatInvoiceDate(dates.periodStart)).toContain('07 Dec 2026');
+    expect(formatInvoiceDate(dates.periodEnd)).toContain('07 Mar 2027');
+    expect(formatInvoiceDate(dates.validUpto)).toContain('07 Mar 2027');
   });
 });

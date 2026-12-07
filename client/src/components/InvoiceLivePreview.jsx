@@ -41,13 +41,32 @@ export function formatInr(amount) {
 
 export function formatDisplayDate(dateStr) {
   if (!dateStr) return '—';
-  const parsed = new Date(dateStr);
+  const trimmed = typeof dateStr === 'string' ? dateStr.trim() : '';
+  const parsed =
+    /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+      ? new Date(`${trimmed}T12:00:00.000Z`)
+      : new Date(dateStr);
   if (Number.isNaN(parsed.getTime())) return String(dateStr);
   return parsed.toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
+    timeZone: 'Asia/Kolkata',
   });
+}
+
+function subtractCalendarMonthsUtc(baseDate, months = 1) {
+  const src = new Date(baseDate);
+  const safeMonths = Math.max(1, Math.round(Number(months || 1)));
+  const targetDay = src.getUTCDate();
+  const res = new Date(
+    Date.UTC(src.getUTCFullYear(), src.getUTCMonth() - safeMonths, 1),
+  );
+  const daysInTarget = new Date(
+    Date.UTC(res.getUTCFullYear(), res.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  res.setUTCDate(Math.min(targetDay, daysInTarget));
+  return res;
 }
 
 export function numberToWords(rawNum) {
@@ -408,19 +427,26 @@ export default function InvoiceLivePreview({
         ? `Gym Membership — ${resolvedPlanName}`
         : resolvedNotes || 'Fitness Membership / Services';
 
-  let computedStart = invoice?.subscription?.startDate || periodStartDate;
+  let computedStart =
+    invoice?.subscription?.startDate || invoice?.planStartDate || periodStartDate;
   if (!computedStart) {
     if (durationMonths && resolvedDueDate) {
-      const s = new Date(resolvedDueDate);
+      const dueRaw = String(resolvedDueDate).trim();
+      const s = /^\d{4}-\d{2}-\d{2}$/.test(dueRaw)
+        ? new Date(`${dueRaw}T12:00:00.000Z`)
+        : new Date(resolvedDueDate);
       if (!Number.isNaN(s.getTime())) {
-        s.setMonth(s.getMonth() - durationMonths);
-        computedStart = s;
+        computedStart = subtractCalendarMonthsUtc(s, durationMonths);
       }
     } else {
       computedStart = resolvedCreatedAt;
     }
   }
   const computedEnd = invoice?.subscription?.endDate || resolvedDueDate;
+  const resolvedValidUpto =
+    resolvedStatus === 'PAID' && invoice?.subscription?.endDate
+      ? invoice.subscription.endDate
+      : resolvedDueDate;
 
   const statusStyles = {
     PAID: { bg: '#dcfce7', color: '#166534' },
@@ -547,7 +573,7 @@ export default function InvoiceLivePreview({
                 </tr>
                 <tr>
                   <td style={{ padding: '2px 10px 2px 0', color: '#888' }}>Valid Upto</td>
-                  <td style={{ fontWeight: '700', color: '#222', textAlign: 'right' }}>{formatDisplayDate(resolvedDueDate)}</td>
+                  <td style={{ fontWeight: '700', color: '#222', textAlign: 'right' }}>{formatDisplayDate(resolvedValidUpto)}</td>
                 </tr>
                 <tr>
                   <td style={{ padding: '3px 10px 0 0', color: '#888' }}>Status</td>

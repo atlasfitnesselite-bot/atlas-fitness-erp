@@ -17,6 +17,7 @@ const common_1 = require("@nestjs/common");
 const billing_service_1 = require("./billing.service");
 const old_db_sync_service_1 = require("./old-db-sync.service");
 const create_invoice_dto_1 = require("./dto/create-invoice.dto");
+const update_invoice_dto_1 = require("./dto/update-invoice.dto");
 const pay_invoice_dto_1 = require("./dto/pay-invoice.dto");
 const passport_1 = require("@nestjs/passport");
 const roles_guard_1 = require("../rbac/guards/roles.guard");
@@ -126,7 +127,7 @@ __decorate([
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:paramtypes", [String, update_invoice_dto_1.UpdateInvoiceDto]),
     __metadata("design:returntype", void 0)
 ], BillingController.prototype, "updateInvoice", null);
 __decorate([
