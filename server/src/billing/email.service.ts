@@ -12,8 +12,7 @@ export class EmailService {
   constructor(private readonly prisma: PrismaService) {}
 
   private resolveLogoAttachment() {
-    const logoPath =
-      resolveAssetFile('atlas-billing-logo.png') || resolveAssetFile('atlas-logo.png');
+    const logoPath = resolveAssetFile('atlas-logo.png');
     if (logoPath) {
       return {
         filename: path.basename(logoPath),

@@ -5,7 +5,6 @@ import * as path from 'path';
 import {
   ATLAS_DEFAULT_BRANDING,
   ATLAS_FULL_REGULATIONS,
-  ATLAS_GYM_RULES,
   formatInrCurrency,
   formatInvoiceDate,
   numberToWords,
@@ -210,8 +209,8 @@ export class PdfService {
         let leftY = MARGIN_Y + 6;
         if (logoPath) {
           try {
-            doc.image(logoPath, MARGIN_X, leftY, { fit: [120, 38] });
-            leftY += 42;
+            doc.image(logoPath, MARGIN_X, leftY, { fit: [96, 60] });
+            leftY += 64;
           } catch {
             // ignore broken logo file
           }
@@ -526,75 +525,7 @@ export class PdfService {
 
         cursorY = totalsBottomY + 14;
 
-        // 7. MEMBERSHIP TERMS & GYM RULES (2-Column Grid)
-        doc.moveTo(MARGIN_X, cursorY).lineTo(PAGE_W - MARGIN_X, cursorY).lineWidth(1.8).strokeColor('#1a1a1a').stroke();
-        cursorY += 9;
-
-        doc
-          .font(BOLD)
-          .fontSize(10.5)
-          .fillColor(DARK_TEXT)
-          .text('ATLAS', MARGIN_X, cursorY, { width: CONTENT_W, align: 'center', characterSpacing: 2 });
-        cursorY += 13;
-        doc
-          .font(BOLD)
-          .fontSize(8)
-          .fillColor(CRIMSON)
-          .text('MEMBERSHIP TERMS & GYM RULES', MARGIN_X, cursorY, {
-            width: CONTENT_W,
-            align: 'center',
-            characterSpacing: 1.5,
-          });
-        cursorY += 14;
-
-        const colGap = 16;
-        const colW = (CONTENT_W - colGap) / 2;
-        const textOffsetX = 18;
-        const ruleTextW = colW - textOffsetX;
-        const frontRuleFont = cursorY > 475 ? 6.5 : 6.9;
-
-        for (let i = 0; i < ATLAS_GYM_RULES.length; i += 2) {
-          const leftRule = ATLAS_GYM_RULES[i];
-          const rightRule = ATLAS_GYM_RULES[i + 1];
-
-          doc.font(REG).fontSize(frontRuleFont);
-          const leftH = leftRule
-            ? doc.heightOfString(`${leftRule.label}: ${leftRule.text}`, { width: ruleTextW, lineGap: 0.9 })
-            : 0;
-          const rightH = rightRule
-            ? doc.heightOfString(`${rightRule.label}: ${rightRule.text}`, { width: ruleTextW, lineGap: 0.9 })
-            : 0;
-          const rowHeight = Math.max(leftH, rightH, 16) + 6;
-
-          const drawRule = (rule: (typeof ATLAS_GYM_RULES)[number], rx: number) => {
-            doc.circle(rx + 6.5, cursorY + 6.5, 6.5).fill(CRIMSON);
-            doc.font(BOLD).fontSize(6.5).fillColor('#ffffff').text(rule.n, rx + 1.5, cursorY + 3.5, {
-              width: 10,
-              align: 'center',
-            });
-
-            doc
-              .font(BOLD)
-              .fontSize(frontRuleFont)
-              .fillColor(DARK_TEXT)
-              .text(`${rule.label}: `, rx + textOffsetX, cursorY, {
-                width: ruleTextW,
-                continued: true,
-                lineGap: 0.9,
-              });
-            doc.font(REG).fillColor(BODY_TEXT).text(rule.text, {
-              width: ruleTextW,
-              lineGap: 0.9,
-            });
-          };
-
-          if (leftRule) drawRule(leftRule, MARGIN_X);
-          if (rightRule) drawRule(rightRule, MARGIN_X + colW + colGap);
-
-          cursorY += rowHeight;
-        }
-
-        // 8. FOOTER & AUTHORIZED SIGNATORY WITH OFFICIAL STAMP
+        // 7. FOOTER & AUTHORIZED SIGNATORY WITH OFFICIAL STAMP
         const minFooterY = PAGE_H - MARGIN_Y - 76;
         const maxFooterY = PAGE_H - MARGIN_Y - 68;
         const footerY = Math.min(maxFooterY, Math.max(cursorY + 6, minFooterY));

@@ -55,7 +55,7 @@ let EmailService = class EmailService {
         this.prisma = prisma;
     }
     resolveLogoAttachment() {
-        const logoPath = (0, atlas_branding_1.resolveAssetFile)('atlas-billing-logo.png') || (0, atlas_branding_1.resolveAssetFile)('atlas-logo.png');
+        const logoPath = (0, atlas_branding_1.resolveAssetFile)('atlas-logo.png');
         if (logoPath) {
             return {
                 filename: path.basename(logoPath),

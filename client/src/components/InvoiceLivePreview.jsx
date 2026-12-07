@@ -30,39 +30,6 @@ const pickReal = (val, fallback) => {
   return s;
 };
 
-export const GYM_RULES = [
-  {
-    n: '1',
-    label: 'General',
-    text: 'Members must follow all gym policies, maintain discipline, and use equipment responsibly at all times. Entry is allowed only with a valid membership. Proper gym attire and shoes are mandatory.',
-  },
-  {
-    n: '2',
-    label: 'Equipment',
-    text: 'All members are required to re-rack weights, dumbbells, and plates after use and avoid dropping equipment. Machines must be used correctly, and any damage must be reported immediately. Sharing equipment during peak hours is expected.',
-  },
-  {
-    n: '3',
-    label: 'Hygiene',
-    text: 'Maintain strict hygiene. Carry a personal towel, wipe machines after use, and keep the gym clean. Dispose of waste properly and avoid leaving sweat on benches or machines.',
-  },
-  {
-    n: '4',
-    label: 'Safety',
-    text: 'Always warm up and cool down. Use proper techniques and seek trainer guidance when needed. Avoid lifting beyond your capacity without assistance. The gym is not responsible for injuries caused by negligence.',
-  },
-  {
-    n: '5',
-    label: 'Conduct',
-    text: 'Respect all members and staff. No fighting, arguments, abusive language, or misconduct will be tolerated. Any violation may result in immediate termination of membership without refund.',
-  },
-  {
-    n: '6',
-    label: 'Belongings & Fees',
-    text: 'Personal belongings must be stored in lockers. Management is not responsible for any loss or damage. Lockers must be cleared after each session. Membership fees are non-refundable and non-transferable. No extensions or pauses unless approved by management.',
-  },
-];
-
 export function formatInr(amount) {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
@@ -473,7 +440,7 @@ export default function InvoiceLivePreview({
   const companyGst = pickReal(companySettings?.gstNumber, DEFAULT_BRANDING.gstNumber);
   const hsnCode = companySettings?.hsnCode || DEFAULT_BRANDING.hsnCode;
 
-  const logoSrc = '/atlas-billing-logo.png?v=1';
+  const logoSrc = '/atlas-billing-logo.png?v=2';
 
   const padClass = compact ? 'p-4 text-[11px]' : 'invoice-front-body p-5 sm:p-7 text-xs';
 
@@ -528,8 +495,9 @@ export default function InvoiceLivePreview({
               src={logoSrc}
               alt={displayBrandName}
               style={{
-                width: compact ? '108px' : '136px',
-                height: compact ? '34px' : '42px',
+                width: 'auto',
+                height: compact ? '50px' : '64px',
+                maxWidth: compact ? '120px' : '150px',
                 objectFit: 'contain',
                 objectPosition: 'left center',
                 display: 'block',
@@ -794,56 +762,8 @@ export default function InvoiceLivePreview({
           </div>
         </div>
 
-        {/* Membership Terms & Gym Rules */}
-        <div style={{ borderTop: '2px solid #1a1a1a', paddingTop: compact ? '10px' : '14px', marginBottom: compact ? '12px' : '16px' }}>
-          <div style={{ textAlign: 'center', marginBottom: compact ? '8px' : '10px' }}>
-            <div style={{ fontSize: compact ? '11px' : '13.5px', fontWeight: '900', letterSpacing: '3px', color: '#111', textTransform: 'uppercase' }}>
-              ATLAS
-            </div>
-            <div style={{ fontSize: compact ? '9px' : '10.5px', fontWeight: '700', letterSpacing: '2px', color: '#c0001a', textTransform: 'uppercase', marginTop: '2px' }}>
-              Membership Terms &amp; Gym Rules
-            </div>
-          </div>
-
-          <div
-            className="invoice-front-rules-grid"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: compact ? '1fr' : '1fr 1fr',
-              gap: compact ? '7px' : '8px 18px',
-            }}
-          >
-            {GYM_RULES.map((r) => (
-              <div key={r.n} style={{ display: 'flex', gap: '7px', alignItems: 'flex-start' }}>
-                <div
-                  style={{
-                    minWidth: '17px',
-                    height: '17px',
-                    background: '#c0001a',
-                    color: '#fff',
-                    borderRadius: '50%',
-                    fontSize: '8px',
-                    fontWeight: '800',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                    marginTop: '1px',
-                  }}
-                >
-                  {r.n}
-                </div>
-                <div style={{ fontSize: compact ? '9px' : '9.3px', color: '#444', lineHeight: 1.42 }}>
-                  <span style={{ fontWeight: '800', color: '#111' }}>{r.label}: </span>
-                  {r.text}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
         {/* Footer & Authorized Signatory + Stamp */}
-        <div style={{ borderTop: '1px solid #eee', paddingTop: compact ? '10px' : '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px' }}>
+        <div style={{ borderTop: '1px solid #eee', paddingTop: compact ? '10px' : '14px', marginTop: compact ? '10px' : '22px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px' }}>
           <div style={{ fontSize: compact ? '10px' : '11px', color: '#555', maxWidth: '320px' }}>
             <div style={{ fontWeight: '700', color: '#333', marginBottom: '3px' }}>Note:</div>
             <div>
