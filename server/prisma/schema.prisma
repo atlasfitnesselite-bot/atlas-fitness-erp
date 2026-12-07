@@ -1029,7 +1029,7 @@ model MembershipPlan {
   name             String
   durationInMonths Int
   price            Float
-  gstRate          Float                @default(18)
+  gstRate          Float                @default(5)
   description      String?
   isActive         Boolean              @default(true)
   createdAt        DateTime             @default(now())
@@ -1071,7 +1071,7 @@ model Invoice {
   memberPanNumber      String?
   memberAddress        String?
   amount               Float
-  gstRate              Float               @default(18)
+  gstRate              Float               @default(5)
   gstAmount            Float               @default(0)
   cgst                 Float               @default(0)
   sgst                 Float               @default(0)

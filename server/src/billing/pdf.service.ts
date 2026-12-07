@@ -12,6 +12,7 @@ import {
   resolveAssetFile,
   resolveCompanyBranding,
 } from './atlas-branding';
+import { resolveEffectiveGstRate } from '../common/membership-renewal.helper';
 
 const CRIMSON = '#c0001a';
 const CRIMSON_BRIGHT = '#e8002a';
@@ -78,13 +79,13 @@ export class PdfService {
     }
 
     const taxableAmount = Math.max(0, planPrice - discountVal);
-    let gstPercentageLabel = '0%';
-    if (invoice.gstRate !== undefined && invoice.gstRate !== null) {
-      const r = Number(invoice.gstRate);
-      gstPercentageLabel = `${Number.isInteger(r) ? r : r.toFixed(1)}%`;
-    } else if (gstAmount > 0 && taxableAmount > 0) {
-      gstPercentageLabel = `${Math.round((gstAmount / taxableAmount) * 100)}%`;
-    }
+    const effectiveRate = resolveEffectiveGstRate({
+      gstRate: invoice.gstRate,
+      gstAmount,
+      taxableAmount,
+      fallbackRate: gstAmount > 0 ? 5 : 0,
+    });
+    const gstPercentageLabel = `${Number.isInteger(effectiveRate) ? effectiveRate : effectiveRate.toFixed(1)}%`;
 
     const paidAmount = Number(invoice.paidAmount || 0);
     const balanceDue = Math.max(0, totalAmount - paidAmount);

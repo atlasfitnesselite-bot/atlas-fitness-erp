@@ -17,6 +17,7 @@ const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
 const pdfkit_1 = __importDefault(require("pdfkit"));
 const atlas_branding_1 = require("../billing/atlas-branding");
+const membership_renewal_helper_1 = require("../common/membership-renewal.helper");
 const auditor_document_helper_1 = require("./auditor-document.helper");
 let ReportsService = class ReportsService {
     prisma;
@@ -980,7 +981,12 @@ let ReportsService = class ReportsService {
                 base,
                 discount: discVal,
                 taxable,
-                gstRate: inv.gstRate ?? 5,
+                gstRate: (0, membership_renewal_helper_1.resolveEffectiveGstRate)({
+                    gstRate: inv.gstRate,
+                    gstAmount: gstTotal,
+                    taxableAmount: taxable,
+                    fallbackRate: gstTotal > 0 ? 5 : 0,
+                }),
                 cgst,
                 sgst,
                 totalGst: gstTotal,

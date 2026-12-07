@@ -689,10 +689,8 @@ const RenewPlanDialog = ({
                       onChange={(e) => setGstRate(e.target.value)}
                       className="w-full h-9 px-2.5 rounded-md border border-input bg-background text-sm"
                     >
+                      <option value="5">5% (2.5% CGST + 2.5% SGST)</option>
                       <option value="0">0% (Exempt)</option>
-                      <option value="5">5% (2.5% + 2.5%)</option>
-                      <option value="12">12% (6% + 6%)</option>
-                      <option value="18">18% (9% + 9%)</option>
                     </select>
                   </div>
                   <div className="space-y-1">

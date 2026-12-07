@@ -39,9 +39,47 @@ export function addCalendarMonths(baseDate: Date, months = 1): Date {
   return firstOfTargetMonth;
 }
 
+export function normalizeGstRateValue(rate: number): number {
+  const safe = Math.max(0, Number(rate) || 0);
+  const nearestInt = Math.round(safe);
+  if (Math.abs(safe - nearestInt) <= 0.25) return nearestInt;
+  return Number(safe.toFixed(1));
+}
+
+export function resolveEffectiveGstRate(params: {
+  gstRate?: number | null;
+  gstAmount?: number | null;
+  taxableAmount?: number | null;
+  fallbackRate?: number;
+}): number {
+  const gstAmt = Number(params.gstAmount || 0);
+  const taxable = Number(params.taxableAmount || 0);
+  const hasStored =
+    params.gstRate !== undefined &&
+    params.gstRate !== null &&
+    !Number.isNaN(Number(params.gstRate));
+  const stored = hasStored ? Number(params.gstRate) : null;
+
+  if (gstAmt > 0 && taxable > 0) {
+    const implied = (gstAmt / taxable) * 100;
+    const normalizedImplied = normalizeGstRateValue(implied);
+    if (stored === null || Math.abs(stored - implied) > 0.6) {
+      return normalizedImplied;
+    }
+    return normalizeGstRateValue(stored);
+  }
+
+  if (hasStored && stored !== null) {
+    if (gstAmt === 0 && stored === 0) return 0;
+    return normalizeGstRateValue(stored);
+  }
+
+  return params.fallbackRate ?? 5;
+}
+
 /**
  * Shared invoice GST, discount, CGST/SGST, and grand total calculation.
- * Uses nullish coalescing so 0% GST is preserved.
+ * Uses explicit nullish/empty checks so 0% GST (e.g. PT) is preserved while defaulting to 5%.
  */
 export function calculateInvoiceTotals(params: {
   amount: number;
@@ -51,7 +89,12 @@ export function calculateInvoiceTotals(params: {
   lateFee?: number;
 }) {
   const amount = Math.max(0, Number(params.amount || 0));
-  const gstRate = Math.max(0, Number(params.gstRate ?? 5));
+  const rawGst = params.gstRate as number | string | null | undefined;
+  const resolvedGst =
+    rawGst === undefined || rawGst === null || rawGst === '' || Number.isNaN(Number(rawGst))
+      ? 5
+      : Number(rawGst);
+  const gstRate = Math.max(0, resolvedGst);
   const discount = Math.max(0, Number(params.discount || 0));
   const lateFee = Math.max(0, Number(params.lateFee || 0));
 

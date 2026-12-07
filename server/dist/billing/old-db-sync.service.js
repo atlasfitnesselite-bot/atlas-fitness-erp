@@ -71,7 +71,7 @@ let OldDbSyncService = OldDbSyncService_1 = class OldDbSyncService {
                             name: p.name,
                             durationInMonths: Number(p.duration),
                             price: Number(p.price),
-                            gstRate: p.gstRate !== null && p.gstRate !== undefined ? Number(p.gstRate) : 18,
+                            gstRate: p.gstRate !== null && p.gstRate !== undefined ? Number(p.gstRate) : 5,
                             description: p.description,
                             isActive: p.isActive ?? true,
                         },
@@ -189,7 +189,9 @@ let OldDbSyncService = OldDbSyncService_1 = class OldDbSyncService {
                     memberPanNumber: inv.memberPanNumber,
                     memberAddress: inv.memberAddress,
                     amount: Number(inv.amount),
-                    gstRate: inv.gstAmount > 0 && inv.amount > 0 ? Math.round((Number(inv.gstAmount) / Number(inv.amount)) * 100) : 0,
+                    gstRate: Number(inv.gstAmount || 0) > 0 && Number(inv.amount || 0) > 0
+                        ? Math.round((Number(inv.gstAmount) / Number(inv.amount)) * 100)
+                        : 0,
                     gstAmount: Number(inv.gstAmount || 0),
                     cgst: Number(inv.cgst || 0),
                     sgst: Number(inv.sgst || 0),

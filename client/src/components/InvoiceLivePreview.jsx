@@ -257,6 +257,44 @@ export function printInvoiceElement(elementId = 'atlas-invoice-paper') {
   setTimeout(finishOnce, 1200);
 }
 
+export function resolveEffectiveGstRate({
+  gstRate,
+  gstAmount,
+  taxableAmount,
+  fallbackRate = 5,
+}) {
+  const gstAmt = Number(gstAmount || 0);
+  const taxable = Number(taxableAmount || 0);
+  const hasStored =
+    gstRate !== undefined &&
+    gstRate !== null &&
+    gstRate !== '' &&
+    !Number.isNaN(Number(gstRate));
+  const stored = hasStored ? Number(gstRate) : null;
+
+  const normalize = (val) => {
+    const safe = Math.max(0, Number(val) || 0);
+    const nearest = Math.round(safe);
+    return Math.abs(safe - nearest) <= 0.25 ? nearest : Number(safe.toFixed(1));
+  };
+
+  if (gstAmt > 0 && taxable > 0) {
+    const implied = (gstAmt / taxable) * 100;
+    const normalizedImplied = normalize(implied);
+    if (stored === null || Math.abs(stored - implied) > 0.6) {
+      return normalizedImplied;
+    }
+    return normalize(stored);
+  }
+
+  if (hasStored && stored !== null) {
+    if (gstAmt === 0 && stored === 0) return 0;
+    return normalize(stored);
+  }
+
+  return fallbackRate;
+}
+
 export default function InvoiceLivePreview({
   invoice = null,
   companySettings = null,
@@ -344,8 +382,20 @@ export default function InvoiceLivePreview({
       ? Number(explicitGstAmt)
       : (taxable * rate) / 100;
 
-  if (invoice?.gstRate === undefined && gstAmount > 0 && taxable > 0) {
-    rate = Math.round((gstAmount / taxable) * 100);
+  if (explicitGstAmt !== null && explicitGstAmt !== undefined) {
+    rate = resolveEffectiveGstRate({
+      gstRate: invoice?.gstRate,
+      gstAmount,
+      taxableAmount: taxable,
+      fallbackRate: gstAmount > 0 ? 5 : 0,
+    });
+  } else if (invoice?.gstRate === undefined && gstAmount > 0 && taxable > 0) {
+    rate = resolveEffectiveGstRate({
+      gstRate: undefined,
+      gstAmount,
+      taxableAmount: taxable,
+      fallbackRate: 5,
+    });
   }
 
   const grandTotal =

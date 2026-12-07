@@ -46,17 +46,19 @@ exports.EmailService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
 const nodemailer = __importStar(require("nodemailer"));
+const path = __importStar(require("path"));
 const atlas_branding_1 = require("./atlas-branding");
+const membership_renewal_helper_1 = require("../common/membership-renewal.helper");
 let EmailService = class EmailService {
     prisma;
     constructor(prisma) {
         this.prisma = prisma;
     }
     resolveLogoAttachment() {
-        const logoPath = (0, atlas_branding_1.resolveAssetFile)('atlas-logo.png');
+        const logoPath = (0, atlas_branding_1.resolveAssetFile)('atlas-billing-logo.png') || (0, atlas_branding_1.resolveAssetFile)('atlas-logo.png');
         if (logoPath) {
             return {
-                filename: 'atlas-logo.png',
+                filename: path.basename(logoPath),
                 path: logoPath,
                 cid: 'atlas-logo',
             };
@@ -164,7 +166,12 @@ let EmailService = class EmailService {
         const total = Number(invoice.totalAmount > 0 ? invoice.totalAmount : invoice.amount || 0);
         const paid = Number(invoice.paidAmount || 0);
         const balance = Math.max(0, total - paid);
-        const gstRate = Number(invoice.gstRate ?? 0);
+        const gstRate = (0, membership_renewal_helper_1.resolveEffectiveGstRate)({
+            gstRate: invoice.gstRate,
+            gstAmount: invoice.gstAmount,
+            taxableAmount: Number(invoice.amount || 0),
+            fallbackRate: Number(invoice.gstAmount || 0) > 0 ? 5 : 0,
+        });
         const description = invoice.plan?.name
             ? `Membership Plan - ${invoice.plan.name}`
             : invoice.notes || 'Fitness Membership / Personal Training';

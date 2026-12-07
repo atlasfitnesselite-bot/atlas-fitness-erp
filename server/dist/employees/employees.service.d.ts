@@ -160,9 +160,9 @@ export declare class EmployeesService {
             id: string;
             createdAt: Date;
             employeeId: string;
-            reason: string | null;
             oldStatus: string | null;
             newStatus: string;
+            reason: string | null;
             changedById: string | null;
         }[];
         timeline: {

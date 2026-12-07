@@ -5,16 +5,18 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import { resolveAssetFile, resolveCompanyBranding } from './atlas-branding';
+import { resolveEffectiveGstRate } from '../common/membership-renewal.helper';
 
 @Injectable()
 export class EmailService {
   constructor(private readonly prisma: PrismaService) {}
 
   private resolveLogoAttachment() {
-    const logoPath = resolveAssetFile('atlas-logo.png');
+    const logoPath =
+      resolveAssetFile('atlas-billing-logo.png') || resolveAssetFile('atlas-logo.png');
     if (logoPath) {
       return {
-        filename: 'atlas-logo.png',
+        filename: path.basename(logoPath),
         path: logoPath,
         cid: 'atlas-logo',
       };
@@ -144,7 +146,12 @@ export class EmailService {
     const total = Number(invoice.totalAmount > 0 ? invoice.totalAmount : invoice.amount || 0);
     const paid = Number(invoice.paidAmount || 0);
     const balance = Math.max(0, total - paid);
-    const gstRate = Number(invoice.gstRate ?? 0);
+    const gstRate = resolveEffectiveGstRate({
+      gstRate: invoice.gstRate,
+      gstAmount: invoice.gstAmount,
+      taxableAmount: Number(invoice.amount || 0),
+      fallbackRate: Number(invoice.gstAmount || 0) > 0 ? 5 : 0,
+    });
     const description = invoice.plan?.name
       ? `Membership Plan - ${invoice.plan.name}`
       : invoice.notes || 'Fitness Membership / Personal Training';

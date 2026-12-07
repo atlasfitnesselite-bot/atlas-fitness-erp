@@ -4,7 +4,10 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
 import { initiateInvoiceRazorpayPayment } from '../../lib/razorpay';
 import { matchesSearchQuery } from '../../lib/searchUtils';
-import InvoiceLivePreview, { printInvoiceElement } from '../../components/InvoiceLivePreview';
+import InvoiceLivePreview, {
+  printInvoiceElement,
+  resolveEffectiveGstRate,
+} from '../../components/InvoiceLivePreview';
 import RenewPlanDialog from '../../components/RenewPlanDialog';
 import { shouldShowInvoiceRenewButton } from '../../lib/renewalUtils';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -308,8 +311,29 @@ export default function BillingDashboard() {
     const taxable = Math.max(0, base - discountVal);
     const gstAmount = (taxable * gstRate) / 100;
     const total = taxable + gstAmount + lateFee;
-    return { taxable, gstAmount, cgst: gstAmount / 2, sgst: gstAmount / 2, total };
+    return { taxable, gstAmount, cgst: gstAmount / 2, sgst: gstAmount / 2, gstRate, total };
   }, [form]);
+
+  const editTotals = useMemo(() => {
+    if (!editingInvoice) return null;
+    const base = parseFloat(editingInvoice.amount) || 0;
+    const gstRate =
+      editingInvoice.gstRate === '' || editingInvoice.gstRate === undefined || editingInvoice.gstRate === null
+        ? 5
+        : parseFloat(editingInvoice.gstRate) || 0;
+    const discount = parseFloat(editingInvoice.discount) || 0;
+    const lateFee = parseFloat(editingInvoice.lateFee) || 0;
+    const discountVal =
+      discount > 0
+        ? editingInvoice.discountType === 'PERCENTAGE'
+          ? (base * discount) / 100
+          : discount
+        : 0;
+    const taxable = Math.max(0, base - discountVal);
+    const gstAmount = (taxable * gstRate) / 100;
+    const total = taxable + gstAmount + lateFee;
+    return { taxable, gstRate, gstAmount, cgst: gstAmount / 2, sgst: gstAmount / 2, total };
+  }, [editingInvoice]);
 
   const handleBillTypeChange = (billType) => {
     setForm((prev) => ({
@@ -525,10 +549,29 @@ export default function BillingDashboard() {
   };
 
   const openEditModal = (invoice) => {
+    const rawBase = Number(invoice.amount || 0);
+    const gstAmt = Number(invoice.gstAmount || 0);
+    const total = Number(invoice.totalAmount || 0);
+    const late = Number(invoice.lateFee || 0);
+    const disc = Number(invoice.discount || 0);
+    const isOldNet = total > 0 && Math.abs(total - (rawBase + gstAmt + late)) < 0.1;
+    const discVal = isOldNet
+      ? 0
+      : disc > 0
+        ? invoice.discountType === 'PERCENTAGE'
+          ? (rawBase * disc) / 100
+          : disc
+        : 0;
+    const effectiveRate = resolveEffectiveGstRate({
+      gstRate: invoice.gstRate,
+      gstAmount: gstAmt,
+      taxableAmount: Math.max(0, rawBase - discVal),
+      fallbackRate: gstAmt > 0 ? 5 : 5,
+    });
     setEditingInvoice({
       ...invoice,
       dueDate: invoice.dueDate ? new Date(invoice.dueDate).toISOString().split('T')[0] : '',
-      gstRate: invoice.gstRate ?? 5,
+      gstRate: effectiveRate,
       discount: invoice.discount ?? 0,
       discountType: invoice.discountType || 'AMOUNT',
       lateFee: invoice.lateFee ?? 0,
@@ -1322,8 +1365,10 @@ export default function BillingDashboard() {
                 <span>₹{previewTotals.taxable.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-muted-foreground">
-                <span>CGST + SGST:</span>
-                <span>₹{previewTotals.cgst.toFixed(2)} + ₹{previewTotals.sgst.toFixed(2)}</span>
+                <span>
+                  GST ({previewTotals.gstRate}% — CGST {(previewTotals.gstRate / 2).toFixed(1)}% + SGST {(previewTotals.gstRate / 2).toFixed(1)}%):
+                </span>
+                <span>₹{previewTotals.cgst.toFixed(2)} + ₹{previewTotals.sgst.toFixed(2)} (= ₹{previewTotals.gstAmount.toFixed(2)})</span>
               </div>
               <div className="flex justify-between font-bold text-base pt-1 border-t">
                 <span>Grand Total:</span>
@@ -1498,6 +1543,24 @@ export default function BillingDashboard() {
                   <option value="OVERDUE">Overdue</option>
                 </CustomSelect>
               </div>
+              {editTotals && (
+                <div className="rounded-lg bg-muted/50 p-3 text-sm space-y-1">
+                  <div className="flex justify-between">
+                    <span>Taxable Amount:</span>
+                    <span>₹{editTotals.taxable.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>
+                      GST ({editTotals.gstRate}% — CGST {(editTotals.gstRate / 2).toFixed(1)}% + SGST {(editTotals.gstRate / 2).toFixed(1)}%):
+                    </span>
+                    <span>₹{editTotals.cgst.toFixed(2)} + ₹{editTotals.sgst.toFixed(2)} (= ₹{editTotals.gstAmount.toFixed(2)})</span>
+                  </div>
+                  <div className="flex justify-between font-bold text-base pt-1 border-t">
+                    <span>Grand Total:</span>
+                    <span>₹{editTotals.total.toFixed(2)}</span>
+                  </div>
+                </div>
+              )}
               <Button type="submit" disabled={savingEdit} className="w-full bg-red-600 hover:bg-red-700 text-white">
                 {savingEdit ? 'Saving...' : 'Save Invoice Changes'}
               </Button>

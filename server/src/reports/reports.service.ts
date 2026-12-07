@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import PDFDocument from 'pdfkit';
 import { resolveCompanyBranding } from '../billing/atlas-branding';
+import { resolveEffectiveGstRate } from '../common/membership-renewal.helper';
 import {
   AuditorReportData,
   buildAuditorDocxBuffer,
@@ -1192,7 +1193,12 @@ export class ReportsService {
         base,
         discount: discVal,
         taxable,
-        gstRate: inv.gstRate ?? 5,
+        gstRate: resolveEffectiveGstRate({
+          gstRate: inv.gstRate,
+          gstAmount: gstTotal,
+          taxableAmount: taxable,
+          fallbackRate: gstTotal > 0 ? 5 : 0,
+        }),
         cgst,
         sgst,
         totalGst: gstTotal,

@@ -103,7 +103,7 @@ async function main() {
               name: p.name,
               durationInMonths: p.duration,
               price: p.price,
-              gstRate: p.gstRate ?? 18,
+              gstRate: p.gstRate ?? 5,
               description: p.description,
               isActive: p.isActive,
             },
@@ -216,7 +216,10 @@ async function main() {
         memberPanNumber: inv.memberPanNumber,
         memberAddress: inv.memberAddress,
         amount: inv.amount,
-        gstRate: 18,
+        gstRate:
+          Number(inv.gstAmount || 0) > 0 && Number(inv.amount || 0) > 0
+            ? Math.round((Number(inv.gstAmount) / Number(inv.amount)) * 100)
+            : 0,
         gstAmount: inv.gstAmount || 0,
         cgst: inv.cgst || 0,
         sgst: inv.sgst || 0,

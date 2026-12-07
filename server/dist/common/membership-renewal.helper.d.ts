@@ -3,6 +3,13 @@ import { PrismaService } from '../prisma/prisma.service';
 export type PrismaClientLike = PrismaService | Prisma.TransactionClient;
 export type RenewalMode = 'EXTEND_EXPIRY' | 'IMMEDIATE_CHANGE' | 'CUSTOM_DATE';
 export declare function addCalendarMonths(baseDate: Date, months?: number): Date;
+export declare function normalizeGstRateValue(rate: number): number;
+export declare function resolveEffectiveGstRate(params: {
+    gstRate?: number | null;
+    gstAmount?: number | null;
+    taxableAmount?: number | null;
+    fallbackRate?: number;
+}): number;
 export declare function calculateInvoiceTotals(params: {
     amount: number;
     gstRate?: number;

@@ -1,6 +1,36 @@
 import { PdfService } from './pdf.service';
+import {
+  calculateInvoiceTotals,
+  resolveEffectiveGstRate,
+} from '../common/membership-renewal.helper';
 
-describe('PdfService - 2-Page A4 Duplex Invoice Layout', () => {
+describe('PdfService - 2-Page A4 Duplex Invoice Layout & 5% GST', () => {
+  it('defaults invoice totals to 5% GST (2.5% CGST + 2.5% SGST) and corrects mismatched 18% labels', () => {
+    const totals = calculateInvoiceTotals({ amount: 2999 });
+    expect(totals.gstRate).toBe(5);
+    expect(totals.gstAmount).toBeCloseTo(149.95, 2);
+    expect(totals.cgst).toBeCloseTo(74.975, 3);
+    expect(totals.sgst).toBeCloseTo(74.975, 3);
+    expect(totals.totalAmount).toBeCloseTo(3148.95, 2);
+
+    // Legacy record stored as gstRate: 18 with 5% tax charged
+    expect(
+      resolveEffectiveGstRate({
+        gstRate: 18,
+        gstAmount: 149.95,
+        taxableAmount: 2999,
+      }),
+    ).toBe(5);
+
+    // Genuine 18% record keeps 18%
+    expect(
+      resolveEffectiveGstRate({
+        gstRate: 18,
+        gstAmount: 539.82,
+        taxableAmount: 2999,
+      }),
+    ).toBe(18);
+  });
   it('generates exactly 2 A4 pages for standard and full-detail invoices', async () => {
     const service = new PdfService();
 

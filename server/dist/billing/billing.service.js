@@ -244,7 +244,7 @@ let BillingService = class BillingService {
     async updateInvoice(id, data) {
         const existing = await this.getInvoiceById(id);
         const amount = data.amount ?? existing.amount;
-        const gstRate = data.gstRate ?? existing.gstRate;
+        const gstRate = data.gstRate ?? existing.gstRate ?? 5;
         const discount = data.discount ?? existing.discount;
         const discountType = data.discountType ?? existing.discountType ?? 'AMOUNT';
         const lateFee = data.lateFee ?? existing.lateFee;
