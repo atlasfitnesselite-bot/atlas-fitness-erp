@@ -132,7 +132,7 @@ export function printInvoiceElement(elementId = 'atlas-invoice-paper') {
   <style>
     @page {
       size: A4 portrait;
-      margin: 10mm 12mm;
+      margin: 7mm 9mm;
     }
     * {
       box-sizing: border-box;
@@ -163,6 +163,10 @@ export function printInvoiceElement(elementId = 'atlas-invoice-paper') {
     }
     .invoice-sheet {
       width: 100% !important;
+      height: 281mm !important;
+      max-height: 281mm !important;
+      display: flex !important;
+      flex-direction: column !important;
       background: #ffffff !important;
       border: 1px solid #e2e8f0 !important;
       border-radius: 4px !important;
@@ -181,13 +185,24 @@ export function printInvoiceElement(elementId = 'atlas-invoice-paper') {
       page-break-before: always !important;
     }
     .invoice-front-body {
-      padding: 12px 18px !important;
+      flex: 1 1 auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      padding: 16px 22px !important;
+    }
+    .invoice-front-bottom-rules {
+      margin-top: auto !important;
+      padding-top: 12px !important;
     }
     .invoice-back-body {
+      flex: 1 1 auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
       padding: 16px 22px !important;
     }
     .invoice-front-rules-grid {
-      gap: 5px 14px !important;
+      gap: 7px 16px !important;
     }
     .invoice-back-rules-grid {
       gap: 6px 15px !important;
@@ -197,10 +212,10 @@ export function printInvoiceElement(elementId = 'atlas-invoice-paper') {
       line-height: 1.38 !important;
     }
     .invoice-back-notice, .invoice-back-ack {
-      padding: 7px 10px !important;
+      padding: 8px 11px !important;
       margin-top: 8px !important;
-      font-size: 8.1px !important;
-      line-height: 1.35 !important;
+      font-size: 8.2px !important;
+      line-height: 1.36 !important;
     }
     .reg-rule-card {
       break-inside: avoid !important;
@@ -797,7 +812,7 @@ export default function InvoiceLivePreview({
 
         {/* Page 1 Gym Rules (1 to 6: 1-3 left, 4-6 right) */}
         {!compact && (
-          <div style={{ borderTop: '1px solid #e5e7eb', paddingTop: '10px', marginBottom: '12px' }}>
+          <div className="invoice-front-bottom-rules" style={{ borderTop: '1px solid #e5e7eb', paddingTop: '10px', marginBottom: '12px' }}>
             <div style={{ textAlign: 'center', marginBottom: '7px' }}>
               <div style={{ fontSize: '9.5px', fontWeight: '800', letterSpacing: '1.4px', color: '#111', textTransform: 'uppercase' }}>
                 ATLAS FITNESS ELITE — MEMBERSHIP TERMS &amp; GYM RULES (1–6)
