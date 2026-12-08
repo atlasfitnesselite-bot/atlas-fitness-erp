@@ -66,6 +66,8 @@ export declare class AttendanceReportsService {
             workingHours: number;
             breakDuration: number;
             lateMinutes: number;
+            clockInPhoto: string | null;
+            clockOutPhoto: string | null;
         };
     } & {
         id: string;
@@ -120,6 +122,8 @@ export declare class AttendanceReportsService {
             workingHours: number;
             breakDuration: number;
             lateMinutes: number;
+            clockInPhoto: string | null;
+            clockOutPhoto: string | null;
         };
     } & {
         id: string;
@@ -175,6 +179,8 @@ export declare class AttendanceReportsService {
             workingHours: number;
             breakDuration: number;
             lateMinutes: number;
+            clockInPhoto: string | null;
+            clockOutPhoto: string | null;
         };
     } & {
         id: string;
@@ -203,6 +209,8 @@ export declare class AttendanceReportsService {
             workingHours: number;
             breakDuration: number;
             lateMinutes: number;
+            clockInPhoto: string | null;
+            clockOutPhoto: string | null;
         } | null;
     } & {
         id: string;
@@ -214,5 +222,6 @@ export declare class AttendanceReportsService {
         device: string | null;
         attendanceId: string | null;
         location: string | null;
+        photoUrl: string | null;
     })[]>;
 }

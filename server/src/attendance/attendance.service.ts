@@ -219,6 +219,44 @@ export class AttendanceService {
     });
   }
 
+  async getKioskTodayStatus() {
+    const settings = await this.getSettings();
+    const tz = this.resolveTimeZone(settings.timezone);
+    const now = new Date();
+    const todayDate = this.getNormalizedDate(now, tz);
+    const parts = this.getTzDateParts(now, tz);
+    const weekday = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      weekday: 'long',
+    })
+      .format(now)
+      .toUpperCase();
+    const weeklyOffDay = (settings.weeklyOffDay || 'SUNDAY').toUpperCase();
+    const isWeeklyOff = weeklyOffDay !== 'NONE' && weekday === weeklyOffDay;
+
+    const startOfToday = new Date(
+      Date.UTC(parts.year, parts.month - 1, parts.day, 0, 0, 0),
+    );
+    const endOfToday = new Date(
+      Date.UTC(parts.year, parts.month - 1, parts.day, 23, 59, 59, 999),
+    );
+    const holiday = await this.prisma.holiday.findFirst({
+      where: {
+        date: { gte: startOfToday, lte: endOfToday },
+      },
+    });
+
+    return {
+      todayDate: todayDate.toISOString().split('T')[0],
+      weekday,
+      weeklyOffDay,
+      isWeeklyOff,
+      isHoliday: Boolean(holiday),
+      holidayName: holiday?.name || null,
+      isOffDay: isWeeklyOff || Boolean(holiday),
+    };
+  }
+
   // Check In
   async checkIn(data: CheckInOutDto) {
     const employee = await this.prisma.employee.findUnique({
@@ -282,6 +320,7 @@ export class AttendanceService {
         clockIn: now,
         status,
         lateMinutes,
+        ...(data.photoUrl ? { clockInPhoto: data.photoUrl } : {}),
       },
       create: {
         employeeId: employee.id,
@@ -289,6 +328,7 @@ export class AttendanceService {
         clockIn: now,
         status,
         lateMinutes,
+        ...(data.photoUrl ? { clockInPhoto: data.photoUrl } : {}),
       },
     });
 
@@ -301,6 +341,7 @@ export class AttendanceService {
         method: data.method || 'PIN',
         device: data.device || settings.deviceName,
         location: data.location || 'Reception',
+        ...(data.photoUrl ? { photoUrl: data.photoUrl } : {}),
       },
     });
 
@@ -393,6 +434,7 @@ export class AttendanceService {
         overtime,
         earlyExit,
         status: computedOutStatus,
+        ...(data.photoUrl ? { clockOutPhoto: data.photoUrl } : {}),
       },
     });
 
@@ -405,6 +447,7 @@ export class AttendanceService {
         method: data.method || 'PIN',
         device: data.device || settings.deviceName,
         location: data.location || 'Reception',
+        ...(data.photoUrl ? { photoUrl: data.photoUrl } : {}),
       },
     });
 

@@ -42,6 +42,12 @@ export declare class BillingController {
         overdueCount: number;
     }>;
     createInvoice(createInvoiceDto: CreateInvoiceDto): Promise<{
+        _emailStatus: {
+            sent: boolean;
+            email?: string;
+            reason?: string;
+            error?: string;
+        };
         member: {
             id: string;
             email: string | null;
@@ -108,7 +114,6 @@ export declare class BillingController {
             frozenUntil: Date | null;
             agreementUrl: string | null;
         }) | null;
-    } & {
         memberAddress: string | null;
         id: string;
         createdAt: Date;
@@ -666,6 +671,14 @@ export declare class BillingController {
             id: string;
         };
     }, currentPin: string, newPin: string): Promise<{
+        success: boolean;
+        message: string;
+    }>;
+    resetPin(req: {
+        user: {
+            id: string;
+        };
+    }, accountPassword: string, newPin: string): Promise<{
         success: boolean;
         message: string;
     }>;

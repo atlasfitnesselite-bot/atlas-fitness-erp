@@ -218,6 +218,37 @@ let AttendanceService = class AttendanceService {
             orderBy: { firstName: 'asc' },
         });
     }
+    async getKioskTodayStatus() {
+        const settings = await this.getSettings();
+        const tz = this.resolveTimeZone(settings.timezone);
+        const now = new Date();
+        const todayDate = this.getNormalizedDate(now, tz);
+        const parts = this.getTzDateParts(now, tz);
+        const weekday = new Intl.DateTimeFormat('en-US', {
+            timeZone: tz,
+            weekday: 'long',
+        })
+            .format(now)
+            .toUpperCase();
+        const weeklyOffDay = (settings.weeklyOffDay || 'SUNDAY').toUpperCase();
+        const isWeeklyOff = weeklyOffDay !== 'NONE' && weekday === weeklyOffDay;
+        const startOfToday = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 0, 0, 0));
+        const endOfToday = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 23, 59, 59, 999));
+        const holiday = await this.prisma.holiday.findFirst({
+            where: {
+                date: { gte: startOfToday, lte: endOfToday },
+            },
+        });
+        return {
+            todayDate: todayDate.toISOString().split('T')[0],
+            weekday,
+            weeklyOffDay,
+            isWeeklyOff,
+            isHoliday: Boolean(holiday),
+            holidayName: holiday?.name || null,
+            isOffDay: isWeeklyOff || Boolean(holiday),
+        };
+    }
     async checkIn(data) {
         const employee = await this.prisma.employee.findUnique({
             where: { employeeId: data.employeeId },
@@ -270,6 +301,7 @@ let AttendanceService = class AttendanceService {
                 clockIn: now,
                 status,
                 lateMinutes,
+                ...(data.photoUrl ? { clockInPhoto: data.photoUrl } : {}),
             },
             create: {
                 employeeId: employee.id,
@@ -277,6 +309,7 @@ let AttendanceService = class AttendanceService {
                 clockIn: now,
                 status,
                 lateMinutes,
+                ...(data.photoUrl ? { clockInPhoto: data.photoUrl } : {}),
             },
         });
         await this.prisma.attendanceLog.create({
@@ -287,6 +320,7 @@ let AttendanceService = class AttendanceService {
                 method: data.method || 'PIN',
                 device: data.device || settings.deviceName,
                 location: data.location || 'Reception',
+                ...(data.photoUrl ? { photoUrl: data.photoUrl } : {}),
             },
         });
         await this.logEmployeeTimeline(employee.id, 'Clocked In', `Clocked in at ${now.toLocaleTimeString()} via Kiosk mode. Status: ${status}`);
@@ -350,6 +384,7 @@ let AttendanceService = class AttendanceService {
                 overtime,
                 earlyExit,
                 status: computedOutStatus,
+                ...(data.photoUrl ? { clockOutPhoto: data.photoUrl } : {}),
             },
         });
         await this.prisma.attendanceLog.create({
@@ -360,6 +395,7 @@ let AttendanceService = class AttendanceService {
                 method: data.method || 'PIN',
                 device: data.device || settings.deviceName,
                 location: data.location || 'Reception',
+                ...(data.photoUrl ? { photoUrl: data.photoUrl } : {}),
             },
         });
         await this.logEmployeeTimeline(employee.id, 'Clocked Out', `Clocked out at ${now.toLocaleTimeString()} via Kiosk mode. Working hours: ${finalWorkingHours.toFixed(2)}`);

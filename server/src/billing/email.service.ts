@@ -110,20 +110,26 @@ export class EmailService {
       return null;
     }
 
-    const transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure: port === 465,
-      auth: { user, pass },
-      connectionTimeout: 15000,
-      greetingTimeout: 12000,
-      socketTimeout: 30000,
-    });
+    const createTransporter = (targetPort: number) =>
+      nodemailer.createTransport({
+        host,
+        port: targetPort,
+        secure: targetPort === 465,
+        auth: { user, pass },
+        connectionTimeout: 15000,
+        greetingTimeout: 12000,
+        socketTimeout: 30000,
+      });
+
+    const transporter = createTransporter(port);
+    const fallbackTransporter =
+      port === 587 ? createTransporter(465) : null;
 
     const branding = resolveCompanyBranding(settings);
 
     return {
       transporter,
+      fallbackTransporter,
       from: branding.email || user,
       companyName: branding.companyName,
       address: branding.address,
@@ -278,22 +284,39 @@ export class EmailService {
     const attachments: any[] = [{ filename, content: pdfBuffer }];
     if (logo) attachments.push(logo);
 
+    const mailPayload = {
+      from: `"${config.companyName}" <${config.from}>`,
+      to: invoice.member.email,
+      subject: `${gstRate > 0 ? 'Tax Invoice' : 'Payment Receipt'} ${invNo} - ${config.companyName}`,
+      text: `Hello ${memberName},\n\nPlease find attached your ${gstRate > 0 ? 'Tax Invoice' : 'Payment Receipt'} (${invNo}) for ${description}.\nInvoice Date: ${invoiceDateLabel}${dates.hasPlanPeriod ? ` | Plan Period: ${planStartLabel} -> ${validUptoLabel}` : ` | Due Date: ${dueDateLabel}`}\nTotal: INR ${total.toFixed(2)} | Paid: INR ${paid.toFixed(2)} | Balance: INR ${balance.toFixed(2)} | Status: ${invoice.status}.\n\nThank you,\n${config.companyName}`,
+      html: this.wrapHtmlLayout(
+        gstRate > 0 ? 'Tax Invoice' : 'Payment Receipt',
+        `Invoice ${invNo} • ${description}`,
+        bodyHtml,
+        config,
+        Boolean(logo),
+      ),
+      attachments,
+    };
+
     try {
-      await config.transporter.sendMail({
-        from: `"${config.companyName}" <${config.from}>`,
-        to: invoice.member.email,
-        subject: `${gstRate > 0 ? 'Tax Invoice' : 'Payment Receipt'} ${invNo} - ${config.companyName}`,
-        text: `Hello ${memberName},\n\nPlease find attached your ${gstRate > 0 ? 'Tax Invoice' : 'Payment Receipt'} (${invNo}) for ${description}.\nInvoice Date: ${invoiceDateLabel}${dates.hasPlanPeriod ? ` | Plan Period: ${planStartLabel} -> ${validUptoLabel}` : ` | Due Date: ${dueDateLabel}`}\nTotal: INR ${total.toFixed(2)} | Paid: INR ${paid.toFixed(2)} | Balance: INR ${balance.toFixed(2)} | Status: ${invoice.status}.\n\nThank you,\n${config.companyName}`,
-        html: this.wrapHtmlLayout(
-          gstRate > 0 ? 'Tax Invoice' : 'Payment Receipt',
-          `Invoice ${invNo} • ${description}`,
-          bodyHtml,
-          config,
-          Boolean(logo),
-        ),
-        attachments,
-      });
+      await config.transporter.sendMail(mailPayload);
     } catch (err: any) {
+      const code = err?.code || '';
+      const canRetrySsl =
+        config.fallbackTransporter &&
+        ['ETIMEDOUT', 'ECONNREFUSED', 'ESOCKET', 'ENETUNREACH', 'ECONNRESET'].includes(code);
+      if (canRetrySsl && config.fallbackTransporter) {
+        try {
+          await config.fallbackTransporter.sendMail(mailPayload);
+          return { success: true, message: `Invoice sent to ${invoice.member.email}` };
+        } catch (retryErr: any) {
+          console.error('Invoice email delivery failed on fallback port 465:', retryErr);
+          throw new BadRequestException(
+            retryErr?.response || retryErr?.message || 'Failed to deliver invoice email via SMTP',
+          );
+        }
+      }
       console.error('Invoice email delivery failed:', err);
       throw new BadRequestException(
         err?.response || err?.message || 'Failed to deliver invoice email via SMTP',

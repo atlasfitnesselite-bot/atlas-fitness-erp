@@ -155,12 +155,22 @@ let BillingService = class BillingService {
             }
             return created;
         }, { maxWait: 10000, timeout: 25000 });
+        let _emailStatus;
         if (invoice.member?.email) {
-            this.sendInvoiceEmail(invoice.id).catch((err) => {
-                console.warn('Auto invoice email skipped/failed:', err?.message || err);
-            });
+            try {
+                await this.sendInvoiceEmail(invoice.id);
+                _emailStatus = { sent: true, email: invoice.member.email };
+            }
+            catch (err) {
+                const errMsg = err?.message || 'SMTP delivery failed';
+                console.warn('Auto invoice email skipped/failed:', errMsg);
+                _emailStatus = { sent: false, email: invoice.member.email, error: errMsg };
+            }
         }
-        return invoice;
+        else {
+            _emailStatus = { sent: false, reason: 'NO_EMAIL' };
+        }
+        return { ...invoice, _emailStatus };
     }
     async getInvoices() {
         return this.prisma.invoice.findMany({
@@ -628,11 +638,12 @@ let BillingService = class BillingService {
         };
     }
     async verifyRevenuePin(userId, pin) {
-        if (!pin)
+        const cleanPin = String(pin || '').trim();
+        if (!cleanPin)
             throw new common_1.BadRequestException('PIN is required');
         const emp = await this.prisma.employee.findUnique({ where: { userId } });
         if (emp?.hashedPin) {
-            const match = await bcrypt.compare(String(pin), emp.hashedPin);
+            const match = await bcrypt.compare(cleanPin, emp.hashedPin);
             if (!match)
                 throw new common_1.BadRequestException('Incorrect PIN');
             return { valid: true };
@@ -645,30 +656,60 @@ let BillingService = class BillingService {
             select: { hashedPin: true },
         });
         if (ownerWithPin?.hashedPin) {
-            const match = await bcrypt.compare(String(pin), ownerWithPin.hashedPin);
+            const match = await bcrypt.compare(cleanPin, ownerWithPin.hashedPin);
             if (!match)
                 throw new common_1.BadRequestException('Incorrect PIN');
             return { valid: true };
         }
-        if (String(pin) !== '0000') {
+        if (cleanPin !== '0000') {
             throw new common_1.BadRequestException('Incorrect PIN');
         }
         return { valid: true };
     }
     async changeRevenuePin(userId, currentPin, newPin) {
-        if (!newPin || String(newPin).length < 4) {
-            throw new common_1.BadRequestException('New PIN must be at least 4 digits');
+        const cleanNew = String(newPin || '').trim();
+        if (!/^\d{4,6}$/.test(cleanNew)) {
+            throw new common_1.BadRequestException('New PIN must be 4 to 6 digits');
         }
         await this.verifyRevenuePin(userId, currentPin);
         const emp = await this.prisma.employee.findUnique({ where: { userId } });
         if (!emp)
             throw new common_1.NotFoundException('Employee profile not found');
-        const hashedPin = await bcrypt.hash(String(newPin), 10);
+        const hashedPin = await bcrypt.hash(cleanNew, 10);
         await this.prisma.employee.update({
             where: { id: emp.id },
             data: { hashedPin },
         });
         return { success: true, message: 'PIN updated successfully' };
+    }
+    async resetRevenuePin(userId, accountPassword, newPin) {
+        const cleanNew = String(newPin || '').trim();
+        if (!/^\d{4}$/.test(cleanNew)) {
+            throw new common_1.BadRequestException('Revenue PIN must be exactly 4 digits');
+        }
+        if (!accountPassword) {
+            throw new common_1.BadRequestException('Account password is required');
+        }
+        const user = await this.prisma.user.findUnique({ where: { id: userId } });
+        if (!user?.password) {
+            throw new common_1.NotFoundException('User account not found');
+        }
+        const passwordMatches = await bcrypt.compare(String(accountPassword), user.password);
+        if (!passwordMatches) {
+            throw new common_1.BadRequestException('Incorrect account password');
+        }
+        const emp = await this.prisma.employee.findUnique({ where: { userId } });
+        if (!emp)
+            throw new common_1.NotFoundException('Employee profile not found');
+        const hashedPin = await bcrypt.hash(cleanNew, 10);
+        await this.prisma.employee.update({
+            where: { id: emp.id },
+            data: { hashedPin },
+        });
+        return {
+            success: true,
+            message: '4-digit Revenue PIN updated successfully',
+        };
     }
 };
 exports.BillingService = BillingService;

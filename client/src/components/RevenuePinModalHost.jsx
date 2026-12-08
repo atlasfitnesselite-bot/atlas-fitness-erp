@@ -76,7 +76,7 @@ export default function RevenuePinModalHost() {
 
   return (
     <Dialog open={modalOpen} onOpenChange={(open) => !open && closeModal()}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-sm" onClick={(e) => e.stopPropagation()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {pinMode === 'CHANGE' ? (
@@ -97,33 +97,33 @@ export default function RevenuePinModalHost() {
             <Label htmlFor="global-pin-input">
               {pinMode === 'CHANGE' ? 'Current PIN' : 'Enter Revenue PIN'}
             </Label>
-            <Input
-              id="global-pin-input"
-              type="password"
-              inputMode="numeric"
-              maxLength={6}
-              autoFocus
-              required
-              placeholder="••••"
-              value={pinInput}
-              onChange={(e) => setPinInput(e.target.value)}
-            />
+              <Input
+                id="global-pin-input"
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                autoFocus
+                required
+                placeholder="4-digit PIN (••••)"
+                value={pinInput}
+                onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ''))}
+              />
           </div>
 
           {pinMode === 'CHANGE' && (
             <div className="space-y-1.5">
-              <Label htmlFor="global-new-pin-input">New PIN (min 4 digits)</Label>
-              <Input
-                id="global-new-pin-input"
-                type="password"
-                inputMode="numeric"
-                maxLength={6}
-                minLength={4}
-                required
-                placeholder="••••"
-                value={newPinInput}
-                onChange={(e) => setNewPinInput(e.target.value)}
-              />
+                <Label htmlFor="global-new-pin-input">New 4-Digit PIN</Label>
+                <Input
+                  id="global-new-pin-input"
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  minLength={4}
+                  required
+                  placeholder="••••"
+                  value={newPinInput}
+                  onChange={(e) => setNewPinInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                />
             </div>
           )}
 

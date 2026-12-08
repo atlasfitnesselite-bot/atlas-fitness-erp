@@ -5,14 +5,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Building, Upload, Loader2, Trash2, Plus } from "lucide-react"
+import { Building, Upload, Loader2, Trash2, Plus, Lock } from "lucide-react"
 import api from '../../lib/api';
 import { useToast } from "@/hooks/use-toast"
 import { useAuthStore } from "@/store/useAuthStore"
 
 export default function Settings() {
   const { toast } = useToast()
-  const { token } = useAuthStore()
+  const { token, hasRole } = useAuthStore()
+  const canManageRevenuePin = hasRole('OWNER') || hasRole('MANAGER')
   
   const [companySettings, setCompanySettings] = useState({
     companyName: "",
@@ -35,6 +36,10 @@ export default function Settings() {
   const [newRoleName, setNewRoleName] = useState("")
   const [newRoleDesc, setNewRoleDesc] = useState("")
   const [isCreatingRole, setIsCreatingRole] = useState(false)
+
+  const [revPinAccountPwd, setRevPinAccountPwd] = useState("")
+  const [revNewPin, setRevNewPin] = useState("")
+  const [isSavingRevPin, setIsSavingRevPin] = useState(false)
 
   const [isLoading, setIsLoading] = useState(true)
 
@@ -397,6 +402,78 @@ export default function Settings() {
               </Button>
             </CardFooter>
           </Card>
+
+          {canManageRevenuePin && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Lock className="h-4 w-4 text-amber-500" />
+                  Revenue Lock PIN (4-Digit)
+                </CardTitle>
+                <CardDescription>
+                  Set or reset the 4-digit PIN used to unlock Total Collected, Sales Reports, and Finance Reports.
+                </CardDescription>
+              </CardHeader>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!/^\d{4}$/.test(revNewPin)) {
+                    toast({ variant: "destructive", title: "Invalid PIN", description: "Please enter exactly 4 digits." });
+                    return;
+                  }
+                  setIsSavingRevPin(true);
+                  try {
+                    await api.post("/api/billing/reset-pin", {
+                      accountPassword: revPinAccountPwd,
+                      newPin: revNewPin,
+                    });
+                    toast({ title: "Revenue PIN Updated", description: "Your 4-digit Revenue PIN has been saved." });
+                    setRevPinAccountPwd("");
+                    setRevNewPin("");
+                  } catch (err) {
+                    const msg = err.response?.data?.message || "Failed to update Revenue PIN.";
+                    toast({ variant: "destructive", title: "Error", description: Array.isArray(msg) ? msg.join(", ") : msg });
+                  } finally {
+                    setIsSavingRevPin(false);
+                  }
+                }}
+              >
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="revPinAccountPwd">Account Login Password</Label>
+                    <Input
+                      id="revPinAccountPwd"
+                      type="password"
+                      required
+                      placeholder="Enter your login password"
+                      value={revPinAccountPwd}
+                      onChange={(e) => setRevPinAccountPwd(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="revNewPin">New 4-Digit PIN</Label>
+                    <Input
+                      id="revNewPin"
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={4}
+                      minLength={4}
+                      required
+                      placeholder="4 digits (e.g. 1234)"
+                      value={revNewPin}
+                      onChange={(e) => setRevNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                    />
+                  </div>
+                </CardContent>
+                <CardFooter>
+                  <Button type="submit" disabled={isSavingRevPin}>
+                    {isSavingRevPin ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                    Save 4-Digit PIN
+                  </Button>
+                </CardFooter>
+              </form>
+            </Card>
+          )}
         </TabsContent>
 
         <TabsContent value="roles" className="space-y-6">

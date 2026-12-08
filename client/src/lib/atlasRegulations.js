@@ -1,8 +1,41 @@
 export const FULL_REGULATIONS_HEADER = {
-  title: 'ATLAS FITNESS',
+  title: 'ATLAS FITNESS ELITE',
   subtitle: 'MEMBERSHIP TERMS, GYM RULES & MEMBER RESPONSIBILITIES',
   tagline: 'DISCIPLINE • RESPECT • SAFETY • COMMITMENT',
 };
+
+export const PAGE_1_GYM_RULES = [
+  {
+    n: '1',
+    label: 'General',
+    text: 'Members must follow all gym policies, maintain discipline, and use equipment responsibly at all times. Entry is allowed only with a valid membership. Proper gym attire and shoes are mandatory.',
+  },
+  {
+    n: '2',
+    label: 'Equipment',
+    text: 'All members are required to re-rack weights, dumbbells, and plates after use and avoid dropping equipment. Machines must be used correctly, and any damage must be reported immediately. Sharing equipment during peak hours is expected.',
+  },
+  {
+    n: '3',
+    label: 'Hygiene',
+    text: 'Maintain strict hygiene. Carry a personal towel, wipe machines after use, and keep the gym clean. Dispose of waste properly and avoid leaving sweat on benches or machines.',
+  },
+  {
+    n: '4',
+    label: 'Safety',
+    text: 'Always warm up and cool down. Use proper techniques and seek trainer guidance when needed. Avoid lifting beyond your capacity without assistance. The gym is not responsible for injuries caused by negligence.',
+  },
+  {
+    n: '5',
+    label: 'Conduct',
+    text: 'Respect all members and staff. No fighting, arguments, abusive language, or misconduct will be tolerated. Any violation may result in immediate termination of membership without refund.',
+  },
+  {
+    n: '6',
+    label: 'Belongings & Fees',
+    text: 'Personal belongings must be stored in lockers. Management is not responsible for any loss or damage. Lockers must be cleared after each session. Membership fees are non-refundable and non-transferable. No extensions or pauses unless approved by management.',
+  },
+];
 
 export const FULL_GYM_RULES = [
   {
@@ -127,6 +160,8 @@ export const FULL_GYM_RULES = [
     ],
   },
 ];
+
+export const PAGE_2_GYM_RULES = FULL_GYM_RULES.filter((rule) => Number(rule.n) >= 7);
 
 export const IMPORTANT_NOTICE = {
   title: 'IMPORTANT NOTICE',

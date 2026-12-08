@@ -103,25 +103,25 @@ export default function RevenuePinGate({
                 maxLength={6}
                 autoFocus
                 required
-                placeholder="••••"
+                placeholder="4-digit PIN (••••)"
                 value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
+                onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ''))}
               />
             </div>
 
             {pinMode === 'CHANGE' && (
               <div className="space-y-1.5">
-                <Label htmlFor="report-new-pin-input">New PIN (min 4 digits)</Label>
+                <Label htmlFor="report-new-pin-input">New 4-Digit PIN</Label>
                 <Input
                   id="report-new-pin-input"
                   type="password"
                   inputMode="numeric"
-                  maxLength={6}
+                  maxLength={4}
                   minLength={4}
                   required
                   placeholder="••••"
                   value={newPinInput}
-                  onChange={(e) => setNewPinInput(e.target.value)}
+                  onChange={(e) => setNewPinInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
                 />
               </div>
             )}

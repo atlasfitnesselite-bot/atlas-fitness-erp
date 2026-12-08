@@ -158,4 +158,18 @@ export class BillingController {
   ) {
     return this.billingService.changeRevenuePin(req.user.id, currentPin, newPin);
   }
+
+  @Roles('OWNER', 'MANAGER')
+  @Post('reset-pin')
+  resetPin(
+    @Req() req: { user: { id: string } },
+    @Body('accountPassword') accountPassword: string,
+    @Body('newPin') newPin: string,
+  ) {
+    return this.billingService.resetRevenuePin(
+      req.user.id,
+      accountPassword,
+      newPin,
+    );
+  }
 }

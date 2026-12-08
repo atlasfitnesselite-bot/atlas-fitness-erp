@@ -387,6 +387,8 @@ model Attendance {
   lateMinutes     Float                  @default(0)
   earlyExit       Boolean                @default(false)
   status          String                 @default("ABSENT")
+  clockInPhoto    String?
+  clockOutPhoto   String?
   createdAt       DateTime               @default(now())
   updatedAt       DateTime               @updatedAt
   employee        Employee               @relation(fields: [employeeId], references: [id], onDelete: Cascade)
@@ -412,6 +414,7 @@ model AttendanceLog {
   method       String      @default("PIN")
   device       String?
   location     String?
+  photoUrl     String?
   createdAt    DateTime    @default(now())
   attendance   Attendance? @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
   employee     Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
@@ -455,6 +458,7 @@ model AttendanceSettings {
   timezone        String   @default("UTC")
   dateFormat      String   @default("YYYY-MM-DD")
   timeFormat      String   @default("HH:mm")
+  weeklyOffDay    String   @default("SUNDAY")
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }

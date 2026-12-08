@@ -187,8 +187,9 @@ let PdfService = class PdfService {
                     return hasUnicodeFont ? formatted : formatted.replace('₹', 'Rs. ');
                 };
                 const branding = (0, atlas_branding_1.resolveCompanyBranding)(companySettings);
-                const displayBrandName = /^atlas(\s+fitness(\s+elite)?)?$/i.test(branding.companyName.trim())
-                    ? 'ATLAS'
+                const isAtlasBrand = /^atlas(\s+fitness(\s+elite)?)?$/i.test(branding.companyName.trim());
+                const displayBrandName = isAtlasBrand
+                    ? 'ATLAS FITNESS ELITE'
                     : branding.companyName;
                 const logoPath = (0, atlas_branding_1.resolveAssetFile)('atlas-billing-logo.png') ||
                     (0, atlas_branding_1.resolveAssetFile)('atlas-logo.png', companySettings?.companyLogo) ||
@@ -208,14 +209,23 @@ let PdfService = class PdfService {
                 let leftY = MARGIN_Y + 6;
                 if (logoPath) {
                     try {
-                        doc.image(logoPath, MARGIN_X, leftY, { fit: [96, 60] });
-                        leftY += 64;
+                        doc.image(logoPath, MARGIN_X, leftY, { fit: [132, 82] });
+                        leftY += 86;
                     }
                     catch {
                     }
                 }
-                doc.font(BOLD).fontSize(17);
-                doc.fillColor(CRIMSON).text(displayBrandName, MARGIN_X, leftY);
+                doc.font(BOLD).fontSize(16);
+                if (isAtlasBrand) {
+                    doc
+                        .fillColor(CRIMSON)
+                        .text('ATLAS ', MARGIN_X, leftY, { continued: true })
+                        .fillColor(DARK_TEXT)
+                        .text('FITNESS ELITE');
+                }
+                else {
+                    doc.fillColor(CRIMSON).text(displayBrandName, MARGIN_X, leftY);
+                }
                 leftY = doc.y + 3;
                 doc.font(REG).fontSize(8).fillColor(MUTED_TEXT);
                 if (branding.address === atlas_branding_1.ATLAS_DEFAULT_BRANDING.address) {
@@ -472,10 +482,55 @@ let PdfService = class PdfService {
                         .text(row.value, sumX + 128, sy, { width: sumW - 140, align: 'right' });
                     sy += sumRowH;
                 }
-                cursorY = totalsBottomY + 14;
+                cursorY = totalsBottomY + 10;
+                doc
+                    .moveTo(MARGIN_X, cursorY)
+                    .lineTo(PAGE_W - MARGIN_X, cursorY)
+                    .lineWidth(0.8)
+                    .strokeColor('#e5e7eb')
+                    .stroke();
+                cursorY += 7;
+                doc
+                    .font(BOLD)
+                    .fontSize(8)
+                    .fillColor(DARK_TEXT)
+                    .text('ATLAS FITNESS ELITE — MEMBERSHIP TERMS & GYM RULES (1–6)', MARGIN_X, cursorY, {
+                    width: CONTENT_W,
+                    align: 'center',
+                    characterSpacing: 0.8,
+                });
+                cursorY += 13;
+                const p1Gap = 14;
+                const p1ColW = (CONTENT_W - p1Gap) / 2;
+                const p1TextW = p1ColW - 16;
+                const leftRules = atlas_branding_1.ATLAS_GYM_RULES.slice(0, 3);
+                const rightRules = atlas_branding_1.ATLAS_GYM_RULES.slice(3, 6);
+                const drawP1Rule = (rule, rx, ry) => {
+                    doc.circle(rx + 5, ry + 4.5, 4.8).fill(CRIMSON);
+                    doc.font(BOLD).fontSize(5.5).fillColor('#ffffff').text(rule.n, rx, ry + 2, {
+                        width: 10,
+                        align: 'center',
+                    });
+                    doc
+                        .font(BOLD)
+                        .fontSize(6.5)
+                        .fillColor(DARK_TEXT)
+                        .text(`${rule.label}: `, rx + 13.5, ry, { width: p1TextW, continued: true, lineGap: 0.4 })
+                        .font(REG)
+                        .fillColor(BODY_TEXT)
+                        .text(rule.text, { width: p1TextW, lineGap: 0.4 });
+                    return doc.y - ry;
+                };
+                for (let i = 0; i < 3; i++) {
+                    const lr = leftRules[i];
+                    const rr = rightRules[i];
+                    const lh = lr ? drawP1Rule(lr, MARGIN_X, cursorY) : 0;
+                    const rh = rr ? drawP1Rule(rr, MARGIN_X + p1ColW + p1Gap, cursorY) : 0;
+                    cursorY += Math.max(lh, rh) + 4;
+                }
                 const minFooterY = PAGE_H - MARGIN_Y - 76;
-                const maxFooterY = PAGE_H - MARGIN_Y - 68;
-                const footerY = Math.min(maxFooterY, Math.max(cursorY + 6, minFooterY));
+                const maxFooterY = PAGE_H - MARGIN_Y - 66;
+                const footerY = Math.min(maxFooterY, Math.max(cursorY + 4, minFooterY));
                 doc.moveTo(MARGIN_X, footerY).lineTo(PAGE_W - MARGIN_X, footerY).lineWidth(0.8).strokeColor('#eeeeee').stroke();
                 const noteY = footerY + 12;
                 doc.font(BOLD).fontSize(8.5).fillColor('#333333').text('Note:', MARGIN_X, noteY);
@@ -610,7 +665,7 @@ let PdfService = class PdfService {
                         .fillColor(BODY_TEXT)
                         .text(rule.text, rx + 13.5, afterTitleY, { width: targetW, lineGap: 0.38 });
                 };
-                const regRules = atlas_branding_1.ATLAS_FULL_REGULATIONS.rules;
+                const regRules = atlas_branding_1.ATLAS_FULL_REGULATIONS.rules.filter((rule) => Number(rule.n) >= 7);
                 const pairedCount = regRules.length % 2 === 1 ? regRules.length - 1 : regRules.length;
                 for (let i = 0; i < pairedCount; i += 2) {
                     const leftRule = regRules[i];

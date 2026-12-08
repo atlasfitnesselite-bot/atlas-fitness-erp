@@ -90,6 +90,8 @@ export declare class AttendanceController {
             workingHours: number;
             breakDuration: number;
             lateMinutes: number;
+            clockInPhoto: string | null;
+            clockOutPhoto: string | null;
         })[];
     }>;
     getAttendanceTrend(startDate?: string, endDate?: string): Promise<{
@@ -190,6 +192,8 @@ export declare class AttendanceController {
             workingHours: number;
             breakDuration: number;
             lateMinutes: number;
+            clockInPhoto: string | null;
+            clockOutPhoto: string | null;
         };
     } & {
         id: string;
@@ -244,6 +248,8 @@ export declare class AttendanceController {
             workingHours: number;
             breakDuration: number;
             lateMinutes: number;
+            clockInPhoto: string | null;
+            clockOutPhoto: string | null;
         };
     } & {
         id: string;
@@ -299,6 +305,8 @@ export declare class AttendanceController {
             workingHours: number;
             breakDuration: number;
             lateMinutes: number;
+            clockInPhoto: string | null;
+            clockOutPhoto: string | null;
         };
     } & {
         id: string;
@@ -327,6 +335,8 @@ export declare class AttendanceController {
             workingHours: number;
             breakDuration: number;
             lateMinutes: number;
+            clockInPhoto: string | null;
+            clockOutPhoto: string | null;
         } | null;
     } & {
         id: string;
@@ -338,6 +348,7 @@ export declare class AttendanceController {
         device: string | null;
         attendanceId: string | null;
         location: string | null;
+        photoUrl: string | null;
     })[]>;
     getKioskEmployees(): Promise<{
         designation: {
@@ -349,6 +360,15 @@ export declare class AttendanceController {
         profilePicture: string | null;
         employeeId: string;
     }[]>;
+    getKioskTodayStatus(): Promise<{
+        todayDate: string;
+        weekday: string;
+        weeklyOffDay: string;
+        isWeeklyOff: boolean;
+        isHoliday: boolean;
+        holidayName: string | null;
+        isOffDay: boolean;
+    }>;
     checkIn(data: CheckInOutDto): Promise<{
         success: boolean;
         employee: {
@@ -448,6 +468,8 @@ export declare class AttendanceController {
             workingHours: number;
             breakDuration: number;
             lateMinutes: number;
+            clockInPhoto: string | null;
+            clockOutPhoto: string | null;
         };
     }>;
     getAttendance(search?: string, departmentId?: string, status?: string, startDate?: string, endDate?: string, page?: string, limit?: string): Promise<{
@@ -531,6 +553,8 @@ export declare class AttendanceController {
             workingHours: number;
             breakDuration: number;
             lateMinutes: number;
+            clockInPhoto: string | null;
+            clockOutPhoto: string | null;
         })[];
         page: number;
         limit: number;
@@ -608,6 +632,8 @@ export declare class AttendanceController {
             workingHours: number;
             breakDuration: number;
             lateMinutes: number;
+            clockInPhoto: string | null;
+            clockOutPhoto: string | null;
         })[];
     }>;
     getWeeklyReport(startDate?: string): Promise<({
@@ -665,6 +691,8 @@ export declare class AttendanceController {
         workingHours: number;
         breakDuration: number;
         lateMinutes: number;
+        clockInPhoto: string | null;
+        clockOutPhoto: string | null;
     })[]>;
     getMonthlyReport(month?: string, year?: string): Promise<({
         employee: {
@@ -730,6 +758,8 @@ export declare class AttendanceController {
         workingHours: number;
         breakDuration: number;
         lateMinutes: number;
+        clockInPhoto: string | null;
+        clockOutPhoto: string | null;
     })[]>;
     getSettings(): Promise<{
         id: string;
@@ -747,6 +777,7 @@ export declare class AttendanceController {
         autoLogoutTime: number;
         deviceName: string;
         timeFormat: string;
+        weeklyOffDay: string;
     }>;
     updateSettings(data: UpdateSettingsDto): Promise<{
         id: string;
@@ -764,6 +795,7 @@ export declare class AttendanceController {
         autoLogoutTime: number;
         deviceName: string;
         timeFormat: string;
+        weeklyOffDay: string;
     }>;
     getCorrections(status?: string): Promise<({
         employee: {
@@ -874,6 +906,8 @@ export declare class AttendanceController {
         workingHours: number;
         breakDuration: number;
         lateMinutes: number;
+        clockInPhoto: string | null;
+        clockOutPhoto: string | null;
     }>;
     handleCorrection(id: string, req: {
         user?: {
@@ -920,6 +954,7 @@ export declare class AttendanceController {
             device: string | null;
             attendanceId: string | null;
             location: string | null;
+            photoUrl: string | null;
         }[];
     } & {
         overtime: number;
@@ -937,6 +972,8 @@ export declare class AttendanceController {
         workingHours: number;
         breakDuration: number;
         lateMinutes: number;
+        clockInPhoto: string | null;
+        clockOutPhoto: string | null;
     })[]>;
 }
 export {};

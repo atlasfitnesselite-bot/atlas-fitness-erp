@@ -393,9 +393,13 @@ let EmployeesService = class EmployeesService {
                 description: 'Designation changed.',
             });
         }
+        const hashedPinUpdate = data.pin && /^\d{4,6}$/.test(String(data.pin).trim())
+            ? await bcrypt.hash(String(data.pin).trim(), 10)
+            : undefined;
         const updatedEmployee = await this.prisma.employee.update({
             where: { id },
             data: {
+                ...(hashedPinUpdate ? { hashedPin: hashedPinUpdate } : {}),
                 firstName: data.firstName,
                 lastName: data.lastName,
                 profilePicture: data.profilePicture || null,

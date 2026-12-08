@@ -18,6 +18,7 @@ class CheckInOutDto {
     device;
     location;
     offlineTimestamp;
+    photoUrl;
 }
 exports.CheckInOutDto = CheckInOutDto;
 __decorate([
@@ -48,6 +49,11 @@ __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], CheckInOutDto.prototype, "offlineTimestamp", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CheckInOutDto.prototype, "photoUrl", void 0);
 class UpdateSettingsDto {
     officeStartTime;
     officeEndTime;
@@ -61,6 +67,7 @@ class UpdateSettingsDto {
     timezone;
     dateFormat;
     timeFormat;
+    weeklyOffDay;
 }
 exports.UpdateSettingsDto = UpdateSettingsDto;
 __decorate([
@@ -123,6 +130,11 @@ __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], UpdateSettingsDto.prototype, "timeFormat", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], UpdateSettingsDto.prototype, "weeklyOffDay", void 0);
 class CreateCorrectionDto {
     employeeId;
     correctedDate;

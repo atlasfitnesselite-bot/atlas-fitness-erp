@@ -22,6 +22,10 @@ export class CheckInOutDto {
   @IsOptional()
   @IsString()
   offlineTimestamp?: string;
+
+  @IsOptional()
+  @IsString()
+  photoUrl?: string;
 }
 
 export class UpdateSettingsDto {
@@ -72,6 +76,10 @@ export class UpdateSettingsDto {
   @IsOptional()
   @IsString()
   timeFormat?: string;
+
+  @IsOptional()
+  @IsString()
+  weeklyOffDay?: string;
 }
 
 export class CreateCorrectionDto {

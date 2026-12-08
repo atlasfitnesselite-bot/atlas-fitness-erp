@@ -64,6 +64,9 @@ let AttendanceController = class AttendanceController {
     async getKioskEmployees() {
         return this.attendanceService.getKioskEmployees();
     }
+    async getKioskTodayStatus() {
+        return this.attendanceService.getKioskTodayStatus();
+    }
     async checkIn(data) {
         return this.attendanceService.checkIn(data);
     }
@@ -216,6 +219,13 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], AttendanceController.prototype, "getKioskEmployees", null);
+__decorate([
+    (0, common_1.UseGuards)((0, passport_1.AuthGuard)('jwt'), kiosk_guard_1.KioskGuard),
+    (0, common_1.Get)('kiosk-status'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], AttendanceController.prototype, "getKioskTodayStatus", null);
 __decorate([
     (0, common_1.UseGuards)((0, passport_1.AuthGuard)('jwt'), kiosk_guard_1.KioskGuard),
     (0, common_1.Post)('check-in'),

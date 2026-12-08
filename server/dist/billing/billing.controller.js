@@ -86,6 +86,9 @@ let BillingController = class BillingController {
     changePin(req, currentPin, newPin) {
         return this.billingService.changeRevenuePin(req.user.id, currentPin, newPin);
     }
+    resetPin(req, accountPassword, newPin) {
+        return this.billingService.resetRevenuePin(req.user.id, accountPassword, newPin);
+    }
 };
 exports.BillingController = BillingController;
 __decorate([
@@ -214,6 +217,16 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", void 0)
 ], BillingController.prototype, "changePin", null);
+__decorate([
+    (0, roles_decorator_1.Roles)('OWNER', 'MANAGER'),
+    (0, common_1.Post)('reset-pin'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Body)('accountPassword')),
+    __param(2, (0, common_1.Body)('newPin')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", void 0)
+], BillingController.prototype, "resetPin", null);
 exports.BillingController = BillingController = __decorate([
     (0, common_1.UseGuards)((0, passport_1.AuthGuard)('jwt'), roles_guard_1.RolesGuard),
     (0, common_1.Controller)('billing'),

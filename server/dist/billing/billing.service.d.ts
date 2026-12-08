@@ -10,6 +10,12 @@ export declare class BillingService {
     private readonly emailService;
     constructor(prisma: PrismaService, pdfService: PdfService, emailService: EmailService);
     createInvoice(data: CreateInvoiceDto): Promise<{
+        _emailStatus: {
+            sent: boolean;
+            email?: string;
+            reason?: string;
+            error?: string;
+        };
         member: {
             id: string;
             email: string | null;
@@ -76,7 +82,6 @@ export declare class BillingService {
             frozenUntil: Date | null;
             agreementUrl: string | null;
         }) | null;
-    } & {
         memberAddress: string | null;
         id: string;
         createdAt: Date;
@@ -547,6 +552,10 @@ export declare class BillingService {
         valid: boolean;
     }>;
     changeRevenuePin(userId: string, currentPin: string, newPin: string): Promise<{
+        success: boolean;
+        message: string;
+    }>;
+    resetRevenuePin(userId: string, accountPassword: string, newPin: string): Promise<{
         success: boolean;
         message: string;
     }>;

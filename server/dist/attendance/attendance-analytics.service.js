@@ -94,13 +94,51 @@ let AttendanceAnalyticsService = class AttendanceAnalyticsService {
     async syncPayrollSummary(employeeId, month, year) {
         const startDate = new Date(year, month - 1, 1);
         const endDate = new Date(year, month, 0, 23, 59, 59, 999);
-        const attendances = await this.prisma.attendance.findMany({
-            where: {
-                employeeId,
-                date: { gte: startDate, lte: endDate },
-            },
-        });
-        let workingDays = 0;
+        const [employee, settings, holidays, attendances] = await Promise.all([
+            this.prisma.employee.findUnique({
+                where: { id: employeeId },
+                select: { joiningDate: true },
+            }),
+            this.prisma.attendanceSettings.findFirst(),
+            this.prisma.holiday.findMany({
+                where: { date: { gte: startDate, lte: endDate } },
+            }),
+            this.prisma.attendance.findMany({
+                where: {
+                    employeeId,
+                    date: { gte: startDate, lte: endDate },
+                },
+            }),
+        ]);
+        const weeklyOffMap = {
+            SUNDAY: 0,
+            MONDAY: 1,
+            TUESDAY: 2,
+            WEDNESDAY: 3,
+            THURSDAY: 4,
+            FRIDAY: 5,
+            SATURDAY: 6,
+        };
+        const weeklyOffKey = (settings?.weeklyOffDay || 'SUNDAY').toUpperCase();
+        const weeklyOffDow = weeklyOffKey in weeklyOffMap ? weeklyOffMap[weeklyOffKey] : -1;
+        const holidaySet = new Set(holidays.map((h) => new Date(h.date).toISOString().split('T')[0]));
+        const now = new Date();
+        const isCurrentMonth = now.getFullYear() === year && now.getMonth() + 1 === month;
+        const effectiveEnd = isCurrentMonth
+            ? new Date(year, month - 1, now.getDate(), 23, 59, 59, 999)
+            : endDate;
+        const joinDate = employee?.joiningDate ? new Date(employee.joiningDate) : startDate;
+        const effectiveStart = joinDate > startDate ? new Date(joinDate.getFullYear(), joinDate.getMonth(), joinDate.getDate()) : startDate;
+        let expectedWorkingDays = 0;
+        if (effectiveStart <= effectiveEnd) {
+            for (let d = new Date(effectiveStart); d <= effectiveEnd; d.setDate(d.getDate() + 1)) {
+                const iso = d.toISOString().split('T')[0];
+                if (d.getDay() === weeklyOffDow || holidaySet.has(iso)) {
+                    continue;
+                }
+                expectedWorkingDays++;
+            }
+        }
         let presentDays = 0;
         let lateCount = 0;
         let lateMinutes = 0;
@@ -108,7 +146,6 @@ let AttendanceAnalyticsService = class AttendanceAnalyticsService {
         let breakHours = 0;
         let totalWorkingHrs = 0;
         attendances.forEach((a) => {
-            workingDays++;
             if (a.clockIn)
                 presentDays++;
             if (a.lateMinutes > 0) {
@@ -119,6 +156,7 @@ let AttendanceAnalyticsService = class AttendanceAnalyticsService {
             breakHours += a.breakDuration / 60;
             totalWorkingHrs += a.workingHours;
         });
+        const workingDays = Math.max(expectedWorkingDays, presentDays);
         const leaves = await this.prisma.leaveRequest.findMany({
             where: {
                 employeeId,

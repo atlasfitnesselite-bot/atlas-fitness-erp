@@ -69,6 +69,7 @@ export default function EmployeeList() {
   const [roleName, setRoleName] = useState("RECEPTION")
   const [empPassword, setEmpPassword] = useState("Password123")
   const [baseSalary, setBaseSalary] = useState("")
+  const [staffPin, setStaffPin] = useState("")
   const [profilePicture, setProfilePicture] = useState("")
   
   // Extra Models
@@ -226,6 +227,7 @@ export default function EmployeeList() {
       roleName,
       password: empPassword || undefined,
       baseSalary: baseSalary ? parseFloat(baseSalary) : undefined,
+      pin: staffPin ? staffPin.trim() : undefined,
       profilePicture: profilePicture || undefined,
     }
 
@@ -495,6 +497,18 @@ export default function EmployeeList() {
               <div className="grid gap-2">
                 <Label htmlFor="baseSalary">Monthly Base Salary (₹)</Label>
                 <Input id="baseSalary" type="number" step="0.01" value={baseSalary} onChange={(e) => setBaseSalary(e.target.value)} placeholder="e.g. 15000" />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="staffPin">Kiosk 4-Digit Attendance PIN</Label>
+                <Input
+                  id="staffPin"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={staffPin}
+                  onChange={(e) => setStaffPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="4 digits (default 1234)"
+                />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="selectedDept">Department</Label>

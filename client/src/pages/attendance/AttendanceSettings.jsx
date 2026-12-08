@@ -23,7 +23,8 @@ export default function AttendanceSettings() {
     deviceName: 'Reception Tablet',
     timezone: 'UTC',
     dateFormat: 'YYYY-MM-DD',
-    timeFormat: 'HH:mm'
+    timeFormat: 'HH:mm',
+    weeklyOffDay: 'SUNDAY'
   })
 
   useEffect(() => {
@@ -64,7 +65,7 @@ export default function AttendanceSettings() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`
         },
-        data: payload
+        data: parsedData
       })
 
       if (!res.data) throw new Error('Failed to save settings')
@@ -231,6 +232,23 @@ export default function AttendanceSettings() {
             />
           </div>
 
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-muted-foreground tracking-wider">WEEKLY OFF DAY (PAID HOLIDAY)</label>
+            <CustomSelect
+              value={formData.weeklyOffDay || 'SUNDAY'}
+              onChange={(e) => setFormData({ ...formData, weeklyOffDay: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg bg-card border border-border text-foreground focus:outline-none"
+            >
+              <option value="SUNDAY">Sunday (Default)</option>
+              <option value="MONDAY">Monday</option>
+              <option value="TUESDAY">Tuesday</option>
+              <option value="WEDNESDAY">Wednesday</option>
+              <option value="THURSDAY">Thursday</option>
+              <option value="FRIDAY">Friday</option>
+              <option value="SATURDAY">Saturday</option>
+              <option value="NONE">No Fixed Weekly Off</option>
+            </CustomSelect>
+          </div>
           <div className="grid grid-cols-2 gap-5">
             <div className="space-y-2">
               <label className="text-xs font-bold text-muted-foreground tracking-wider">AUTO LOGOUT TIME (MINS)</label>

@@ -37,6 +37,7 @@ export default function AttendanceDashboard() {
 
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('ALL')
+  const [previewPhoto, setPreviewPhoto] = useState(null)
 
   const handleLaunchKiosk = async () => {
     try {
@@ -355,10 +356,34 @@ export default function AttendanceDashboard() {
                       </div>
                     </td>
                     <td className="py-4 px-6 text-slate-600 font-mono text-sm">
-                      {record.clockIn ? new Date(record.clockIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}
+                      <div className="flex items-center gap-2">
+                        <span>{record.clockIn ? new Date(record.clockIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}</span>
+                        {record.clockInPhoto && (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewPhoto({ src: record.clockInPhoto, title: `${record.employee?.firstName || ''} Clock-In Photo` })}
+                            className="h-7 w-7 rounded overflow-hidden border border-border hover:ring-2 hover:ring-red-500 transition-all"
+                            title="View Clock-In Photo"
+                          >
+                            <img src={record.clockInPhoto} alt="Clock In" className="h-full w-full object-cover" />
+                          </button>
+                        )}
+                      </div>
                     </td>
                     <td className="py-4 px-6 text-slate-600 font-mono text-sm">
-                      {record.clockOut ? new Date(record.clockOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}
+                      <div className="flex items-center gap-2">
+                        <span>{record.clockOut ? new Date(record.clockOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}</span>
+                        {record.clockOutPhoto && (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewPhoto({ src: record.clockOutPhoto, title: `${record.employee?.firstName || ''} Clock-Out Photo` })}
+                            className="h-7 w-7 rounded overflow-hidden border border-border hover:ring-2 hover:ring-red-500 transition-all"
+                            title="View Clock-Out Photo"
+                          >
+                            <img src={record.clockOutPhoto} alt="Clock Out" className="h-full w-full object-cover" />
+                          </button>
+                        )}
+                      </div>
                     </td>
                     <td className="py-4 px-6 text-slate-600 text-sm font-medium">
                       {record.breakDuration > 0 ? `${(record.breakDuration * 60).toFixed(0)}m` : '-'}
@@ -392,6 +417,30 @@ export default function AttendanceDashboard() {
           </table>
         </div>
       </div>
+
+      {previewPhoto && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+          onClick={() => setPreviewPhoto(null)}
+        >
+          <div
+            className="bg-card border border-border rounded-xl max-w-md w-full p-4 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h4 className="font-semibold text-foreground">{previewPhoto.title}</h4>
+              <button
+                type="button"
+                onClick={() => setPreviewPhoto(null)}
+                className="text-xs text-muted-foreground hover:text-foreground"
+              >
+                Close
+              </button>
+            </div>
+            <img src={previewPhoto.src} alt={previewPhoto.title} className="w-full rounded-lg object-cover" />
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -136,13 +136,21 @@ export class BillingService {
       return created;
     }, { maxWait: 10000, timeout: 25000 });
 
+    let _emailStatus: { sent: boolean; email?: string; reason?: string; error?: string };
     if (invoice.member?.email) {
-      this.sendInvoiceEmail(invoice.id).catch((err) => {
-        console.warn('Auto invoice email skipped/failed:', err?.message || err);
-      });
+      try {
+        await this.sendInvoiceEmail(invoice.id);
+        _emailStatus = { sent: true, email: invoice.member.email };
+      } catch (err: any) {
+        const errMsg = err?.message || 'SMTP delivery failed';
+        console.warn('Auto invoice email skipped/failed:', errMsg);
+        _emailStatus = { sent: false, email: invoice.member.email, error: errMsg };
+      }
+    } else {
+      _emailStatus = { sent: false, reason: 'NO_EMAIL' };
     }
 
-    return invoice;
+    return { ...invoice, _emailStatus };
   }
 
   async getInvoices() {
@@ -700,10 +708,11 @@ export class BillingService {
   }
 
   async verifyRevenuePin(userId: string, pin: string) {
-    if (!pin) throw new BadRequestException('PIN is required');
+    const cleanPin = String(pin || '').trim();
+    if (!cleanPin) throw new BadRequestException('PIN is required');
     const emp = await this.prisma.employee.findUnique({ where: { userId } });
     if (emp?.hashedPin) {
-      const match = await bcrypt.compare(String(pin), emp.hashedPin);
+      const match = await bcrypt.compare(cleanPin, emp.hashedPin);
       if (!match) throw new BadRequestException('Incorrect PIN');
       return { valid: true };
     }
@@ -715,28 +724,65 @@ export class BillingService {
       select: { hashedPin: true },
     });
     if (ownerWithPin?.hashedPin) {
-      const match = await bcrypt.compare(String(pin), ownerWithPin.hashedPin);
+      const match = await bcrypt.compare(cleanPin, ownerWithPin.hashedPin);
       if (!match) throw new BadRequestException('Incorrect PIN');
       return { valid: true };
     }
-    if (String(pin) !== '0000') {
+    if (cleanPin !== '0000') {
       throw new BadRequestException('Incorrect PIN');
     }
     return { valid: true };
   }
 
   async changeRevenuePin(userId: string, currentPin: string, newPin: string) {
-    if (!newPin || String(newPin).length < 4) {
-      throw new BadRequestException('New PIN must be at least 4 digits');
+    const cleanNew = String(newPin || '').trim();
+    if (!/^\d{4,6}$/.test(cleanNew)) {
+      throw new BadRequestException('New PIN must be 4 to 6 digits');
     }
     await this.verifyRevenuePin(userId, currentPin);
     const emp = await this.prisma.employee.findUnique({ where: { userId } });
     if (!emp) throw new NotFoundException('Employee profile not found');
-    const hashedPin = await bcrypt.hash(String(newPin), 10);
+    const hashedPin = await bcrypt.hash(cleanNew, 10);
     await this.prisma.employee.update({
       where: { id: emp.id },
       data: { hashedPin },
     });
     return { success: true, message: 'PIN updated successfully' };
+  }
+
+  async resetRevenuePin(
+    userId: string,
+    accountPassword: string,
+    newPin: string,
+  ) {
+    const cleanNew = String(newPin || '').trim();
+    if (!/^\d{4}$/.test(cleanNew)) {
+      throw new BadRequestException('Revenue PIN must be exactly 4 digits');
+    }
+    if (!accountPassword) {
+      throw new BadRequestException('Account password is required');
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.password) {
+      throw new NotFoundException('User account not found');
+    }
+    const passwordMatches = await bcrypt.compare(
+      String(accountPassword),
+      user.password,
+    );
+    if (!passwordMatches) {
+      throw new BadRequestException('Incorrect account password');
+    }
+    const emp = await this.prisma.employee.findUnique({ where: { userId } });
+    if (!emp) throw new NotFoundException('Employee profile not found');
+    const hashedPin = await bcrypt.hash(cleanNew, 10);
+    await this.prisma.employee.update({
+      where: { id: emp.id },
+      data: { hashedPin },
+    });
+    return {
+      success: true,
+      message: '4-digit Revenue PIN updated successfully',
+    };
   }
 }

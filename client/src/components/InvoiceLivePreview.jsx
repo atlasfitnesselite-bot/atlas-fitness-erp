@@ -1,7 +1,8 @@
 import React from 'react';
 import {
   FULL_REGULATIONS_HEADER,
-  FULL_GYM_RULES,
+  PAGE_1_GYM_RULES,
+  PAGE_2_GYM_RULES,
   IMPORTANT_NOTICE,
   MEMBER_ACKNOWLEDGEMENT,
 } from '../lib/atlasRegulations';
@@ -180,20 +181,20 @@ export function printInvoiceElement(elementId = 'atlas-invoice-paper') {
       page-break-before: always !important;
     }
     .invoice-front-body {
-      padding: 16px 22px !important;
+      padding: 12px 18px !important;
     }
     .invoice-back-body {
-      padding: 14px 20px !important;
+      padding: 16px 22px !important;
     }
     .invoice-front-rules-grid {
-      gap: 6px 16px !important;
-    }
-    .invoice-back-rules-grid {
       gap: 5px 14px !important;
     }
+    .invoice-back-rules-grid {
+      gap: 6px 15px !important;
+    }
     .invoice-back-rule-text {
-      font-size: 8.1px !important;
-      line-height: 1.33 !important;
+      font-size: 8.6px !important;
+      line-height: 1.38 !important;
     }
     .invoice-back-notice, .invoice-back-ack {
       padding: 7px 10px !important;
@@ -457,9 +458,8 @@ export default function InvoiceLivePreview({
   const sc = statusStyles[resolvedStatus] || statusStyles.PENDING;
 
   const companyName = pickReal(companySettings?.companyName, DEFAULT_BRANDING.companyName);
-  const displayBrandName = /^atlas(\s+fitness(\s+elite)?)?$/i.test(companyName.trim())
-    ? 'ATLAS'
-    : companyName;
+  const isAtlasBrand = /^atlas(\s+fitness(\s+elite)?)?$/i.test(companyName.trim());
+  const displayBrandName = isAtlasBrand ? 'ATLAS FITNESS ELITE' : companyName;
   const companyAddress = pickReal(companySettings?.address, DEFAULT_BRANDING.address);
   const companyContact = pickReal(companySettings?.companyContact, DEFAULT_BRANDING.companyContact);
   const companyEmail = pickReal(companySettings?.email, DEFAULT_BRANDING.email);
@@ -515,15 +515,15 @@ export default function InvoiceLivePreview({
 
         <div className={padClass}>
         {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', marginBottom: compact ? '12px' : '18px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', marginBottom: compact ? '10px' : '14px' }}>
           <div>
             <img
               src={logoSrc}
               alt={displayBrandName}
               style={{
                 width: 'auto',
-                height: compact ? '50px' : '64px',
-                maxWidth: compact ? '120px' : '150px',
+                height: compact ? '62px' : '86px',
+                maxWidth: compact ? '160px' : '215px',
                 objectFit: 'contain',
                 objectPosition: 'left center',
                 display: 'block',
@@ -538,10 +538,17 @@ export default function InvoiceLivePreview({
                 }
               }}
             />
-            <div style={{ fontSize: compact ? '17px' : '22px', fontWeight: '900', letterSpacing: '0.5px', lineHeight: 1.1 }}>
-              <span style={{ color: '#c0001a' }}>{displayBrandName}</span>
+            <div style={{ fontSize: compact ? '16px' : '20px', fontWeight: '900', letterSpacing: '0.6px', lineHeight: 1.15 }}>
+              {isAtlasBrand ? (
+                <>
+                  <span style={{ color: '#c0001a' }}>ATLAS</span>{' '}
+                  <span style={{ color: '#111111' }}>FITNESS ELITE</span>
+                </>
+              ) : (
+                <span style={{ color: '#c0001a' }}>{displayBrandName}</span>
+              )}
             </div>
-            <div style={{ fontSize: compact ? '9.5px' : '10.5px', color: '#777', marginTop: '5px', lineHeight: 1.6 }}>
+            <div style={{ fontSize: compact ? '9px' : '10px', color: '#777', marginTop: '4px', lineHeight: 1.55 }}>
               {companyAddress === DEFAULT_BRANDING.address ? (
                 <>
                   <div>{DEFAULT_BRANDING.addressLine1}</div>
@@ -558,8 +565,8 @@ export default function InvoiceLivePreview({
             </div>
           </div>
 
-          <div style={{ textAlign: 'right', flexShrink: 0 }}>
-            <div style={{ fontSize: compact ? '22px' : '30px', fontWeight: '900', color: '#c0001a', letterSpacing: '1.5px', lineHeight: 1 }}>
+          <div style={{ textAlign: 'right', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'flex-start', paddingTop: compact ? '2px' : '4px' }}>
+            <div style={{ fontSize: compact ? '22px' : '28px', fontWeight: '900', color: '#c0001a', letterSpacing: '1.5px', lineHeight: 1 }}>
               INVOICE
             </div>
             <div style={{ fontSize: compact ? '11px' : '13px', color: '#555', fontWeight: '700', marginTop: '4px' }}>
@@ -788,8 +795,55 @@ export default function InvoiceLivePreview({
           </div>
         </div>
 
+        {/* Page 1 Gym Rules (1 to 6: 1-3 left, 4-6 right) */}
+        {!compact && (
+          <div style={{ borderTop: '1px solid #e5e7eb', paddingTop: '10px', marginBottom: '12px' }}>
+            <div style={{ textAlign: 'center', marginBottom: '7px' }}>
+              <div style={{ fontSize: '9.5px', fontWeight: '800', letterSpacing: '1.4px', color: '#111', textTransform: 'uppercase' }}>
+                ATLAS FITNESS ELITE — MEMBERSHIP TERMS &amp; GYM RULES (1–6)
+              </div>
+            </div>
+            <div
+              className="invoice-front-rules-grid"
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gridTemplateRows: 'repeat(3, auto)',
+                gridAutoFlow: 'column',
+                gap: '6px 16px',
+              }}
+            >
+              {PAGE_1_GYM_RULES.map((rule) => (
+                <div key={rule.n} className="reg-rule-card" style={{ display: 'flex', gap: '6px', alignItems: 'flex-start' }}>
+                  <div
+                    style={{
+                      minWidth: '15px',
+                      height: '15px',
+                      background: '#c0001a',
+                      color: '#fff',
+                      borderRadius: '50%',
+                      fontSize: '7.5px',
+                      fontWeight: '800',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                      marginTop: '1px',
+                    }}
+                  >
+                    {rule.n}
+                  </div>
+                  <div style={{ fontSize: '8.3px', color: '#444', lineHeight: 1.35 }}>
+                    <b style={{ color: '#111' }}>{rule.label}:</b> {rule.text}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Footer & Authorized Signatory + Stamp */}
-        <div style={{ borderTop: '1px solid #eee', paddingTop: compact ? '10px' : '14px', marginTop: compact ? '10px' : '22px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px' }}>
+        <div style={{ borderTop: '1px solid #eee', paddingTop: compact ? '10px' : '12px', marginTop: compact ? '10px' : '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px' }}>
           <div style={{ fontSize: compact ? '10px' : '11px', color: '#555', maxWidth: '320px' }}>
             <div style={{ fontWeight: '700', color: '#333', marginBottom: '3px' }}>Note:</div>
             <div>
@@ -887,7 +941,7 @@ export default function InvoiceLivePreview({
                   gap: '6px 16px',
                 }}
               >
-                {FULL_GYM_RULES.map((rule) => (
+                {PAGE_2_GYM_RULES.map((rule) => (
                   <div
                     key={rule.n}
                     className="reg-rule-card"

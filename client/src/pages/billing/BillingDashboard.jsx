@@ -40,6 +40,7 @@ import {
   Phone,
   UserPlus,
   Loader2,
+  MessageCircle,
 } from 'lucide-react';
 
 const getMemberFullName = (inv) => {
@@ -464,7 +465,27 @@ export default function BillingDashboard() {
       if (res.data?.id) {
         setInvoices((prev) => [res.data, ...prev]);
       }
-      toast({ title: 'Success', description: 'Invoice generated successfully' });
+      const emailStatus = res.data?._emailStatus;
+      if (emailStatus?.sent) {
+        toast({
+          title: 'Invoice Generated & Emailed',
+          description: `Invoice created and sent to ${emailStatus.email}`,
+        });
+      } else if (emailStatus?.error) {
+        toast({
+          title: 'Invoice Generated (Email Failed)',
+          description: `Bill created, but email to ${emailStatus.email} failed: ${emailStatus.error}`,
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Invoice Generated',
+          description:
+            emailStatus?.reason === 'NO_EMAIL'
+              ? 'Invoice created (client has no email saved — use Email or WhatsApp to send).'
+              : 'Invoice generated successfully',
+        });
+      }
       setIsCreateOpen(false);
       setForm({
         billType: 'MEMBERSHIP',
@@ -609,6 +630,41 @@ export default function BillingDashboard() {
     } finally {
       setSendingEmailId(null);
     }
+  };
+
+  const handleSendWhatsApp = (invoice) => {
+    const rawPhone = getMemberPhone(invoice?.member);
+    if (!rawPhone) {
+      toast({
+        title: 'No Mobile Number',
+        description: 'This client does not have a valid phone number saved.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const digits = String(rawPhone).replace(/\D/g, '');
+    const waDigits = digits.length === 10 ? `91${digits}` : digits;
+    const invNo = invoice.invoiceNumber || invoice.id?.slice(0, 8).toUpperCase();
+    const memberName = getMemberFullName(invoice);
+    const planTitle = invoice.plan?.name || invoice.notes || 'Gym Membership';
+    const total = getEffectiveTotal(invoice).toFixed(2);
+    const paid = getEffectivePaid(invoice).toFixed(2);
+    const validDate = formatIstDisplayDate(
+      String(invoice.status || '').toUpperCase() === 'PAID' && invoice.subscription?.endDate
+        ? invoice.subscription.endDate
+        : invoice.dueDate,
+    );
+    const text = [
+      `*ATLAS FITNESS ELITE* — Tax Invoice`,
+      `Hello *${memberName}*,`,
+      `Invoice No: *${invNo}*`,
+      `Plan: ${planTitle}`,
+      `Valid Upto: ${validDate}`,
+      `Total: ₹${total} | Paid: ₹${paid} | Status: *${invoice.status}*`,
+      ``,
+      `Thank you for training with Atlas Fitness Elite!`,
+    ].join('\n');
+    window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleDeleteInvoice = async (invoice) => {
@@ -968,12 +1024,12 @@ export default function BillingDashboard() {
                     const callablePhone = getMemberPhone(invoice.member);
                     return (
                       <TableRow key={invoice.id}>
-                        <TableCell className="font-mono font-semibold whitespace-nowrap">
+                        <TableCell className="font-medium tabular-nums whitespace-nowrap">
                           {invoice.invoiceNumber || invoice.id.slice(0, 8).toUpperCase()}
                         </TableCell>
                         <TableCell>
                           <div className="font-medium whitespace-nowrap">{getMemberFullName(invoice)}</div>
-                          <div className="text-xs text-muted-foreground font-mono flex flex-wrap items-center gap-x-2">
+                          <div className="text-xs text-muted-foreground tabular-nums flex flex-wrap items-center gap-x-2">
                             {invoice.member?.memberId && <span>ID: {invoice.member.memberId}</span>}
                             {callablePhone && (
                               <a
@@ -1083,6 +1139,18 @@ export default function BillingDashboard() {
                               )}
                               {sendingEmailId === invoice.id ? 'Sending...' : 'Email'}
                             </Button>
+                            {callablePhone && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                title={`Send Invoice summary on WhatsApp (${callablePhone})`}
+                                onClick={() => handleSendWhatsApp(invoice)}
+                                className="h-7 px-2 text-xs text-green-500 border-green-500/30 hover:bg-green-500/10 hover:text-green-400"
+                              >
+                                <MessageCircle className="h-3.5 w-3.5 mr-1" />
+                                WhatsApp
+                              </Button>
+                            )}
                             {invoice.status !== 'PAID' && (
                               <>
                                 <Button
@@ -1604,6 +1672,14 @@ export default function BillingDashboard() {
                       <Mail className="h-4 w-4" />
                     )}
                     {sendingEmailId === detailsInvoice.id ? 'Sending...' : 'Email'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-green-500 border-green-500/30 hover:bg-green-500/10"
+                    onClick={() => handleSendWhatsApp(detailsInvoice)}
+                  >
+                    <MessageCircle className="h-4 w-4" /> WhatsApp
                   </Button>
                   <Button variant="outline" size="sm" className="gap-1.5" onClick={() => handleShareInvoice(detailsInvoice)}>
                     <Share2 className="h-4 w-4" /> Share

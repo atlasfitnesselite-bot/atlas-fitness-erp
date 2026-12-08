@@ -195,6 +195,8 @@ export declare class EmployeesController {
             workingHours: number;
             breakDuration: number;
             lateMinutes: number;
+            clockInPhoto: string | null;
+            clockOutPhoto: string | null;
         }[];
         summary: {
             totalPresent: number;

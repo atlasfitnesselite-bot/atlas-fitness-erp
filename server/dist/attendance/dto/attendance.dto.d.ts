@@ -5,6 +5,7 @@ export declare class CheckInOutDto {
     device?: string;
     location?: string;
     offlineTimestamp?: string;
+    photoUrl?: string;
 }
 export declare class UpdateSettingsDto {
     officeStartTime?: string;
@@ -19,6 +20,7 @@ export declare class UpdateSettingsDto {
     timezone?: string;
     dateFormat?: string;
     timeFormat?: string;
+    weeklyOffDay?: string;
 }
 export declare class CreateCorrectionDto {
     employeeId: string;

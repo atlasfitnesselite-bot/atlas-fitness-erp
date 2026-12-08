@@ -138,6 +138,12 @@ export class AttendanceController {
   }
 
   @UseGuards(AuthGuard('jwt'), KioskGuard)
+  @Get('kiosk-status')
+  async getKioskTodayStatus() {
+    return this.attendanceService.getKioskTodayStatus();
+  }
+
+  @UseGuards(AuthGuard('jwt'), KioskGuard)
   @Post('check-in')
   async checkIn(@Body() data: CheckInOutDto) {
     return this.attendanceService.checkIn(data);

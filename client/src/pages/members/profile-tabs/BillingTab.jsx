@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { format } from 'date-fns';
-import { Receipt, Eye, Download, Printer, Mail, Loader2 } from 'lucide-react';
+import { Receipt, Eye, Download, Printer, Mail, Loader2, MessageCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import InvoiceLivePreview, { printInvoiceElement } from '../../../components/InvoiceLivePreview';
 import {
@@ -81,6 +81,29 @@ const BillingTab = ({ member }) => {
     } finally {
       setSendingEmailId(null);
     }
+  };
+
+  const handleSendWhatsApp = (invoice) => {
+    const rawPhone =
+      (member?.mobile && !String(member.mobile).startsWith('LEGACY-') ? member.mobile : member?.altMobile) || '';
+    if (!rawPhone) {
+      toast({ title: 'No Mobile Number', description: 'This member does not have a phone number saved.', variant: 'destructive' });
+      return;
+    }
+    const digits = String(rawPhone).replace(/\D/g, '');
+    const waDigits = digits.length === 10 ? `91${digits}` : digits;
+    const invNo = invoice.invoiceNumber || invoice.id?.slice(0, 8).toUpperCase();
+    const memberName = `${member?.firstName || ''} ${member?.lastName && member.lastName !== '-' ? member.lastName : ''}`.trim();
+    const total = Number(invoice.totalAmount || invoice.amount || 0).toFixed(2);
+    const paid = Number(invoice.status === 'PAID' ? total : invoice.paidAmount || 0).toFixed(2);
+    const text = [
+      `*ATLAS FITNESS ELITE* — Tax Invoice`,
+      `Hello *${memberName}*,`,
+      `Invoice No: *${invNo}*`,
+      `Total: ₹${total} | Paid: ₹${paid} | Status: *${invoice.status}*`,
+      `Thank you for training with Atlas Fitness Elite!`,
+    ].join('\n');
+    window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   if (isLoading) {
@@ -174,6 +197,15 @@ const BillingTab = ({ member }) => {
                             <Mail className="h-4 w-4" />
                           )}
                         </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Send on WhatsApp"
+                          className="text-green-500 hover:text-green-400"
+                          onClick={() => handleSendWhatsApp(invoice)}
+                        >
+                          <MessageCircle className="h-4 w-4" />
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -212,6 +244,14 @@ const BillingTab = ({ member }) => {
                       <Mail className="h-4 w-4" />
                     )}
                     {sendingEmailId === viewInvoice.id ? 'Sending...' : 'Email'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-green-500 border-green-500/30 hover:bg-green-500/10"
+                    onClick={() => handleSendWhatsApp(viewInvoice)}
+                  >
+                    <MessageCircle className="h-4 w-4" /> WhatsApp
                   </Button>
                 </div>
               )}
