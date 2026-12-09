@@ -281,8 +281,8 @@ export declare class AttendanceService {
             timestamp: Date;
             method: string;
             type: string;
-            device: string | null;
             attendanceId: string | null;
+            device: string | null;
             location: string | null;
             photoUrl: string | null;
         }[];

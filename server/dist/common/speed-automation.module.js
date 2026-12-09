@@ -13,6 +13,8 @@ const analytics_module_1 = require("../analytics/analytics.module");
 const settings_module_1 = require("../settings/settings.module");
 const subscriptions_module_1 = require("../subscriptions/subscriptions.module");
 const members_module_1 = require("../members/members.module");
+const billing_module_1 = require("../billing/billing.module");
+const employees_module_1 = require("../employees/employees.module");
 let SpeedAutomationModule = class SpeedAutomationModule {
 };
 exports.SpeedAutomationModule = SpeedAutomationModule;
@@ -23,6 +25,8 @@ exports.SpeedAutomationModule = SpeedAutomationModule = __decorate([
             settings_module_1.SettingsModule,
             subscriptions_module_1.SubscriptionsModule,
             members_module_1.MembersModule,
+            billing_module_1.BillingModule,
+            employees_module_1.EmployeesModule,
         ],
         providers: [speed_automation_service_1.SpeedAutomationService],
         exports: [speed_automation_service_1.SpeedAutomationService],

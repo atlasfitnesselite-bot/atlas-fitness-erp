@@ -24,8 +24,8 @@ export default function Login() {
   const navigate = useNavigate()
 
   useEffect(() => {
-    // Pre-warm backend server & database connection while user enters credentials
-    api.get('/api/health').catch(() => {})
+    // Pre-warm backend server, DB connection & hot caches while user enters credentials
+    api.wakeBackend();
   }, [])
 
   const {

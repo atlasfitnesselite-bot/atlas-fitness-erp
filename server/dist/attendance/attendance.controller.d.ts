@@ -257,9 +257,9 @@ export declare class AttendanceController {
         updatedAt: Date;
         status: string;
         employeeId: string;
-        hours: number;
         attendanceId: string;
         approvedById: string | null;
+        hours: number;
     })[]>;
     getBreakReports(startDate: string, endDate: string): Promise<({
         employee: {
@@ -345,8 +345,8 @@ export declare class AttendanceController {
         timestamp: Date;
         method: string;
         type: string;
-        device: string | null;
         attendanceId: string | null;
+        device: string | null;
         location: string | null;
         photoUrl: string | null;
     })[]>;
@@ -951,8 +951,8 @@ export declare class AttendanceController {
             timestamp: Date;
             method: string;
             type: string;
-            device: string | null;
             attendanceId: string | null;
+            device: string | null;
             location: string | null;
             photoUrl: string | null;
         }[];

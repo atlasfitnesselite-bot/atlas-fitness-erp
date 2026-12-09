@@ -131,9 +131,9 @@ export declare class AttendanceReportsService {
         updatedAt: Date;
         status: string;
         employeeId: string;
-        hours: number;
         attendanceId: string;
         approvedById: string | null;
+        hours: number;
     })[]>;
     getBreakReports(startDate: Date, endDate: Date): Promise<({
         employee: {
@@ -219,8 +219,8 @@ export declare class AttendanceReportsService {
         timestamp: Date;
         method: string;
         type: string;
-        device: string | null;
         attendanceId: string | null;
+        device: string | null;
         location: string | null;
         photoUrl: string | null;
     })[]>;

@@ -197,14 +197,6 @@ let BillingService = class BillingService {
                                 startDate: true,
                                 endDate: true,
                                 planId: true,
-                                plan: {
-                                    select: {
-                                        id: true,
-                                        name: true,
-                                        durationInMonths: true,
-                                        price: true,
-                                    },
-                                },
                             },
                         },
                     },

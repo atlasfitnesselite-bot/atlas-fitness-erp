@@ -13,6 +13,8 @@ import { AnalyticsService } from '../analytics/analytics.service';
 import { SettingsService } from '../settings/settings.service';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { MembersService } from '../members/members.service';
+import { BillingService } from '../billing/billing.service';
+import { EmployeesService } from '../employees/employees.service';
 
 @Injectable()
 export class SpeedAutomationService implements OnModuleInit, OnModuleDestroy {
@@ -31,14 +33,16 @@ export class SpeedAutomationService implements OnModuleInit, OnModuleDestroy {
     @Optional() private readonly settingsService?: SettingsService,
     @Optional() private readonly subscriptionsService?: SubscriptionsService,
     @Optional() private readonly membersService?: MembersService,
+    @Optional() private readonly billingService?: BillingService,
+    @Optional() private readonly employeesService?: EmployeesService,
   ) {}
 
   onModuleInit(): void {
     if (process.env.NODE_ENV === 'test') return;
-    // Pre-warm critical caches shortly after server startup without blocking boot
+    // Pre-warm critical caches immediately after boot without blocking startup
     this.startupTimer = setTimeout(() => {
       this.warmHotCaches(false).catch(() => {});
-    }, 5000);
+    }, 300);
     if (typeof this.startupTimer.unref === 'function') {
       this.startupTimer.unref();
     }
@@ -111,85 +115,114 @@ export class SpeedAutomationService implements OnModuleInit, OnModuleDestroy {
       return this.apiCache.getRemainingTtlMs(key) < minRemainingMs;
     };
 
-    const tasks: Array<Promise<void>> = [];
+    const batch1: Array<Promise<void>> = [];
 
     if (this.settingsService && needWarm('org::/api/settings/company', 60_000)) {
-      tasks.push(
+      batch1.push(
         this.settingsService
           .getCompanySettings()
           .then((data) => {
-            this.apiCache?.set(
-              'org::/api/settings/company',
-              data,
-              180_000,
-              ['settings'],
-            );
+            this.apiCache?.set('org::/api/settings/company', data, 180_000, ['settings']);
             warmed.push('settings');
           })
           .catch(() => {}),
       );
     }
 
-    if (
-      this.subscriptionsService &&
-      needWarm('org::/api/subscriptions/plans', 60_000)
-    ) {
-      tasks.push(
+    if (this.subscriptionsService && needWarm('org::/api/subscriptions/plans', 60_000)) {
+      batch1.push(
         this.subscriptionsService
           .getPlans()
           .then((data) => {
-            this.apiCache?.set(
-              'org::/api/subscriptions/plans',
-              data,
-              180_000,
-              ['subscriptions'],
-            );
+            this.apiCache?.set('org::/api/subscriptions/plans', data, 180_000, ['subscriptions']);
             warmed.push('plans');
           })
           .catch(() => {}),
       );
     }
 
-    if (
-      this.analyticsService &&
-      needWarm('org::/api/analytics/dashboard', 45_000)
-    ) {
-      tasks.push(
+    if (this.analyticsService && needWarm('org::/api/analytics/dashboard', 45_000)) {
+      batch1.push(
         this.analyticsService
           .getDashboardStats()
           .then((data) => {
-            this.apiCache?.set(
-              'org::/api/analytics/dashboard',
-              data,
-              120_000,
-              ['analytics'],
-            );
+            this.apiCache?.set('org::/api/analytics/dashboard', data, 150_000, ['analytics']);
             warmed.push('dashboard');
           })
           .catch(() => {}),
       );
     }
 
-    const defaultMembersKey =
-      'org::/api/members?page=1&limit=50&sortBy=memberId&sortOrder=asc';
-    if (this.membersService && needWarm(defaultMembersKey, 35_000)) {
-      tasks.push(
+    await Promise.all(batch1);
+
+    const batch2: Array<Promise<void>> = [];
+
+    if (this.membersService && needWarm('org::/api/members', 45_000)) {
+      batch2.push(
         this.membersService
-          .findAll({
-            page: '1',
-            limit: '50',
-            sortBy: 'memberId',
-            sortOrder: 'asc',
-          })
+          .findAll({ page: '1', limit: '50', sortBy: 'memberId', sortOrder: 'asc' })
           .then((data) => {
-            this.apiCache?.set(defaultMembersKey, data, 90_000, ['members']);
+            this.apiCache?.set('org::/api/members', data, 150_000, ['members']);
+            this.apiCache?.set('org::/api/members?page=1&limit=50&sortBy=memberId&sortOrder=asc', data, 150_000, ['members']);
             warmed.push('members');
           })
           .catch(() => {}),
       );
     }
 
-    await Promise.all(tasks);
+    if (this.membersService && needWarm('org::/api/members?limit=all', 45_000)) {
+      batch2.push(
+        this.membersService
+          .findAll({ limit: 'all' })
+          .then((data) => {
+            this.apiCache?.set('org::/api/members?limit=all', data, 150_000, ['members']);
+            warmed.push('members:all');
+          })
+          .catch(() => {}),
+      );
+    }
+
+    if (this.billingService && needWarm('org::/api/billing/invoices', 45_000)) {
+      batch2.push(
+        this.billingService
+          .getInvoices()
+          .then((data) => {
+            this.apiCache?.set('org::/api/billing/invoices', data, 150_000, ['billing']);
+            warmed.push('invoices');
+          })
+          .catch(() => {}),
+      );
+    }
+
+    await Promise.all(batch2);
+
+    const batch3: Array<Promise<void>> = [];
+
+    if (this.subscriptionsService && needWarm('org::/api/subscriptions', 45_000)) {
+      batch3.push(
+        this.subscriptionsService
+          .getSubscriptions()
+          .then((data) => {
+            this.apiCache?.set('org::/api/subscriptions', data, 150_000, ['subscriptions']);
+            warmed.push('subscriptions');
+          })
+          .catch(() => {}),
+      );
+    }
+
+    if (this.employeesService && needWarm('org::/api/employees?limit=all&compact=true', 45_000)) {
+      batch3.push(
+        this.employeesService
+          .getEmployees({ limit: 'all', compact: 'true' } as any)
+          .then((data) => {
+            this.apiCache?.set('org::/api/employees?limit=all&compact=true', data, 150_000, ['employees']);
+            warmed.push('employees:compact');
+          })
+          .catch(() => {}),
+      );
+    }
+
+    await Promise.all(batch3);
     return {
       warmed,
       warmedAt: new Date().toISOString(),

@@ -31,6 +31,10 @@ export declare class AuthService implements OnModuleInit {
     private hashOtp;
     ensureOwnerAccount(): Promise<void>;
     validateUser(email: string, pass: string): Promise<any>;
+    authenticateForLogin(email: string, pass: string): Promise<{
+        user: any | null;
+        failedUserId?: string;
+    }>;
     findUserByEmail(email: string): Promise<{
         id: string;
         email: string;

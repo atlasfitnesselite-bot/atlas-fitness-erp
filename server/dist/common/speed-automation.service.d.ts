@@ -5,6 +5,8 @@ import { AnalyticsService } from '../analytics/analytics.service';
 import { SettingsService } from '../settings/settings.service';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { MembersService } from '../members/members.service';
+import { BillingService } from '../billing/billing.service';
+import { EmployeesService } from '../employees/employees.service';
 export declare class SpeedAutomationService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma?;
     private readonly apiCache?;
@@ -12,6 +14,8 @@ export declare class SpeedAutomationService implements OnModuleInit, OnModuleDes
     private readonly settingsService?;
     private readonly subscriptionsService?;
     private readonly membersService?;
+    private readonly billingService?;
+    private readonly employeesService?;
     private readonly logger;
     private startupTimer;
     private inFlightWarm;
@@ -19,7 +23,7 @@ export declare class SpeedAutomationService implements OnModuleInit, OnModuleDes
     private lastPurgeAt;
     private lastPurgedEntries;
     private totalWarmRuns;
-    constructor(prisma?: PrismaService | undefined, apiCache?: ApiCacheService | undefined, analyticsService?: AnalyticsService | undefined, settingsService?: SettingsService | undefined, subscriptionsService?: SubscriptionsService | undefined, membersService?: MembersService | undefined);
+    constructor(prisma?: PrismaService | undefined, apiCache?: ApiCacheService | undefined, analyticsService?: AnalyticsService | undefined, settingsService?: SettingsService | undefined, subscriptionsService?: SubscriptionsService | undefined, membersService?: MembersService | undefined, billingService?: BillingService | undefined, employeesService?: EmployeesService | undefined);
     onModuleInit(): void;
     onModuleDestroy(): void;
     handleScheduledMaintenance(): Promise<void>;

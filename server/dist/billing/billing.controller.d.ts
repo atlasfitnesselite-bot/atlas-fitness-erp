@@ -152,12 +152,6 @@ export declare class BillingController {
                 status: string;
                 startDate: Date;
                 endDate: Date;
-                plan: {
-                    id: string;
-                    name: string;
-                    price: number;
-                    durationInMonths: number;
-                };
             }[];
             id: string;
             email: string | null;

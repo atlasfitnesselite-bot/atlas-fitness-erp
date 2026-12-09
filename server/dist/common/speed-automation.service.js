@@ -23,6 +23,8 @@ const analytics_service_1 = require("../analytics/analytics.service");
 const settings_service_1 = require("../settings/settings.service");
 const subscriptions_service_1 = require("../subscriptions/subscriptions.service");
 const members_service_1 = require("../members/members.service");
+const billing_service_1 = require("../billing/billing.service");
+const employees_service_1 = require("../employees/employees.service");
 let SpeedAutomationService = SpeedAutomationService_1 = class SpeedAutomationService {
     prisma;
     apiCache;
@@ -30,6 +32,8 @@ let SpeedAutomationService = SpeedAutomationService_1 = class SpeedAutomationSer
     settingsService;
     subscriptionsService;
     membersService;
+    billingService;
+    employeesService;
     logger = new common_1.Logger(SpeedAutomationService_1.name);
     startupTimer = null;
     inFlightWarm = null;
@@ -37,20 +41,22 @@ let SpeedAutomationService = SpeedAutomationService_1 = class SpeedAutomationSer
     lastPurgeAt = null;
     lastPurgedEntries = 0;
     totalWarmRuns = 0;
-    constructor(prisma, apiCache, analyticsService, settingsService, subscriptionsService, membersService) {
+    constructor(prisma, apiCache, analyticsService, settingsService, subscriptionsService, membersService, billingService, employeesService) {
         this.prisma = prisma;
         this.apiCache = apiCache;
         this.analyticsService = analyticsService;
         this.settingsService = settingsService;
         this.subscriptionsService = subscriptionsService;
         this.membersService = membersService;
+        this.billingService = billingService;
+        this.employeesService = employeesService;
     }
     onModuleInit() {
         if (process.env.NODE_ENV === 'test')
             return;
         this.startupTimer = setTimeout(() => {
             this.warmHotCaches(false).catch(() => { });
-        }, 5000);
+        }, 300);
         if (typeof this.startupTimer.unref === 'function') {
             this.startupTimer.unref();
         }
@@ -109,9 +115,9 @@ let SpeedAutomationService = SpeedAutomationService_1 = class SpeedAutomationSer
                 return true;
             return this.apiCache.getRemainingTtlMs(key) < minRemainingMs;
         };
-        const tasks = [];
+        const batch1 = [];
         if (this.settingsService && needWarm('org::/api/settings/company', 60_000)) {
-            tasks.push(this.settingsService
+            batch1.push(this.settingsService
                 .getCompanySettings()
                 .then((data) => {
                 this.apiCache?.set('org::/api/settings/company', data, 180_000, ['settings']);
@@ -119,9 +125,8 @@ let SpeedAutomationService = SpeedAutomationService_1 = class SpeedAutomationSer
             })
                 .catch(() => { }));
         }
-        if (this.subscriptionsService &&
-            needWarm('org::/api/subscriptions/plans', 60_000)) {
-            tasks.push(this.subscriptionsService
+        if (this.subscriptionsService && needWarm('org::/api/subscriptions/plans', 60_000)) {
+            batch1.push(this.subscriptionsService
                 .getPlans()
                 .then((data) => {
                 this.apiCache?.set('org::/api/subscriptions/plans', data, 180_000, ['subscriptions']);
@@ -129,32 +134,66 @@ let SpeedAutomationService = SpeedAutomationService_1 = class SpeedAutomationSer
             })
                 .catch(() => { }));
         }
-        if (this.analyticsService &&
-            needWarm('org::/api/analytics/dashboard', 45_000)) {
-            tasks.push(this.analyticsService
+        if (this.analyticsService && needWarm('org::/api/analytics/dashboard', 45_000)) {
+            batch1.push(this.analyticsService
                 .getDashboardStats()
                 .then((data) => {
-                this.apiCache?.set('org::/api/analytics/dashboard', data, 120_000, ['analytics']);
+                this.apiCache?.set('org::/api/analytics/dashboard', data, 150_000, ['analytics']);
                 warmed.push('dashboard');
             })
                 .catch(() => { }));
         }
-        const defaultMembersKey = 'org::/api/members?page=1&limit=50&sortBy=memberId&sortOrder=asc';
-        if (this.membersService && needWarm(defaultMembersKey, 35_000)) {
-            tasks.push(this.membersService
-                .findAll({
-                page: '1',
-                limit: '50',
-                sortBy: 'memberId',
-                sortOrder: 'asc',
-            })
+        await Promise.all(batch1);
+        const batch2 = [];
+        if (this.membersService && needWarm('org::/api/members', 45_000)) {
+            batch2.push(this.membersService
+                .findAll({ page: '1', limit: '50', sortBy: 'memberId', sortOrder: 'asc' })
                 .then((data) => {
-                this.apiCache?.set(defaultMembersKey, data, 90_000, ['members']);
+                this.apiCache?.set('org::/api/members', data, 150_000, ['members']);
+                this.apiCache?.set('org::/api/members?page=1&limit=50&sortBy=memberId&sortOrder=asc', data, 150_000, ['members']);
                 warmed.push('members');
             })
                 .catch(() => { }));
         }
-        await Promise.all(tasks);
+        if (this.membersService && needWarm('org::/api/members?limit=all', 45_000)) {
+            batch2.push(this.membersService
+                .findAll({ limit: 'all' })
+                .then((data) => {
+                this.apiCache?.set('org::/api/members?limit=all', data, 150_000, ['members']);
+                warmed.push('members:all');
+            })
+                .catch(() => { }));
+        }
+        if (this.billingService && needWarm('org::/api/billing/invoices', 45_000)) {
+            batch2.push(this.billingService
+                .getInvoices()
+                .then((data) => {
+                this.apiCache?.set('org::/api/billing/invoices', data, 150_000, ['billing']);
+                warmed.push('invoices');
+            })
+                .catch(() => { }));
+        }
+        await Promise.all(batch2);
+        const batch3 = [];
+        if (this.subscriptionsService && needWarm('org::/api/subscriptions', 45_000)) {
+            batch3.push(this.subscriptionsService
+                .getSubscriptions()
+                .then((data) => {
+                this.apiCache?.set('org::/api/subscriptions', data, 150_000, ['subscriptions']);
+                warmed.push('subscriptions');
+            })
+                .catch(() => { }));
+        }
+        if (this.employeesService && needWarm('org::/api/employees?limit=all&compact=true', 45_000)) {
+            batch3.push(this.employeesService
+                .getEmployees({ limit: 'all', compact: 'true' })
+                .then((data) => {
+                this.apiCache?.set('org::/api/employees?limit=all&compact=true', data, 150_000, ['employees']);
+                warmed.push('employees:compact');
+            })
+                .catch(() => { }));
+        }
+        await Promise.all(batch3);
         return {
             warmed,
             warmedAt: new Date().toISOString(),
@@ -221,11 +260,15 @@ exports.SpeedAutomationService = SpeedAutomationService = SpeedAutomationService
     __param(3, (0, common_1.Optional)()),
     __param(4, (0, common_1.Optional)()),
     __param(5, (0, common_1.Optional)()),
+    __param(6, (0, common_1.Optional)()),
+    __param(7, (0, common_1.Optional)()),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
         api_cache_service_1.ApiCacheService,
         analytics_service_1.AnalyticsService,
         settings_service_1.SettingsService,
         subscriptions_service_1.SubscriptionsService,
-        members_service_1.MembersService])
+        members_service_1.MembersService,
+        billing_service_1.BillingService,
+        employees_service_1.EmployeesService])
 ], SpeedAutomationService);
 //# sourceMappingURL=speed-automation.service.js.map

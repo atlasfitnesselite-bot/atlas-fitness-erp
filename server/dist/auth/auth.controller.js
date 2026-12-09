@@ -127,15 +127,18 @@ let AuthController = class AuthController {
     async login(body, req) {
         const ipAddress = req.ip || req.connection?.remoteAddress || 'Unknown';
         const userAgent = req.headers['user-agent'] || 'Unknown';
-        const dbUser = await this.authService.findUserByEmail(body.email);
-        const user = await this.authService.validateUser(body.email, body.password || '');
+        const { user, failedUserId } = await this.authService.authenticateForLogin(body.email, body.password || '');
         if (!user) {
-            if (dbUser) {
-                await this.authService.recordLogin(dbUser.id, ipAddress, userAgent, 'FAILED');
+            if (failedUserId) {
+                void this.authService
+                    .recordLogin(failedUserId, ipAddress, userAgent, 'FAILED')
+                    .catch(() => { });
             }
             throw new common_1.UnauthorizedException('Invalid credentials');
         }
-        await this.authService.recordLogin(user.id, ipAddress, userAgent, 'SUCCESS');
+        void this.authService
+            .recordLogin(user.id, ipAddress, userAgent, 'SUCCESS')
+            .catch(() => { });
         return this.authService.login(user);
     }
     async register(body) {

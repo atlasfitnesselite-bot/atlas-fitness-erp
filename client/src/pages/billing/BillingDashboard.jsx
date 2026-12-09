@@ -276,19 +276,32 @@ export default function BillingDashboard() {
   const fetchAll = async () => {
     try {
       setLoading(true);
-      const [invRes, memRes, planRes, ptPkgRes, trRes, compRes, rzpRes] = await Promise.allSettled([
-        api.get('/api/billing/invoices'),
+      const invoicesPromise = api
+        .get('/api/billing/invoices')
+        .then((res) => {
+          setInvoices(res.data?.invoices || res.data || []);
+        })
+        .catch(() => {
+          toast({
+            title: 'Error',
+            description: 'Failed to load billing data',
+            variant: 'destructive',
+          });
+        })
+        .finally(() => {
+          setLoading(false);
+        });
+
+      const [memRes, planRes, ptPkgRes, trRes, compRes, rzpRes] = await Promise.allSettled([
         api.get('/api/members?limit=all'),
         api.get('/api/subscriptions/plans'),
         api.get('/api/pt/packages'),
         api.get('/api/pt/trainers'),
         api.get('/api/settings/company'),
         api.get('/api/billing/razorpay/status'),
+        invoicesPromise,
       ]);
 
-      if (invRes.status === 'fulfilled') {
-        setInvoices(invRes.value.data?.invoices || invRes.value.data || []);
-      }
       if (memRes.status === 'fulfilled') {
         const list = memRes.value.data?.data || memRes.value.data?.members || memRes.value.data || [];
         setMembers(Array.isArray(list) ? list : []);
@@ -314,12 +327,6 @@ export default function BillingDashboard() {
       if (rzpRes.status === 'fulfilled' && rzpRes.value.data) {
         setRazorpayStatus(rzpRes.value.data);
       }
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Failed to load billing data',
-        variant: 'destructive',
-      });
     } finally {
       setLoading(false);
     }

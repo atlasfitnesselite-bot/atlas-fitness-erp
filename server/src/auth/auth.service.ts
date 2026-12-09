@@ -178,6 +178,38 @@ export class AuthService implements OnModuleInit {
     return null;
   }
 
+  async authenticateForLogin(
+    email: string,
+    pass: string,
+  ): Promise<{ user: any | null; failedUserId?: string }> {
+    const cleanEmail = (email || '').trim();
+    if (!cleanEmail) return { user: null };
+
+    const user = await this.prisma.user.findFirst({
+      where: { email: { equals: cleanEmail, mode: 'insensitive' } },
+      select: {
+        id: true,
+        email: true,
+        password: true,
+        name: true,
+        isActive: true,
+        employee: { select: { profilePicture: true } },
+        userRoles: {
+          select: {
+            role: { select: { name: true } },
+          },
+        },
+      },
+    });
+    if (!user) return { user: null };
+    if (user.isActive && (await bcrypt.compare(pass, user.password))) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { password, ...result } = user;
+      return { user: result };
+    }
+    return { user: null, failedUserId: user.id };
+  }
+
   async findUserByEmail(email: string) {
     const cleanEmail = (email || '').trim();
     if (!cleanEmail) return null;

@@ -58,7 +58,7 @@ function getCacheTtl(url = '') {
   ) {
     return 60_000;
   }
-  if (SHORT_CACHE_PREFIXES.some((p) => url.startsWith(p))) return 25_000;
+  if (SHORT_CACHE_PREFIXES.some((p) => url.startsWith(p))) return 60_000;
   return 0;
 }
 
