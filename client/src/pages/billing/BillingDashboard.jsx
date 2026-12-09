@@ -996,14 +996,14 @@ export default function BillingDashboard() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="whitespace-nowrap">Invoice #</TableHead>
-                  <TableHead>Member</TableHead>
-                  <TableHead className="whitespace-nowrap">Plan</TableHead>
-                  <TableHead className="whitespace-nowrap">Total (incl. GST)</TableHead>
-                  <TableHead className="whitespace-nowrap">Paid</TableHead>
-                  <TableHead className="whitespace-nowrap">Due Date</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="whitespace-nowrap px-2.5">Invoice #</TableHead>
+                  <TableHead className="px-2.5">Member</TableHead>
+                  <TableHead className="whitespace-nowrap px-2.5">Plan</TableHead>
+                  <TableHead className="whitespace-nowrap px-2.5">Total (incl. GST)</TableHead>
+                  <TableHead className="whitespace-nowrap px-2.5">Paid</TableHead>
+                  <TableHead className="whitespace-nowrap px-2.5">Due Date</TableHead>
+                  <TableHead className="px-2.5 w-[76px]">Status</TableHead>
+                  <TableHead className="text-left px-2.5">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1041,10 +1041,10 @@ export default function BillingDashboard() {
                     const callablePhone = getMemberPhone(invoice.member);
                     return (
                       <TableRow key={invoice.id}>
-                        <TableCell className="font-medium tabular-nums whitespace-nowrap">
+                        <TableCell className="font-medium tabular-nums whitespace-nowrap px-2.5">
                           {invoice.invoiceNumber || invoice.id.slice(0, 8).toUpperCase()}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="px-2.5">
                           <div className="font-medium whitespace-nowrap">{getMemberFullName(invoice)}</div>
                           <div className="text-xs text-muted-foreground tabular-nums flex flex-wrap items-center gap-x-2">
                             {invoice.member?.memberId && <span>ID: {invoice.member.memberId}</span>}
@@ -1062,19 +1062,19 @@ export default function BillingDashboard() {
                             )}
                           </div>
                         </TableCell>
-                        <TableCell className="whitespace-nowrap">{invoice.plan?.name || '-'}</TableCell>
-                        <TableCell className="whitespace-nowrap">₹{total.toFixed(2)}</TableCell>
-                        <TableCell className="whitespace-nowrap">₹{getEffectivePaid(invoice).toFixed(2)}</TableCell>
-                        <TableCell className="whitespace-nowrap">
+                        <TableCell className="whitespace-nowrap px-2.5">{invoice.plan?.name || '-'}</TableCell>
+                        <TableCell className="whitespace-nowrap px-2.5">₹{total.toFixed(2)}</TableCell>
+                        <TableCell className="whitespace-nowrap px-2.5">₹{getEffectivePaid(invoice).toFixed(2)}</TableCell>
+                        <TableCell className="whitespace-nowrap px-2.5">
                           {formatIstDisplayDate(
                             String(invoice.status || '').toUpperCase() === 'PAID' && invoice.subscription?.endDate
                               ? invoice.subscription.endDate
                               : invoice.dueDate,
                           )}
                         </TableCell>
-                        <TableCell>{getStatusBadge(invoice.status)}</TableCell>
-                        <TableCell className="text-right">
-                          <div className="inline-flex justify-end items-center gap-1 whitespace-nowrap">
+                        <TableCell className="px-2.5">{getStatusBadge(invoice.status)}</TableCell>
+                        <TableCell className="text-left px-2.5">
+                          <div className="inline-flex justify-start items-center gap-1 whitespace-nowrap">
                             {callablePhone && (
                               <Button
                                 asChild
