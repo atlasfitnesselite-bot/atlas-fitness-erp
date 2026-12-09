@@ -86,6 +86,17 @@ function invalidateMatchingCache(url = '') {
       responseCache.delete(key);
     }
   }
+  for (const key of inFlightGets.keys()) {
+    if (
+      (resource && key.startsWith(`/api/${resource}`)) ||
+      key.startsWith('/api/analytics') ||
+      key.startsWith('/api/reports') ||
+      ((resource === 'subscriptions' || resource === 'billing' || resource === 'memberships') &&
+        (key.startsWith('/api/members') || key.startsWith('/api/subscriptions') || key.startsWith('/api/billing')))
+    ) {
+      inFlightGets.delete(key);
+    }
+  }
 }
 
 api.invalidateCache = (prefix) => {

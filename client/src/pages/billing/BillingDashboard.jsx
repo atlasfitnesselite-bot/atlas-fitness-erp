@@ -1,5 +1,5 @@
 import { CustomSelect } from '@/components/ui/custom-select';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
 import { initiateInvoiceRazorpayPayment } from '../../lib/razorpay';
@@ -138,6 +138,7 @@ export default function BillingDashboard() {
   // Create Invoice Modal
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  const creatingRef = useRef(false);
   const [form, setForm] = useState({
     billType: 'MEMBERSHIP',
     memberId: '',
@@ -438,11 +439,13 @@ export default function BillingDashboard() {
 
   const handleCreateInvoice = async (e) => {
     e.preventDefault();
+    if (creatingRef.current) return;
     if (!form.memberId || !form.amount) {
       toast({ title: 'Validation', description: 'Select a member and amount', variant: 'destructive' });
       return;
     }
     try {
+      creatingRef.current = true;
       setCreating(true);
       const res = await api.post('/api/billing/invoices', {
         memberId: form.memberId,
@@ -470,8 +473,14 @@ export default function BillingDashboard() {
             : undefined,
       });
       if (res.data?.id) {
-        setInvoices((prev) => [res.data, ...prev]);
+        setInvoices((prev) =>
+          prev.some((inv) => inv.id === res.data.id) ? prev : [res.data, ...prev],
+        );
       }
+      api.invalidateCache?.('/api/billing');
+      api.invalidateCache?.('/api/members');
+      api.invalidateCache?.('/api/subscriptions');
+      api.invalidateCache?.('/api/analytics');
       const emailStatus = res.data?._emailStatus;
       if (emailStatus?.sent) {
         toast({
@@ -523,6 +532,7 @@ export default function BillingDashboard() {
         variant: 'destructive',
       });
     } finally {
+      creatingRef.current = false;
       setCreating(false);
     }
   };

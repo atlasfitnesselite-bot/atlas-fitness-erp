@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import api from '../lib/api';
 import { toast } from 'sonner';
 import {
@@ -73,6 +73,7 @@ const RenewPlanDialog = ({
   const [plans, setPlans] = useState(externalPlans || []);
   const [loadingPlans, setLoadingPlans] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const [selectedPlanId, setSelectedPlanId] = useState('');
   const [mode, setMode] = useState('EXTEND_EXPIRY');
@@ -279,11 +280,13 @@ const RenewPlanDialog = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     if (!member?.id || !selectedPlanId) {
       toast.error('Please select a membership plan');
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const payload = {
@@ -326,6 +329,10 @@ const RenewPlanDialog = ({
         : '';
 
       toast.success(`${actionText} for ${member.firstName}${invText}`);
+      api.invalidateCache?.('/api/subscriptions');
+      api.invalidateCache?.('/api/members');
+      api.invalidateCache?.('/api/billing');
+      api.invalidateCache?.('/api/analytics');
       onOpenChange(false);
       if (onSuccess) onSuccess(res.data);
     } catch (error) {
@@ -334,6 +341,7 @@ const RenewPlanDialog = ({
         Array.isArray(msg) ? msg.join(', ') : msg || 'Failed to renew plan',
       );
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

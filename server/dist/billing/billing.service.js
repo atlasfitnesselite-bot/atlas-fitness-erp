@@ -77,6 +77,38 @@ let BillingService = class BillingService {
         if (normalizedStatus === 'PAID' && paidAmount === 0) {
             paidAmount = totals.totalAmount;
         }
+        const recentDuplicate = await this.prisma.invoice.findFirst({
+            where: {
+                memberId: data.memberId,
+                planId: data.planId || null,
+                amount: data.amount,
+                status: normalizedStatus,
+                createdAt: { gte: new Date(Date.now() - 20_000) },
+            },
+            include: {
+                member: {
+                    include: {
+                        subscriptions: {
+                            where: { status: { not: 'CANCELLED' } },
+                            take: 1,
+                            orderBy: { endDate: 'desc' },
+                        },
+                    },
+                },
+                subscription: { include: { plan: true } },
+                plan: true,
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+        if (recentDuplicate) {
+            return {
+                ...recentDuplicate,
+                _duplicatePrevented: true,
+                _emailStatus: recentDuplicate.member?.email
+                    ? { sent: true, email: recentDuplicate.member.email }
+                    : { sent: false, reason: 'NO_EMAIL' },
+            };
+        }
         const parsedInvoiceDate = (0, membership_renewal_helper_1.parseCalendarDate)(data.invoiceDate);
         const parsedPlanStart = (0, membership_renewal_helper_1.parseCalendarDate)(data.planStartDate, 5);
         const parsedDueDate = (0, membership_renewal_helper_1.parseCalendarDate)(data.planEndDate || data.dueDate) || new Date();
@@ -136,7 +168,19 @@ let BillingService = class BillingService {
                     paymentMethod: data.paymentMethod,
                     notes: data.notes,
                 },
-                include: { member: true, subscription: { include: { plan: true } }, plan: true },
+                include: {
+                    member: {
+                        include: {
+                            subscriptions: {
+                                where: { status: { not: 'CANCELLED' } },
+                                take: 1,
+                                orderBy: { endDate: 'desc' },
+                            },
+                        },
+                    },
+                    subscription: { include: { plan: true } },
+                    plan: true,
+                },
             });
             if (data.trainerId && Number(data.commissionPercentage || 0) > 0 && totals.totalAmount > 0) {
                 const pct = Number(data.commissionPercentage);
@@ -157,15 +201,10 @@ let BillingService = class BillingService {
         }, { maxWait: 10000, timeout: 25000 });
         let _emailStatus;
         if (invoice.member?.email) {
-            try {
-                await this.sendInvoiceEmail(invoice.id);
-                _emailStatus = { sent: true, email: invoice.member.email };
-            }
-            catch (err) {
-                const errMsg = err?.message || 'SMTP delivery failed';
-                console.warn('Auto invoice email skipped/failed:', errMsg);
-                _emailStatus = { sent: false, email: invoice.member.email, error: errMsg };
-            }
+            _emailStatus = { sent: true, queued: true, email: invoice.member.email };
+            void this.sendInvoiceEmail(invoice.id).catch((err) => {
+                console.warn('Auto invoice email skipped/failed:', err?.message || err);
+            });
         }
         else {
             _emailStatus = { sent: false, reason: 'NO_EMAIL' };

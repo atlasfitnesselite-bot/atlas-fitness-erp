@@ -106,6 +106,34 @@ let SubscriptionsService = SubscriptionsService_1 = class SubscriptionsService {
     }
     async renewSubscription(dto, userId) {
         const shouldCreateInvoice = dto.createInvoice !== false;
+        const recentSub = await this.prisma.memberSubscription.findFirst({
+            where: {
+                memberId: dto.memberId,
+                planId: dto.planId,
+                createdAt: { gte: new Date(Date.now() - 20_000) },
+            },
+            include: { plan: true },
+            orderBy: { createdAt: 'desc' },
+        });
+        if (recentSub) {
+            const existingInv = await this.prisma.invoice.findFirst({
+                where: { subscriptionId: recentSub.id },
+                include: {
+                    member: { select: prisma_selects_1.SLIM_MEMBER_SELECT },
+                    subscription: { include: { plan: true } },
+                    plan: true,
+                },
+                orderBy: { createdAt: 'desc' },
+            });
+            return {
+                subscription: recentSub,
+                previousSubscription: null,
+                isPlanChange: false,
+                memberStatusUpdated: false,
+                invoice: existingInv,
+                _duplicatePrevented: true,
+            };
+        }
         const result = await this.prisma.$transaction(async (tx) => {
             const activation = await (0, membership_renewal_helper_1.activateOrRenewMembershipInTx)(tx, {
                 memberId: dto.memberId,

@@ -142,6 +142,116 @@ export declare class SubscriptionsController {
         isPlanChange: boolean;
         memberStatusUpdated: boolean;
         invoice: any;
+    } | {
+        subscription: {
+            plan: {
+                id: string;
+                name: string;
+                isActive: boolean;
+                createdAt: Date;
+                updatedAt: Date;
+                description: string | null;
+                price: number;
+                durationInMonths: number;
+                gstRate: number;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            memberId: string;
+            planId: string;
+            status: string;
+            startDate: Date;
+            endDate: Date;
+            isFrozen: boolean;
+            frozenDate: Date | null;
+            frozenUntil: Date | null;
+            agreementUrl: string | null;
+        };
+        previousSubscription: null;
+        isPlanChange: boolean;
+        memberStatusUpdated: boolean;
+        invoice: ({
+            member: {
+                id: string;
+                email: string | null;
+                memberId: string;
+                firstName: string;
+                lastName: string;
+                mobile: string;
+                status: string;
+                altMobile: string | null;
+            };
+            plan: {
+                id: string;
+                name: string;
+                isActive: boolean;
+                createdAt: Date;
+                updatedAt: Date;
+                description: string | null;
+                price: number;
+                durationInMonths: number;
+                gstRate: number;
+            } | null;
+            subscription: ({
+                plan: {
+                    id: string;
+                    name: string;
+                    isActive: boolean;
+                    createdAt: Date;
+                    updatedAt: Date;
+                    description: string | null;
+                    price: number;
+                    durationInMonths: number;
+                    gstRate: number;
+                };
+            } & {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                memberId: string;
+                planId: string;
+                status: string;
+                startDate: Date;
+                endDate: Date;
+                isFrozen: boolean;
+                frozenDate: Date | null;
+                frozenUntil: Date | null;
+                agreementUrl: string | null;
+            }) | null;
+        } & {
+            memberAddress: string | null;
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            memberId: string;
+            planId: string | null;
+            totalAmount: number;
+            amount: number;
+            paidAmount: number;
+            paymentMethod: string | null;
+            status: string;
+            notes: string | null;
+            gstRate: number;
+            gstAmount: number;
+            cgst: number;
+            sgst: number;
+            lateFee: number;
+            discount: number;
+            invoiceNumber: string | null;
+            subscriptionId: string | null;
+            memberGstNumber: string | null;
+            memberPanNumber: string | null;
+            discountType: string | null;
+            planStartDate: Date | null;
+            dueDate: Date;
+            paidDate: Date | null;
+            transactionReference: string | null;
+            razorpayOrderId: string | null;
+            razorpayPaymentId: string | null;
+        }) | null;
+        _duplicatePrevented: boolean;
     }>;
     syncExpiredSubscriptions(): Promise<{
         expiredSubscriptionsCount: number;
