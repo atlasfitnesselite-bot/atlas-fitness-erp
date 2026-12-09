@@ -38,6 +38,7 @@
     "date-fns": "^4.4.0",
     "framer-motion": "^12.42.2",
     "lucide-react": "^1.24.0",
+    "qrcode": "^1.5.4",
     "react-apexcharts": "^2.1.1",
     "react-hook-form": "^7.81.0",
     "react-quill-new": "^3.8.3",

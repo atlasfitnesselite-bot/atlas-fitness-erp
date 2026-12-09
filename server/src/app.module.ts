@@ -41,6 +41,7 @@ import { CleaningModule } from './cleaning/cleaning.module';
 import { DocumentsModule } from './documents/documents.module';
 import { SearchModule } from './search/search.module';
 import { SecurityModule } from './security/security.module';
+import { PortalModule } from './portal/portal.module';
 @Module({
   imports: [
     ScheduleModule.forRoot(),
@@ -81,6 +82,7 @@ import { SecurityModule } from './security/security.module';
     DocumentsModule,
     SearchModule,
     SecurityModule,
+    PortalModule,
   ],
   controllers: [AppController],
   providers: [

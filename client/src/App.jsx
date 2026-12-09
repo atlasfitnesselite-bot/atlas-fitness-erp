@@ -80,6 +80,7 @@ const TransformationTimeline = lazy(() => import('./pages/pt/TransformationTimel
 const ClientPhotos = lazy(() => import('./pages/pt/ClientPhotos'))
 const PersonalTrainersHub = lazy(() => import('./pages/pt/PersonalTrainersHub'))
 const EnquiriesPage = lazy(() => import('./pages/enquiries/EnquiriesPage'))
+const PublicPortal = lazy(() => import('./pages/portal/PublicPortal'))
 
 // A simple protected route wrapper
 function ProtectedRoute({ children }) {
@@ -392,6 +393,9 @@ function App() {
             } 
           />
         </Route>
+
+        {/* Standalone Public QR Self-Service Portal */}
+        <Route path="/portal" element={<PublicPortal />} />
 
         {/* Standalone Kiosk Mode */}
         <Route path="/kiosk" element={<KioskLayout />}>

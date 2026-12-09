@@ -11,6 +11,7 @@ import InvoiceLivePreview, {
 import ProtectedAmount from '../../components/ProtectedAmount';
 import { useRevenuePinStore } from '../../store/useRevenuePinStore';
 import RenewPlanDialog from '../../components/RenewPlanDialog';
+import OfficeQrDialog from '../../components/OfficeQrDialog';
 import { shouldShowInvoiceRenewButton } from '../../lib/renewalUtils';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -40,6 +41,7 @@ import {
   Phone,
   UserPlus,
   Loader2,
+  QrCode,
 } from 'lucide-react';
 
 const getMemberFullName = (inv) => {
@@ -168,6 +170,7 @@ export default function BillingDashboard() {
   const [sendingEmailId, setSendingEmailId] = useState(null);
   const [emailPromptInvoice, setEmailPromptInvoice] = useState(null);
   const [emailAddressInput, setEmailAddressInput] = useState('');
+  const [isQrOpen, setIsQrOpen] = useState(false);
 
   // Edit Modal
   const [editingInvoice, setEditingInvoice] = useState(null);
@@ -860,6 +863,14 @@ export default function BillingDashboard() {
           >
             <UserPlus className="h-4 w-4" />
             Add Member
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setIsQrOpen(true)}
+            className="gap-2 border-red-500/40 text-red-400 hover:bg-red-500/10"
+          >
+            <QrCode className="h-4 w-4" />
+            Office QR Code
           </Button>
           <Button onClick={() => setIsCreateOpen(true)} className="bg-red-600 hover:bg-red-700 text-white gap-2">
             <Plus className="h-4 w-4" />
@@ -2028,6 +2039,7 @@ export default function BillingDashboard() {
           )}
         </DialogContent>
       </Dialog>
+      <OfficeQrDialog open={isQrOpen} onOpenChange={setIsQrOpen} />
     </div>
   );
 }

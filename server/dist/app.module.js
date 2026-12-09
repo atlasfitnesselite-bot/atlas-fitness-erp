@@ -50,6 +50,7 @@ const cleaning_module_1 = require("./cleaning/cleaning.module");
 const documents_module_1 = require("./documents/documents.module");
 const search_module_1 = require("./search/search.module");
 const security_module_1 = require("./security/security.module");
+const portal_module_1 = require("./portal/portal.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -94,6 +95,7 @@ exports.AppModule = AppModule = __decorate([
             documents_module_1.DocumentsModule,
             search_module_1.SearchModule,
             security_module_1.SecurityModule,
+            portal_module_1.PortalModule,
         ],
         controllers: [app_controller_1.AppController],
         providers: [
