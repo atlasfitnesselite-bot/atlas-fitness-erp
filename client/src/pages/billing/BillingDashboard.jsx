@@ -836,44 +836,58 @@ export default function BillingDashboard() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Invoices &amp; Bills</h1>
           <p className="text-muted-foreground">GST invoices, partial &amp; Razorpay payments, PDF &amp; email receipts</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto pb-0.5">
           <Button
             variant="outline"
+            size="sm"
             onClick={() => navigate('/settings')}
-            className={`gap-2 ${
+            className={`h-8 px-2.5 text-xs gap-1.5 whitespace-nowrap ${
               razorpayStatus.configured
                 ? 'border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10'
                 : 'border-amber-500/40 text-amber-400 hover:bg-amber-500/10'
             }`}
             title="Configure Razorpay Online Payment Gateway"
           >
-            <CreditCard className="h-4 w-4" />
+            <CreditCard className="h-3.5 w-3.5" />
             {razorpayStatus.configured
-              ? `Online Pay: Active (${razorpayStatus.mode})`
-              : 'Setup Online Payment'}
-          </Button>
-          <Button variant="outline" onClick={handleSyncOldDb} disabled={syncingOld} className="gap-2">
-            <RefreshCw className={`h-4 w-4 ${syncingOld ? 'animate-spin' : ''}`} />
-            {syncingOld ? 'Syncing...' : 'Sync Old DB'}
+              ? `Online Pay: ${razorpayStatus.mode}`
+              : 'Setup Online Pay'}
           </Button>
           <Button
             variant="outline"
-            onClick={() => setIsQuickAddOpen(true)}
-            className="gap-2 border-emerald-500/40 text-emerald-500 hover:bg-emerald-500/10"
+            size="sm"
+            onClick={handleSyncOldDb}
+            disabled={syncingOld}
+            title="Sync Old DB"
+            className="h-7 px-2 text-[11px] gap-1 text-muted-foreground whitespace-nowrap"
           >
-            <UserPlus className="h-4 w-4" />
+            <RefreshCw className={`h-3 w-3 ${syncingOld ? 'animate-spin' : ''}`} />
+            {syncingOld ? 'Syncing...' : 'Sync DB'}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsQuickAddOpen(true)}
+            className="h-8 px-2.5 text-xs gap-1.5 whitespace-nowrap border-emerald-500/40 text-emerald-500 hover:bg-emerald-500/10"
+          >
+            <UserPlus className="h-3.5 w-3.5" />
             Add Member
           </Button>
           <Button
             variant="outline"
+            size="sm"
             onClick={() => setIsQrOpen(true)}
-            className="gap-2 border-red-500/40 text-red-400 hover:bg-red-500/10"
+            className="h-8 px-2.5 text-xs gap-1.5 whitespace-nowrap border-red-500/40 text-red-400 hover:bg-red-500/10"
           >
-            <QrCode className="h-4 w-4" />
-            Office QR Code
+            <QrCode className="h-3.5 w-3.5" />
+            Office QR
           </Button>
-          <Button onClick={() => setIsCreateOpen(true)} className="bg-red-600 hover:bg-red-700 text-white gap-2">
-            <Plus className="h-4 w-4" />
+          <Button
+            size="sm"
+            onClick={() => setIsCreateOpen(true)}
+            className="h-8 px-3 text-xs gap-1.5 whitespace-nowrap bg-red-600 hover:bg-red-700 text-white"
+          >
+            <Plus className="h-3.5 w-3.5" />
             Generate Invoice
           </Button>
         </div>
