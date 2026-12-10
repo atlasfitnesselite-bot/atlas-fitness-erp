@@ -47,6 +47,7 @@ const MemberDirectory = lazy(() => import('./pages/members/MemberDirectory'))
 const MemberRegistration = lazy(() => import('./pages/members/MemberRegistration'))
 const MemberProfile = lazy(() => import('./pages/members/MemberProfile'))
 const BillingDashboard = lazy(() => import('./pages/billing/BillingDashboard'))
+const PromoCodesPage = lazy(() => import('./pages/billing/PromoCodesPage'))
 // PT Module
 const PTCalendar = lazy(() => import('./pages/pt/PTCalendar'))
 const MemberFitnessHub = lazy(() => import('./pages/pt/MemberFitnessHub'))
@@ -340,6 +341,14 @@ function App() {
             element={
               <RoleProtectedRoute allowedRoles={['OWNER']}>
                 <BillingDashboard />
+              </RoleProtectedRoute>
+            } 
+          />
+          <Route 
+            path="promo-codes" 
+            element={
+              <RoleProtectedRoute allowedRoles={['OWNER', 'MANAGER']}>
+                <PromoCodesPage />
               </RoleProtectedRoute>
             } 
           />

@@ -70,12 +70,7 @@ export default function Sidebar() {
     }))
   }
   
-  const isItemActive = (href) => {
-    if (href.includes('?')) {
-      return `${location.pathname}${location.search}` === href
-    }
-    return location.pathname === href && !location.search.includes('promo=1')
-  }
+  const isItemActive = (href) => location.pathname === href
 
   const navGroups = [
     {
@@ -98,7 +93,7 @@ export default function Sidebar() {
       name: "Billing",
       items: [
         { name: "Invoices & Bills", href: "/billing", icon: Wallet, roles: ['OWNER'] },
-        { name: "Promo Codes", href: "/billing?promo=1", icon: Tag, roles: ['OWNER', 'MANAGER'] },
+        { name: "Promo Codes", href: "/promo-codes", icon: Tag, roles: ['OWNER', 'MANAGER'] },
       ]
     },
     {
