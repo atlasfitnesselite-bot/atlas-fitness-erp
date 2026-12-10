@@ -1,6 +1,6 @@
 import { useAuthStore } from '@/store/useAuthStore';
 import api from '../../lib/api';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Users, Search, Filter, Plus, Download, Printer, MoreVertical, 
   Eye, Edit, Trash, Activity, Archive, Phone, RefreshCw 
@@ -44,22 +44,53 @@ const getPendingDuesSummary = (member) => {
   };
 };
 
+const DIRECTORY_FILTERS_KEY = 'atlas_member_directory_filters';
+
+const readSavedDirectoryFilters = () => {
+  try {
+    const raw = sessionStorage.getItem(DIRECTORY_FILTERS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+};
+
 const MemberDirectory = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialStatus = (searchParams.get('status') || '').toUpperCase();
   const initialPlanId = searchParams.get('planId') || '';
+  const hasInitialUrlFilter = Boolean(initialStatus || initialPlanId);
+  const savedFilters = useMemo(() => readSavedDirectoryFilters(), []);
 
   const [members, setMembers] = useState([]);
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [sortOption, setSortOption] = useState('memberId:asc');
-  const [statusFilter, setStatusFilter] = useState(initialStatus);
-  const [genderFilter, setGenderFilter] = useState('');
-  const [planFilter, setPlanFilter] = useState(initialPlanId);
-  const [showFilters, setShowFilters] = useState(Boolean(initialStatus || initialPlanId));
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState(() => savedFilters.search || '');
+  const [sortOption, setSortOption] = useState(() => savedFilters.sortOption || 'memberId:asc');
+  const [statusFilter, setStatusFilter] = useState(() => initialStatus || savedFilters.statusFilter || '');
+  const [genderFilter, setGenderFilter] = useState(() => savedFilters.genderFilter || '');
+  const [planFilter, setPlanFilter] = useState(() => initialPlanId || savedFilters.planFilter || '');
+  const [showFilters, setShowFilters] = useState(() =>
+    hasInitialUrlFilter ||
+    Boolean(
+      savedFilters.showFilters ||
+        savedFilters.statusFilter ||
+        savedFilters.genderFilter ||
+        savedFilters.planFilter,
+    ),
+  );
+  const [page, setPage] = useState(() =>
+    hasInitialUrlFilter ? 1 : Number(savedFilters.page) > 0 ? Number(savedFilters.page) : 1,
+  );
   const [limit] = useState(25);
+  const prevFiltersRef = useRef({
+    search,
+    sortOption,
+    statusFilter,
+    genderFilter,
+    planFilter,
+    limit,
+  });
   const [meta, setMeta] = useState({ total: 0, totalPages: 1 });
   const [renewTargetMember, setRenewTargetMember] = useState(null);
   const [isRenewOpen, setIsRenewOpen] = useState(false);
@@ -71,12 +102,31 @@ const MemberDirectory = () => {
   useEffect(() => {
     const urlStatus = (searchParams.get('status') || '').toUpperCase();
     const urlPlanId = searchParams.get('planId') || '';
-    setStatusFilter(urlStatus);
-    setPlanFilter(urlPlanId);
+    if (urlStatus) setStatusFilter(urlStatus);
+    if (urlPlanId) setPlanFilter(urlPlanId);
     if (urlStatus || urlPlanId) {
       setShowFilters(true);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        DIRECTORY_FILTERS_KEY,
+        JSON.stringify({
+          search,
+          sortOption,
+          statusFilter,
+          genderFilter,
+          planFilter,
+          showFilters,
+          page,
+        }),
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [search, sortOption, statusFilter, genderFilter, planFilter, showFilters, page]);
 
   const updateUrlParam = (key, value) => {
     const nextParams = new URLSearchParams(searchParams);
@@ -105,6 +155,11 @@ const MemberDirectory = () => {
     setSortOption('memberId:asc');
     setSearch('');
     setPage(1);
+    try {
+      sessionStorage.removeItem(DIRECTORY_FILTERS_KEY);
+    } catch {
+      // Ignore storage errors
+    }
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete('status');
     nextParams.delete('planId');
@@ -121,6 +176,18 @@ const MemberDirectory = () => {
   }, []);
 
   useEffect(() => {
+    const prev = prevFiltersRef.current;
+    if (
+      prev.search === search &&
+      prev.sortOption === sortOption &&
+      prev.statusFilter === statusFilter &&
+      prev.genderFilter === genderFilter &&
+      prev.planFilter === planFilter &&
+      prev.limit === limit
+    ) {
+      return;
+    }
+    prevFiltersRef.current = { search, sortOption, statusFilter, genderFilter, planFilter, limit };
     setPage(1);
   }, [search, sortOption, statusFilter, genderFilter, planFilter, limit]);
 
