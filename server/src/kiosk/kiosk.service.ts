@@ -55,6 +55,9 @@ export class KioskService {
     if (!employee) {
       throw new NotFoundException('Employee not found with the provided ID.');
     }
+    if (employee.status !== 'ACTIVE') {
+      throw new UnauthorizedException('Employee account is inactive.');
+    }
 
     // Compare pin using bcrypt
     const isPinValid = employee.hashedPin ? await bcrypt.compare(pin, employee.hashedPin) : false;
@@ -62,18 +65,35 @@ export class KioskService {
       throw new UnauthorizedException('Invalid PIN.');
     }
 
-    // Create an attendance record
-    const today = new Date();
-    today.setHours(0, 0, 0, 0); // Start of day for the date field
+    // Normalize date to IST midnight (YYYY-MM-DDT00:00:00.000Z) matching AttendanceService
+    const istStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const today = new Date(`${istStr}T00:00:00.000Z`);
 
-    await this.prisma.attendance.create({
-      data: {
-        employeeId: employee.id,
-        date: today,
-        clockIn: new Date(),
-        status: 'PRESENT',
-      },
+    const existing = await this.prisma.attendance.findUnique({
+      where: { employeeId_date: { employeeId: employee.id, date: today } },
     });
+
+    if (!existing) {
+      await this.prisma.attendance.create({
+        data: {
+          employeeId: employee.id,
+          date: today,
+          clockIn: new Date(),
+          status: 'PRESENT',
+        },
+      });
+    } else if (!existing.clockOut) {
+      await this.prisma.attendance.update({
+        where: { id: existing.id },
+        data: { clockOut: new Date() },
+      });
+      this.eventsGateway.server.emit('live_checkin', { type: 'STAFF', name: employee.firstName });
+      return {
+        success: true,
+        employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
+        message: 'Employee check-out successful',
+      };
+    }
 
     this.eventsGateway.server.emit('live_checkin', { type: 'STAFF', name: employee.firstName });
 

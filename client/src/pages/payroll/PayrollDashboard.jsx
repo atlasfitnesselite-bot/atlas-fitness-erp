@@ -155,7 +155,7 @@ export default function PayrollDashboard() {
       csvRows.push([
         `"${slip.employee?.firstName || ''} ${slip.employee?.lastName || ''}"`,
         `"${slip.employee?.employeeId || slip.employee?._id || ''}"`,
-        `"${slip.employee?.designation || ''}"`,
+        `"${slip.employee?.designation?.name || (typeof slip.employee?.designation === 'string' ? slip.employee.designation : '')}"`,
         slip.month,
         slip.year,
         slip.baseSalary || 0,
@@ -231,7 +231,7 @@ export default function PayrollDashboard() {
               </SelectContent>
             </Select>
           </div>
-          {(hasRole('OWNER') || hasRole('ADMIN')) && (
+          {(hasRole('OWNER') || hasRole('MANAGER') || hasRole('ADMIN')) && (
             <div className="flex gap-2 w-full sm:w-auto">
               <Button onClick={handleBulkExport} variant="outline" className="gap-2 w-full sm:w-auto hover:bg-muted">
                 <Download className="w-4 h-4" />
@@ -330,7 +330,9 @@ export default function PayrollDashboard() {
                     <TableCell className="font-medium pl-6">
                       <div className="flex flex-col">
                         <span>{slip.employee?.firstName} {slip.employee?.lastName}</span>
-                        <span className="text-xs text-muted-foreground font-normal">{slip.employee?.designation}</span>
+                        <span className="text-xs text-muted-foreground font-normal">
+                          {slip.employee?.designation?.name || (typeof slip.employee?.designation === 'string' ? slip.employee.designation : '')}
+                        </span>
                       </div>
                     </TableCell>
                     <TableCell className="text-muted-foreground text-sm">

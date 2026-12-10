@@ -171,7 +171,7 @@ export default function ManagerDashboard() {
         </Card>
 
         <Card
-          onClick={() => navigate('/pt/hub')}
+          onClick={() => navigate('/pt/trainers')}
           className="shadow-sm flex flex-col justify-center items-center py-6 cursor-pointer hover:border-primary/50 transition-colors"
         >
           <div className="h-12 w-12 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 mb-3">

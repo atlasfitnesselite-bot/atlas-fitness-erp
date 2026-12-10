@@ -87,20 +87,40 @@ let KioskService = class KioskService {
         if (!employee) {
             throw new common_1.NotFoundException('Employee not found with the provided ID.');
         }
+        if (employee.status !== 'ACTIVE') {
+            throw new common_1.UnauthorizedException('Employee account is inactive.');
+        }
         const isPinValid = employee.hashedPin ? await bcrypt.compare(pin, employee.hashedPin) : false;
         if (!isPinValid) {
             throw new common_1.UnauthorizedException('Invalid PIN.');
         }
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        await this.prisma.attendance.create({
-            data: {
-                employeeId: employee.id,
-                date: today,
-                clockIn: new Date(),
-                status: 'PRESENT',
-            },
+        const istStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const today = new Date(`${istStr}T00:00:00.000Z`);
+        const existing = await this.prisma.attendance.findUnique({
+            where: { employeeId_date: { employeeId: employee.id, date: today } },
         });
+        if (!existing) {
+            await this.prisma.attendance.create({
+                data: {
+                    employeeId: employee.id,
+                    date: today,
+                    clockIn: new Date(),
+                    status: 'PRESENT',
+                },
+            });
+        }
+        else if (!existing.clockOut) {
+            await this.prisma.attendance.update({
+                where: { id: existing.id },
+                data: { clockOut: new Date() },
+            });
+            this.eventsGateway.server.emit('live_checkin', { type: 'STAFF', name: employee.firstName });
+            return {
+                success: true,
+                employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
+                message: 'Employee check-out successful',
+            };
+        }
         this.eventsGateway.server.emit('live_checkin', { type: 'STAFF', name: employee.firstName });
         return {
             success: true,

@@ -89,7 +89,7 @@ export default function SalarySlipDialog({ slip, isOpen, onClose, onUpdated }) {
           <div className="flex flex-col md:flex-row justify-between bg-muted/30 p-4 rounded-xl border border-border/50">
             <div>
               <h3 className="font-bold text-lg">{slip.employee?.firstName} {slip.employee?.lastName}</h3>
-              <p className="text-sm text-muted-foreground">{slip.employee?.designation} • {slip.employee?.department?.name || 'No Dept'}</p>
+              <p className="text-sm text-muted-foreground">{slip.employee?.designation?.name || (typeof slip.employee?.designation === 'string' ? slip.employee.designation : 'Staff')} • {slip.employee?.department?.name || 'No Dept'}</p>
               <p className="text-xs text-muted-foreground mt-1">ID: {slip.employee?.employeeId}</p>
             </div>
             <div className="text-left md:text-right mt-4 md:mt-0">

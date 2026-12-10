@@ -121,10 +121,8 @@ export class LeaveController {
       where: { userId: req.user.id }
     });
     
-    // If the user has an associated employee record, set managerId
-    if (employee) {
-      dto.managerId = employee.id;
-    }
+    // If the user has an associated employee record, set managerId; otherwise clear User.id so FK to Employee doesn't fail
+    dto.managerId = employee ? employee.id : undefined;
     
     return this.leaveService.approveLeaveRequest(id, dto);
   }

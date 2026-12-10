@@ -15,8 +15,8 @@ export default function LeaveCalendar() {
     const fetchCalendarData = async () => {
       setLoading(true);
       try {
-                        const [reqRes, holRes] = await Promise.all([
-          api.get('/api/leave/requests?status=Approved'),
+        const [reqRes, holRes] = await Promise.all([
+          api.get('/api/leave/requests?status=APPROVED'),
           api.get('/api/leave/holidays')
         ]);
         setRequests(reqRes.data || []);
@@ -55,8 +55,8 @@ export default function LeaveCalendar() {
       });
       
       const dayLeaves = requests.filter(r => {
-        const start = new Date(r.startDate).toLocaleDateString('en-CA');
-        const end = new Date(r.endDate).toLocaleDateString('en-CA');
+        const start = new Date(r.fromDate || r.startDate).toLocaleDateString('en-CA');
+        const end = new Date(r.toDate || r.endDate).toLocaleDateString('en-CA');
         return dateStr >= start && dateStr <= end;
       });
 
@@ -69,11 +69,15 @@ export default function LeaveCalendar() {
                 {h.name}
               </div>
             ))}
-            {dayLeaves.map((l, idx) => (
-              <div key={`l-${idx}`} className="text-xs bg-blue-100 text-blue-800 p-1 rounded truncate" title={`${l.employeeName || 'Leave'} - ${l.leaveType}`}>
-                {l.employeeName || 'Leave'}
-              </div>
-            ))}
+            {dayLeaves.map((l, idx) => {
+              const empName = l.employee ? `${l.employee.firstName} ${l.employee.lastName || ''}`.trim() : (l.employeeName || 'Leave');
+              const leaveTypeName = typeof l.leaveType === 'object' ? (l.leaveType?.name || 'Leave') : (l.leaveType || 'Leave');
+              return (
+                <div key={`l-${idx}`} className="text-xs bg-blue-100 text-blue-800 p-1 rounded truncate" title={`${empName} - ${leaveTypeName}`}>
+                  {empName}
+                </div>
+              );
+            })}
           </div>
         </div>
       );

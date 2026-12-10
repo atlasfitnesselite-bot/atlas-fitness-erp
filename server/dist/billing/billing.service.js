@@ -343,7 +343,7 @@ let BillingService = class BillingService {
                     extraNotes: `Invoice ${existing.invoiceNumber}`,
                 });
                 resolvedSubscriptionId = activation.subscription.id;
-                if (parsedPlanEnd || (parsedPlanStart && parsedDueDate)) {
+                if (parsedPlanEnd || parsedDueDate) {
                     const customEnd = parsedPlanEnd || parsedDueDate;
                     await tx.memberSubscription.update({
                         where: { id: resolvedSubscriptionId },
@@ -356,7 +356,11 @@ let BillingService = class BillingService {
                 }
             }
             else if (resolvedSubscriptionId &&
-                (data.planId !== undefined || parsedPlanStart || parsedPlanEnd || parsedDueDate)) {
+                (data.planId !== undefined ||
+                    data.status !== undefined ||
+                    parsedPlanStart ||
+                    parsedPlanEnd ||
+                    parsedDueDate)) {
                 const targetPlan = effectivePlanId
                     ? await tx.membershipPlan.findUnique({ where: { id: effectivePlanId } })
                     : existing.subscription?.plan || existing.plan || null;
@@ -379,17 +383,36 @@ let BillingService = class BillingService {
                 }
                 const startOfToday = new Date();
                 startOfToday.setUTCHours(0, 0, 0, 0);
+                const nextSubStatus = status === 'PAID'
+                    ? nextSubEnd >= startOfToday
+                        ? 'ACTIVE'
+                        : 'EXPIRED'
+                    : existing.status === 'PAID'
+                        ? 'CANCELLED'
+                        : undefined;
                 await tx.memberSubscription.update({
                     where: { id: resolvedSubscriptionId },
                     data: {
                         ...(effectivePlanId ? { planId: effectivePlanId } : {}),
                         startDate: nextSubStart,
                         endDate: nextSubEnd,
-                        ...(status === 'PAID' && nextSubEnd >= startOfToday
-                            ? { status: 'ACTIVE', isFrozen: false }
+                        ...(nextSubStatus
+                            ? {
+                                status: nextSubStatus,
+                                ...(nextSubStatus === 'ACTIVE' ? { isFrozen: false } : {}),
+                            }
                             : {}),
                     },
                 });
+                if (nextSubStatus === 'ACTIVE') {
+                    await tx.member.update({
+                        where: { id: existing.memberId },
+                        data: { status: 'ACTIVE' },
+                    });
+                }
+                else if (nextSubStatus === 'EXPIRED' || nextSubStatus === 'CANCELLED') {
+                    await (0, membership_renewal_helper_1.syncExpiredSubscriptionsInDb)(tx);
+                }
                 nextDueDate = nextSubEnd;
             }
             return tx.invoice.update({
@@ -471,6 +494,24 @@ let BillingService = class BillingService {
                     resolvedDueDate = new Date(activation.subscription.endDate);
                 }
             }
+            else if (newStatus === 'PAID' && resolvedSubscriptionId) {
+                const startOfToday = new Date();
+                startOfToday.setUTCHours(0, 0, 0, 0);
+                const linkedSub = await tx.memberSubscription.findUnique({
+                    where: { id: resolvedSubscriptionId },
+                    select: { id: true, endDate: true },
+                });
+                if (linkedSub && new Date(linkedSub.endDate) >= startOfToday) {
+                    await tx.memberSubscription.update({
+                        where: { id: linkedSub.id },
+                        data: { status: 'ACTIVE', isFrozen: false },
+                    });
+                    await tx.member.update({
+                        where: { id: invoice.memberId },
+                        data: { status: 'ACTIVE' },
+                    });
+                }
+            }
             return tx.invoice.update({
                 where: { id },
                 data: {
@@ -503,11 +544,23 @@ let BillingService = class BillingService {
     async deleteInvoice(id) {
         const existing = await this.prisma.invoice.findUnique({
             where: { id },
-            select: { id: true },
+            select: { id: true, subscriptionId: true },
         });
         if (!existing)
             throw new common_1.NotFoundException('Invoice not found');
-        await this.prisma.invoice.delete({ where: { id } });
+        await this.prisma.$transaction(async (tx) => {
+            await tx.trainerCommission.deleteMany({
+                where: { sourceId: id },
+            });
+            await tx.invoice.delete({ where: { id } });
+            if (existing.subscriptionId) {
+                await tx.memberSubscription.updateMany({
+                    where: { id: existing.subscriptionId, status: { in: ['ACTIVE', 'FROZEN'] } },
+                    data: { status: 'CANCELLED', isFrozen: false },
+                });
+            }
+            await (0, membership_renewal_helper_1.syncExpiredSubscriptionsInDb)(tx);
+        });
         return { success: true, message: 'Invoice deleted successfully' };
     }
     async getBillingSummary() {

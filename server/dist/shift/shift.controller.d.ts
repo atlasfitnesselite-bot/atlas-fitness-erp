@@ -301,7 +301,8 @@ export declare class ShiftController {
     }>;
     approveRequest(id: string, dto: ApproveShiftRequestDto, req: {
         user: {
-            sub: string;
+            id?: string;
+            sub?: string;
         };
     }): Promise<{
         id: string;
@@ -320,7 +321,8 @@ export declare class ShiftController {
     }>;
     rejectRequest(id: string, dto: ApproveShiftRequestDto, req: {
         user: {
-            sub: string;
+            id?: string;
+            sub?: string;
         };
     }): Promise<{
         id: string;

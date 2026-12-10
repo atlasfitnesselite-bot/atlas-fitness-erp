@@ -520,7 +520,7 @@ let AttendanceService = class AttendanceService {
             data: {
                 breakEnd: now,
                 breakDuration: cumulativeBreakDuration,
-                status: attendance.clockOut ? 'PRESENT' : 'PRESENT',
+                status: attendance.lateMinutes > 0 ? 'LATE' : 'PRESENT',
             },
         });
         await this.prisma.attendanceLog.create({
@@ -785,8 +785,8 @@ let AttendanceService = class AttendanceService {
         const now = new Date();
         const tYear = year || now.getFullYear();
         const tMonth = month ? month - 1 : now.getMonth();
-        const start = new Date(tYear, tMonth, 1);
-        const end = new Date(tYear, tMonth + 1, 0);
+        const start = new Date(Date.UTC(tYear, tMonth, 1, 0, 0, 0, 0));
+        const end = new Date(Date.UTC(tYear, tMonth + 1, 0, 23, 59, 59, 999));
         const records = await this.prisma.attendance.findMany({
             where: {
                 date: {

@@ -75,9 +75,7 @@ let LeaveController = class LeaveController {
         const employee = await this.leaveService['prisma'].employee.findUnique({
             where: { userId: req.user.id }
         });
-        if (employee) {
-            dto.managerId = employee.id;
-        }
+        dto.managerId = employee ? employee.id : undefined;
         return this.leaveService.approveLeaveRequest(id, dto);
     }
     cancelLeaveRequest(id) {

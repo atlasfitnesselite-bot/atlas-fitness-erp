@@ -39,4 +39,6 @@ export declare class CompleteSessionDto {
     intensity?: string;
     clientFeedback?: string;
     signatureUrl?: string;
+    notes?: string;
+    status?: string;
 }

@@ -145,9 +145,9 @@ export class ShiftController {
   approveRequest(
     @Param('id') id: string,
     @Body() dto: ApproveShiftRequestDto,
-    @Request() req: { user: { sub: string } },
+    @Request() req: { user: { id?: string; sub?: string } },
   ) {
-    return this.shiftService.approveRequest(id, req.user.sub, dto);
+    return this.shiftService.approveRequest(id, req.user.id || req.user.sub || '', dto);
   }
 
   @Put('requests/:id/reject')
@@ -155,9 +155,9 @@ export class ShiftController {
   rejectRequest(
     @Param('id') id: string,
     @Body() dto: ApproveShiftRequestDto,
-    @Request() req: { user: { sub: string } },
+    @Request() req: { user: { id?: string; sub?: string } },
   ) {
-    return this.shiftService.rejectRequest(id, req.user.sub, dto);
+    return this.shiftService.rejectRequest(id, req.user.id || req.user.sub || '', dto);
   }
 
   // ─── WEEKLY OFF ──────────────────────────────────────────────

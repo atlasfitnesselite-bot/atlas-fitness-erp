@@ -163,6 +163,8 @@ class CompleteSessionDto {
     intensity;
     clientFeedback;
     signatureUrl;
+    notes;
+    status;
 }
 exports.CompleteSessionDto = CompleteSessionDto;
 __decorate([
@@ -190,4 +192,14 @@ __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], CompleteSessionDto.prototype, "signatureUrl", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CompleteSessionDto.prototype, "notes", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CompleteSessionDto.prototype, "status", void 0);
 //# sourceMappingURL=pt.dto.js.map

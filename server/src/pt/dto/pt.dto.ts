@@ -101,4 +101,12 @@ export class CompleteSessionDto {
   @IsOptional()
   @IsString()
   signatureUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  notes?: string;
+
+  @IsOptional()
+  @IsString()
+  status?: string;
 }

@@ -15,9 +15,9 @@ export default function LeaveReports() {
     const fetchReports = async () => {
       setLoading(true);
       try {
-                        const [balRes, reqRes] = await Promise.all([
-          api.get('/api/leave/balances', { headers }),
-          api.get('/api/leave/requests', { headers })
+        const [balRes, reqRes] = await Promise.all([
+          api.get('/api/leave/balances'),
+          api.get('/api/leave/requests')
         ]);
         setBalances(balRes.data || []);
         setRequests(reqRes.data || []);
@@ -94,9 +94,11 @@ export default function LeaveReports() {
                   <TableBody>
                     {balances.length > 0 ? balances.map((bal, idx) => (
                       <TableRow key={idx}>
-                        <TableCell className="font-medium">{bal.employeeName || `EMP-${bal.employeeId}`}</TableCell>
-                        <TableCell>{typeof bal.leaveType === 'object' ? bal.leaveType.name : bal.leaveType}</TableCell>
-                        <TableCell className="text-right font-medium">{bal.remainingDays}</TableCell>
+                        <TableCell className="font-medium">
+                          {bal.employee ? `${bal.employee.firstName} ${bal.employee.lastName || ''}`.trim() : (bal.employeeName || `EMP-${bal.employeeId}`)}
+                        </TableCell>
+                        <TableCell>{typeof bal.leaveType === 'object' ? bal.leaveType?.name : bal.leaveType}</TableCell>
+                        <TableCell className="text-right font-medium">{bal.balance ?? bal.remainingDays ?? 0}</TableCell>
                       </TableRow>
                     )) : (
                       <TableRow>
@@ -129,14 +131,16 @@ export default function LeaveReports() {
                   <TableBody>
                     {requests.length > 0 ? requests.slice(0, 10).map((req, idx) => (
                       <TableRow key={idx}>
-                        <TableCell className="font-medium">{req.employeeName || `EMP-${req.employeeId}`}</TableCell>
+                        <TableCell className="font-medium">
+                          {req.employee ? `${req.employee.firstName} ${req.employee.lastName || ''}`.trim() : (req.employeeName || `EMP-${req.employeeId}`)}
+                        </TableCell>
                         <TableCell className="whitespace-nowrap">
-                          {new Date(req.startDate).toLocaleDateString()} - {new Date(req.endDate).toLocaleDateString()}
+                          {new Date(req.fromDate || req.startDate).toLocaleDateString()} - {new Date(req.toDate || req.endDate).toLocaleDateString()}
                         </TableCell>
                         <TableCell>
                           <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            req.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' :
-                            req.status === 'Rejected' ? 'bg-red-100 text-red-800' :
+                            req.status === 'APPROVED' || req.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' :
+                            req.status === 'REJECTED' || req.status === 'Rejected' ? 'bg-red-100 text-red-800' :
                             'bg-amber-100 text-amber-800'
                           }`}>
                             {req.status}

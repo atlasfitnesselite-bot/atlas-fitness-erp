@@ -257,6 +257,7 @@ let PtService = class PtService {
         });
         if (!session)
             throw new common_1.NotFoundException('Session not found');
+        const alreadyCompleted = session.status === 'COMPLETED';
         const updatedSession = await this.prisma.pTSession.update({
             where: { id: sessionId },
             data: {
@@ -264,10 +265,13 @@ let PtService = class PtService {
                 duration: dto.duration,
                 exercisesCompleted: dto.exercisesCompleted,
                 intensity: dto.intensity,
-                clientFeedback: dto.clientFeedback,
+                clientFeedback: dto.clientFeedback ?? dto.notes,
                 signatureUrl: dto.signatureUrl,
             },
         });
+        if (alreadyCompleted) {
+            return updatedSession;
+        }
         const activePackage = await this.prisma.memberPTPackage.findFirst({
             where: {
                 memberId: session.memberId,

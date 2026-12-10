@@ -93,14 +93,30 @@ let PayrollService = class PayrollService {
             const lopDeduction = Number((lopDays * perDaySalary).toFixed(2));
             const lateDeduction = Number((lateMinutes * (baseSalary / daysInMonth / 480)).toFixed(2));
             const overtimePay = Number((overtimeHours * (baseSalary / daysInMonth / 8) * 1.5).toFixed(2));
+            const safeParseObj = (raw) => {
+                if (!raw)
+                    return null;
+                if (typeof raw === 'object' && !Array.isArray(raw))
+                    return raw;
+                if (typeof raw === 'string') {
+                    try {
+                        const parsed = JSON.parse(raw);
+                        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+                    }
+                    catch {
+                        return null;
+                    }
+                }
+                return null;
+            };
             let allowancesTotal = 0;
-            const parsedAllowances = typeof struct.standardAllowances === 'string' ? JSON.parse(struct.standardAllowances) : struct.standardAllowances;
-            if (parsedAllowances && typeof parsedAllowances === 'object' && !Array.isArray(parsedAllowances)) {
+            const parsedAllowances = safeParseObj(struct.standardAllowances);
+            if (parsedAllowances) {
                 allowancesTotal = Object.values(parsedAllowances).reduce((sum, val) => sum + (Number(val) || 0), 0);
             }
             let deductionsTotal = 0;
-            const parsedDeductions = typeof struct.standardDeductions === 'string' ? JSON.parse(struct.standardDeductions) : struct.standardDeductions;
-            if (parsedDeductions && typeof parsedDeductions === 'object' && !Array.isArray(parsedDeductions)) {
+            const parsedDeductions = safeParseObj(struct.standardDeductions);
+            if (parsedDeductions) {
                 deductionsTotal = Object.values(parsedDeductions).reduce((sum, val) => sum + (Number(val) || 0), 0);
             }
             const ptCommission = emp.commissions?.reduce((sum, comm) => sum + (comm.amount || 0), 0) || 0;
@@ -130,6 +146,10 @@ let PayrollService = class PayrollService {
             });
             let slip;
             if (existingSlip) {
+                if (existingSlip.status === 'PAID') {
+                    createdSlips.push(existingSlip);
+                    continue;
+                }
                 slip = await this.prisma.salarySlip.update({
                     where: { id: existingSlip.id },
                     data: slipData

@@ -73,10 +73,10 @@ let ShiftController = class ShiftController {
         return this.shiftService.createRequest(req.user.id, dto);
     }
     approveRequest(id, dto, req) {
-        return this.shiftService.approveRequest(id, req.user.sub, dto);
+        return this.shiftService.approveRequest(id, req.user.id || req.user.sub || '', dto);
     }
     rejectRequest(id, dto, req) {
-        return this.shiftService.rejectRequest(id, req.user.sub, dto);
+        return this.shiftService.rejectRequest(id, req.user.id || req.user.sub || '', dto);
     }
     createWeeklyOff(dto) {
         return this.shiftService.createWeeklyOff(dto);

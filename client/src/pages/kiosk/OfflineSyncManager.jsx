@@ -31,17 +31,14 @@ export default function OfflineSyncManager() {
               'Content-Type': 'application/json',
               Authorization: `Bearer ${kioskToken}`
             },
-            body: JSON.stringify({
+            data: {
               ...action.payload,
               offlineTimestamp: action.timestamp
-            })
+            }
           });
 
-          if (!res.data) {
-            const errorData = res.data.catch(() => ({}));
-            const error = new Error(errorData.message || 'API request failed');
-            error.response = { status: res.status, data: errorData };
-            throw error;
+          if (!res?.data) {
+            throw new Error('API request failed');
           }
           
           successCount++;

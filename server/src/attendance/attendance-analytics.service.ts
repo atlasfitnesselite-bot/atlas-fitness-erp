@@ -104,8 +104,8 @@ export class AttendanceAnalyticsService {
   }
 
   async syncPayrollSummary(employeeId: string, month: number, year: number) {
-    const startDate = new Date(year, month - 1, 1);
-    const endDate = new Date(year, month, 0, 23, 59, 59, 999);
+    const startDate = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0));
+    const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
 
     const [employee, settings, holidays, attendances] = await Promise.all([
       this.prisma.employee.findUnique({
@@ -139,24 +139,27 @@ export class AttendanceAnalyticsService {
       holidays.map((h) => new Date(h.date).toISOString().split('T')[0]),
     );
 
-    const now = new Date();
-    const isCurrentMonth =
-      now.getFullYear() === year && now.getMonth() + 1 === month;
+    const istTodayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const [istYear, istMonth, istDay] = istTodayStr.split('-').map(Number);
+    const isCurrentMonth = istYear === year && istMonth === month;
     const effectiveEnd = isCurrentMonth
-      ? new Date(year, month - 1, now.getDate(), 23, 59, 59, 999)
+      ? new Date(Date.UTC(year, month - 1, istDay, 23, 59, 59, 999))
       : endDate;
-    const joinDate = employee?.joiningDate ? new Date(employee.joiningDate) : startDate;
-    const effectiveStart = joinDate > startDate ? new Date(joinDate.getFullYear(), joinDate.getMonth(), joinDate.getDate()) : startDate;
+    const joinDateStr = employee?.joiningDate
+      ? new Date(employee.joiningDate).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+      : null;
+    const joinDate = joinDateStr ? new Date(`${joinDateStr}T00:00:00.000Z`) : startDate;
+    const effectiveStart = joinDate > startDate ? joinDate : startDate;
 
     let expectedWorkingDays = 0;
     if (effectiveStart <= effectiveEnd) {
       for (
         let d = new Date(effectiveStart);
         d <= effectiveEnd;
-        d.setDate(d.getDate() + 1)
+        d.setUTCDate(d.getUTCDate() + 1)
       ) {
         const iso = d.toISOString().split('T')[0];
-        if (d.getDay() === weeklyOffDow || holidaySet.has(iso)) {
+        if (d.getUTCDay() === weeklyOffDow || holidaySet.has(iso)) {
           continue;
         }
         expectedWorkingDays++;
@@ -177,7 +180,7 @@ export class AttendanceAnalyticsService {
         lateMinutes += a.lateMinutes;
       }
       overtimeHours += a.overtime;
-      breakHours += a.breakDuration / 60;
+      breakHours += a.breakDuration || 0;
       totalWorkingHrs += a.workingHours;
     });
 

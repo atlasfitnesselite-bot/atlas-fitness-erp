@@ -76,7 +76,7 @@ export default function Sidebar() {
     {
       name: "Main",
       items: [
-        { name: "Dashboard", href: "/", icon: LayoutDashboard, roles: ['OWNER', 'MANAGER', 'TRAINER', 'RECEPTION', 'CAFE', 'CLEANING'] },
+        { name: "Dashboard", href: "/", icon: LayoutDashboard, roles: ['OWNER', 'MANAGER', 'ADMIN', 'TRAINER', 'RECEPTION', 'CAFE', 'CLEANING'] },
         { name: "Chat", href: "/chat", icon: MessageSquare, roles: ['OWNER', 'MANAGER', 'TRAINER', 'RECEPTION', 'CAFE', 'CLEANING'] },
       ]
     },
@@ -99,8 +99,8 @@ export default function Sidebar() {
     {
       name: "Operations",
       items: [
-        { name: "My Tasks", href: "/my-tasks", icon: CheckCircle2, roles: ['OWNER', 'MANAGER', 'CLEANING', 'CAFE', 'RECEPTION', 'TRAINER'] },
-        { name: "Task Manager", href: "/tasks", icon: ClipboardList, roles: ['OWNER', 'MANAGER'] },
+        { name: "My Tasks", href: "/my-tasks", icon: CheckCircle2, roles: ['OWNER', 'MANAGER', 'ADMIN', 'CLEANING', 'CAFE', 'RECEPTION', 'TRAINER'] },
+        { name: "Task Manager", href: "/tasks", icon: ClipboardList, roles: ['OWNER', 'MANAGER', 'ADMIN'] },
         { name: "Documents", href: "/documents", icon: FileText, roles: ['OWNER', 'MANAGER', 'ADMIN'] },
         { name: "Expenses", href: "/expenses", icon: IndianRupee, roles: ['OWNER'] },
         { name: "Assets", href: "/assets", icon: Briefcase, roles: ['OWNER'] },
