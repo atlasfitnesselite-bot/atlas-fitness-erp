@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Building, Upload, Loader2, Trash2, Plus, Lock } from "lucide-react"
+import { Building, Upload, Loader2, Trash2, Plus, Lock, CreditCard, CheckCircle2, AlertTriangle } from "lucide-react"
 import api from '../../lib/api';
 import { useToast } from "@/hooks/use-toast"
 import { useAuthStore } from "@/store/useAuthStore"
@@ -177,6 +177,7 @@ export default function Settings() {
       <Tabs defaultValue="company" className="space-y-6">
         <TabsList>
           <TabsTrigger value="company">Company Profile</TabsTrigger>
+          <TabsTrigger value="payment">Payment Settings</TabsTrigger>
           <TabsTrigger value="system">System Preferences</TabsTrigger>
           <TabsTrigger value="roles">Roles & Permissions</TabsTrigger>
         </TabsList>
@@ -337,6 +338,67 @@ export default function Settings() {
               <Button onClick={handleSaveCompany} disabled={isSavingCompany}>
                 {isSavingCompany ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 Save Changes
+              </Button>
+            </CardFooter>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="payment" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <CreditCard className="h-5 w-5 text-red-500" />
+                    Razorpay Online Payment Settings
+                  </CardTitle>
+                  <CardDescription>
+                    Connect your Razorpay API keys to enable online UPI / Card / NetBanking payments on Invoices and the Office QR Portal.
+                  </CardDescription>
+                </div>
+                {companySettings.razorpayKeyId && companySettings.razorpayKeySecret ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-500 border border-emerald-500/30">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Connected &amp; Active
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-medium text-amber-500 border border-amber-500/30">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    Awaiting Setup
+                  </span>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="rounded-lg border border-border/60 bg-muted/30 p-3 text-xs text-muted-foreground">
+                Get your API keys from <b>Razorpay Dashboard → Account &amp; Settings → API Keys</b>, paste them below, and click <b>Save Payment Settings</b>. Once saved, the yellow awaiting-setup banner on the QR Portal disappears automatically.
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="paymentRazorpayKeyId">Razorpay Key ID</Label>
+                  <Input
+                    id="paymentRazorpayKeyId"
+                    placeholder="rzp_live_... or rzp_test_..."
+                    value={companySettings.razorpayKeyId || ""}
+                    onChange={e => setCompanySettings({ ...companySettings, razorpayKeyId: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="paymentRazorpayKeySecret">Razorpay Key Secret</Label>
+                  <Input
+                    id="paymentRazorpayKeySecret"
+                    type="password"
+                    placeholder="Enter Razorpay Key Secret"
+                    value={companySettings.razorpayKeySecret || ""}
+                    onChange={e => setCompanySettings({ ...companySettings, razorpayKeySecret: e.target.value })}
+                  />
+                </div>
+              </div>
+            </CardContent>
+            <CardFooter>
+              <Button onClick={handleSaveCompany} disabled={isSavingCompany} className="bg-red-600 hover:bg-red-700 text-white">
+                {isSavingCompany ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Save Payment Settings
               </Button>
             </CardFooter>
           </Card>
