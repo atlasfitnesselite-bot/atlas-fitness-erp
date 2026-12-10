@@ -1098,7 +1098,16 @@ export default function BillingDashboard() {
                               : invoice.dueDate,
                           )}
                         </TableCell>
-                        <TableCell className="px-2.5">{getStatusBadge(invoice.status)}</TableCell>
+                        <TableCell className="px-2.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {getStatusBadge(invoice.status)}
+                            {String(invoice.notes || '').startsWith('Office QR Online Payment') && (
+                              <span className="text-[11px] font-medium text-red-400 whitespace-nowrap">
+                                (Paid via QR)
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
                         <TableCell className="text-left px-2.5">
                           <div className="inline-flex justify-start items-center gap-1 whitespace-nowrap">
                             {callablePhone && (

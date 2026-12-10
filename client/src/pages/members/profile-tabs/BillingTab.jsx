@@ -165,6 +165,9 @@ const BillingTab = ({ member }) => {
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       {invoice.paymentMethod || '-'}
+                      {String(invoice.notes || '').startsWith('Office QR Online Payment') && (
+                        <span className="ml-1.5 text-xs font-medium text-red-400">(Paid via QR)</span>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">

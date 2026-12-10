@@ -866,7 +866,7 @@ export default function InvoiceLivePreview({
             </div>
             {resolvedPaymentMethod && (
               <div style={{ marginTop: '4px', fontSize: '9.5px', color: '#666' }}>
-                Payment Method: <b>{resolvedPaymentMethod}</b>
+                Payment Method: <b>{resolvedPaymentMethod}{String(invoice?.notes || '').startsWith('Office QR Online Payment') ? ' (Paid via QR)' : ''}</b>
               </div>
             )}
             {resolvedTxnRef && (
