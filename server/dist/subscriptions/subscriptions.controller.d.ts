@@ -256,6 +256,7 @@ export declare class SubscriptionsController {
     syncExpiredSubscriptions(): Promise<{
         expiredSubscriptionsCount: number;
         expiredMembersCount: number;
+        reactivatedMembersCount: number;
     }>;
     getSubscriptions(): Promise<({
         member: {

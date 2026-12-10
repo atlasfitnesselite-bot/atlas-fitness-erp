@@ -321,9 +321,22 @@ async function syncExpiredSubscriptionsInDb(tx, now = new Date()) {
         },
         data: { status: 'EXPIRED' },
     });
+    const reactivatedMembers = await tx.member.updateMany({
+        where: {
+            status: { in: ['EXPIRED', 'INACTIVE'] },
+            subscriptions: {
+                some: {
+                    status: 'ACTIVE',
+                    endDate: { gte: startOfToday },
+                },
+            },
+        },
+        data: { status: 'ACTIVE' },
+    });
     return {
         expiredSubscriptionsCount: expiredSubs.count,
         expiredMembersCount: expiredMembers.count,
+        reactivatedMembersCount: reactivatedMembers.count,
     };
 }
 //# sourceMappingURL=membership-renewal.helper.js.map

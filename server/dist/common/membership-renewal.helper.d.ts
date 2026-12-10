@@ -117,4 +117,5 @@ export declare function activateOrRenewMembershipInTx(tx: PrismaClientLike, para
 export declare function syncExpiredSubscriptionsInDb(tx: PrismaClientLike, now?: Date): Promise<{
     expiredSubscriptionsCount: number;
     expiredMembersCount: number;
+    reactivatedMembersCount: number;
 }>;

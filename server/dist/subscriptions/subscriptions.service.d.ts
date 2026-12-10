@@ -259,6 +259,7 @@ export declare class SubscriptionsService {
     syncExpiredSubscriptions(): Promise<{
         expiredSubscriptionsCount: number;
         expiredMembersCount: number;
+        reactivatedMembersCount: number;
     }>;
     handleHourlyExpirySync(): Promise<void>;
     getSubscriptions(): Promise<({

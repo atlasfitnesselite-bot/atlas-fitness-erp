@@ -174,9 +174,21 @@ const MemberProfile = () => {
                 </Avatar>
               )}
               <h2 className="text-xl font-bold">{member.firstName} {member.lastName}</h2>
-              <Badge variant={member.status === 'ACTIVE' ? 'default' : 'secondary'} className="mt-2">
-                {member.status}
-              </Badge>
+              {(() => {
+                const startOfToday = new Date();
+                startOfToday.setHours(0, 0, 0, 0);
+                const hasActiveSub =
+                  Array.isArray(member.subscriptions) &&
+                  member.subscriptions.some(
+                    (s) => s.status === 'ACTIVE' && new Date(s.endDate) >= startOfToday,
+                  );
+                const effectiveStatus = hasActiveSub ? 'ACTIVE' : member.status;
+                return (
+                  <Badge variant={effectiveStatus === 'ACTIVE' ? 'default' : 'secondary'} className="mt-2">
+                    {effectiveStatus}
+                  </Badge>
+                );
+              })()}
               
               <div className="w-full mt-6 space-y-4">
                 <a
