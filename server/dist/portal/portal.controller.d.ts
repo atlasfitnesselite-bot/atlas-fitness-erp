@@ -1,5 +1,5 @@
 import { PortalService } from './portal.service';
-import { PortalLookupDto, PortalRegisterOrderDto, PortalRenewOrderDto, PortalVerifyPaymentDto } from './portal.dto';
+import { CreatePromoCodeDto, PortalLookupDto, PortalRegisterOrderDto, PortalRenewOrderDto, PortalValidatePromoDto, PortalVerifyPaymentDto, UpdatePromoCodeDto } from './portal.dto';
 export declare class PortalController {
     private readonly portalService;
     constructor(portalService: PortalService);
@@ -81,6 +81,13 @@ export declare class PortalController {
             };
         };
     }>;
+    validatePromo(dto: PortalValidatePromoDto): Promise<{
+        valid: boolean;
+        code: string;
+        discountPercent: number;
+        description: string | null;
+        pricing: any;
+    }>;
     renewOrder(dto: PortalRenewOrderDto): Promise<{
         success: boolean;
         key: string;
@@ -89,6 +96,9 @@ export declare class PortalController {
             planName: string;
             durationInMonths: number;
             baseAmount: number;
+            promoCode: string | null;
+            discountPercent: number;
+            discountAmount: number;
             gstRate: number;
             gstAmount: number;
             totalAmount: number;
@@ -102,6 +112,9 @@ export declare class PortalController {
             planName: string;
             durationInMonths: number;
             baseAmount: number;
+            promoCode: string | null;
+            discountPercent: number;
+            discountAmount: number;
             gstRate: number;
             gstAmount: number;
             totalAmount: number;
@@ -373,5 +386,48 @@ export declare class PortalController {
             razorpayPaymentId: string | null;
         };
         alreadyProcessed?: undefined;
+    }>;
+}
+export declare class PromoCodesController {
+    private readonly portalService;
+    constructor(portalService: PortalService);
+    list(): Promise<{
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        description: string | null;
+        code: string;
+        expiresAt: Date | null;
+        discountPercent: number;
+        maxUses: number | null;
+        usageCount: number;
+    }[]>;
+    create(dto: CreatePromoCodeDto): Promise<{
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        description: string | null;
+        code: string;
+        expiresAt: Date | null;
+        discountPercent: number;
+        maxUses: number | null;
+        usageCount: number;
+    }>;
+    update(id: string, dto: UpdatePromoCodeDto): Promise<{
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        description: string | null;
+        code: string;
+        expiresAt: Date | null;
+        discountPercent: number;
+        maxUses: number | null;
+        usageCount: number;
+    }>;
+    remove(id: string): Promise<{
+        success: boolean;
     }>;
 }

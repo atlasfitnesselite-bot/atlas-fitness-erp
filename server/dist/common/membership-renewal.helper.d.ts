@@ -33,6 +33,8 @@ export declare function calculateInvoiceTotals(params: {
     cgst: number;
     sgst: number;
     totalAmount: number;
+    discountVal: number;
+    taxableAmount: number;
 };
 export declare function generateInvoiceNumber(tx: PrismaClientLike): Promise<string>;
 export declare function computeRemainingProration(sub: {

@@ -1,7 +1,7 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { BillingService } from '../billing/billing.service';
 import { ApiCacheService } from '../common/api-cache.service';
-import { PortalRegisterOrderDto, PortalRenewOrderDto, PortalVerifyPaymentDto } from './portal.dto';
+import { CreatePromoCodeDto, PortalRegisterOrderDto, PortalRenewOrderDto, PortalVerifyPaymentDto, UpdatePromoCodeDto } from './portal.dto';
 export declare class PortalService {
     private readonly prisma;
     private readonly billingService;
@@ -86,6 +86,64 @@ export declare class PortalService {
             };
         };
     }>;
+    listPromoCodes(): Promise<{
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        description: string | null;
+        code: string;
+        expiresAt: Date | null;
+        discountPercent: number;
+        maxUses: number | null;
+        usageCount: number;
+    }[]>;
+    createPromoCode(dto: CreatePromoCodeDto): Promise<{
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        description: string | null;
+        code: string;
+        expiresAt: Date | null;
+        discountPercent: number;
+        maxUses: number | null;
+        usageCount: number;
+    }>;
+    updatePromoCode(id: string, dto: UpdatePromoCodeDto): Promise<{
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        description: string | null;
+        code: string;
+        expiresAt: Date | null;
+        discountPercent: number;
+        maxUses: number | null;
+        usageCount: number;
+    }>;
+    deletePromoCode(id: string): Promise<{
+        success: boolean;
+    }>;
+    resolveValidPromo(rawCode?: string | null): Promise<{
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        description: string | null;
+        code: string;
+        expiresAt: Date | null;
+        discountPercent: number;
+        maxUses: number | null;
+        usageCount: number;
+    } | null>;
+    validatePromoForPlan(code: string, planId?: string): Promise<{
+        valid: boolean;
+        code: string;
+        discountPercent: number;
+        description: string | null;
+        pricing: any;
+    }>;
     createRenewOrder(dto: PortalRenewOrderDto): Promise<{
         success: boolean;
         key: string;
@@ -94,6 +152,9 @@ export declare class PortalService {
             planName: string;
             durationInMonths: number;
             baseAmount: number;
+            promoCode: string | null;
+            discountPercent: number;
+            discountAmount: number;
             gstRate: number;
             gstAmount: number;
             totalAmount: number;
@@ -107,6 +168,9 @@ export declare class PortalService {
             planName: string;
             durationInMonths: number;
             baseAmount: number;
+            promoCode: string | null;
+            discountPercent: number;
+            discountAmount: number;
             gstRate: number;
             gstAmount: number;
             totalAmount: number;

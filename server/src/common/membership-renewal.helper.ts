@@ -204,7 +204,7 @@ export function calculateInvoiceTotals(params: {
   const sgst = gstAmount / 2;
   const totalAmount = taxableAmount + gstAmount + lateFee;
 
-  return { gstRate, gstAmount, cgst, sgst, totalAmount };
+  return { gstRate, gstAmount, cgst, sgst, totalAmount, discountVal, taxableAmount };
 }
 
 /**

@@ -12,6 +12,8 @@ import {
   Calendar,
   ShieldCheck,
   ArrowLeft,
+  Tag,
+  X,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,11 +35,14 @@ function formatDate(val) {
   });
 }
 
-function calcTotals(basePrice) {
+function calcTotals(basePrice, discountPercent = 0) {
   const base = Number(basePrice || 0);
-  const gst = Number(((base * GST_RATE) / 100).toFixed(2));
-  const total = Number((base + gst).toFixed(2));
-  return { base, gst, total };
+  const pct = Math.max(0, Math.min(100, Number(discountPercent || 0)));
+  const discount = Number(((base * pct) / 100).toFixed(2));
+  const taxable = Math.max(0, Number((base - discount).toFixed(2)));
+  const gst = Number(((taxable * GST_RATE) / 100).toFixed(2));
+  const total = Number((taxable + gst).toFixed(2));
+  return { base, discount, taxable, gst, total, pct };
 }
 
 export default function PublicPortal() {
@@ -67,6 +72,11 @@ export default function PublicPortal() {
   const [errorMsg, setErrorMsg] = useState('');
   const [receipt, setReceipt] = useState(null);
 
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState(null);
+  const [applyingPromo, setApplyingPromo] = useState(false);
+  const [promoError, setPromoError] = useState('');
+
   useEffect(() => {
     api
       .get('/api/public-portal/bootstrap')
@@ -86,8 +96,113 @@ export default function PublicPortal() {
     [plans, selectedPlanId],
   );
   const priceBreakdown = useMemo(
-    () => calcTotals(selectedPlan?.price || 0),
-    [selectedPlan],
+    () => calcTotals(selectedPlan?.price || 0, appliedPromo?.discountPercent || 0),
+    [selectedPlan, appliedPromo],
+  );
+
+  const handleApplyPromo = async () => {
+    const clean = promoInput.trim().toUpperCase().replace(/\s+/g, '');
+    if (!clean) return;
+    setApplyingPromo(true);
+    setPromoError('');
+    try {
+      const res = await api.post('/api/public-portal/validate-promo', {
+        code: clean,
+        planId: selectedPlanId || undefined,
+      });
+      setAppliedPromo({
+        code: res.data.code,
+        discountPercent: res.data.discountPercent,
+        description: res.data.description,
+      });
+      setPromoInput(res.data.code);
+    } catch (err) {
+      setAppliedPromo(null);
+      setPromoError(err.response?.data?.message || 'Invalid or expired promo code');
+    } finally {
+      setApplyingPromo(false);
+    }
+  };
+
+  const renderPromoAndTotals = () => (
+    <div className="space-y-3">
+      {/* Promo Code Box */}
+      <div className="rounded-xl bg-zinc-950 border border-zinc-800 p-3.5 space-y-2">
+        <Label className="text-xs text-zinc-300 flex items-center gap-1.5">
+          <Tag className="h-3.5 w-3.5 text-red-500" />
+          Have a Promo / Coupon Code?
+        </Label>
+        {appliedPromo ? (
+          <div className="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2 text-xs">
+            <span className="text-emerald-300 font-semibold">
+              {appliedPromo.code} applied ({appliedPromo.discountPercent}% OFF)
+              {appliedPromo.description ? ` — ${appliedPromo.description}` : ''}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setAppliedPromo(null);
+                setPromoInput('');
+                setPromoError('');
+              }}
+              className="text-zinc-400 hover:text-white ml-2"
+              title="Remove promo code"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="flex gap-2">
+            <Input
+              value={promoInput}
+              onChange={(e) => setPromoInput(e.target.value.toUpperCase().replace(/\s+/g, ''))}
+              placeholder="Enter promo code (e.g. ATLAS20)"
+              className="bg-zinc-900 border-zinc-700 text-white h-9 text-sm"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={applyingPromo || !promoInput.trim()}
+              onClick={handleApplyPromo}
+              className="h-9 border-zinc-700 text-white hover:bg-zinc-800 shrink-0"
+            >
+              {applyingPromo ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Apply'}
+            </Button>
+          </div>
+        )}
+        {promoError && <p className="text-xs text-red-400">{promoError}</p>}
+      </div>
+
+      {/* Price Breakdown */}
+      {selectedPlan && (
+        <div className="rounded-xl bg-zinc-950 border border-zinc-800 p-4 space-y-1.5 text-sm">
+          <div className="flex justify-between text-zinc-400">
+            <span>Plan Price</span>
+            <span>₹{priceBreakdown.base.toFixed(2)}</span>
+          </div>
+          {priceBreakdown.discount > 0 && (
+            <>
+              <div className="flex justify-between text-emerald-400">
+                <span>Promo Discount ({appliedPromo?.code} • {priceBreakdown.pct}%)</span>
+                <span>− ₹{priceBreakdown.discount.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-zinc-400">
+                <span>Taxable Value</span>
+                <span>₹{priceBreakdown.taxable.toFixed(2)}</span>
+              </div>
+            </>
+          )}
+          <div className="flex justify-between text-zinc-400">
+            <span>GST (5%)</span>
+            <span>₹{priceBreakdown.gst.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between text-white font-bold text-base pt-1.5 border-t border-zinc-800">
+            <span>Total Payable Online</span>
+            <span className="text-emerald-400">₹{priceBreakdown.total.toFixed(2)}</span>
+          </div>
+        </div>
+      )}
+    </div>
   );
 
   const handleLookup = async (e) => {
@@ -203,9 +318,10 @@ export default function PublicPortal() {
 
   const handleRenewPay = () => {
     if (!foundMember?.id || !selectedPlanId) return;
+    const promoCode = appliedPromo?.code || undefined;
     launchRazorpayCheckout(
-      { memberId: foundMember.id, planId: selectedPlanId },
-      { flow: 'RENEW', memberId: foundMember.id, planId: selectedPlanId },
+      { memberId: foundMember.id, planId: selectedPlanId, promoCode },
+      { flow: 'RENEW', memberId: foundMember.id, planId: selectedPlanId, promoCode },
     );
   };
 
@@ -215,9 +331,10 @@ export default function PublicPortal() {
       setErrorMsg('Please enter your name, mobile number, and select a plan.');
       return;
     }
+    const promoCode = appliedPromo?.code || undefined;
     launchRazorpayCheckout(
-      { ...regForm, planId: selectedPlanId },
-      { flow: 'REGISTER', ...regForm, planId: selectedPlanId },
+      { ...regForm, planId: selectedPlanId, promoCode },
+      { flow: 'REGISTER', ...regForm, planId: selectedPlanId, promoCode },
     );
   };
 
@@ -415,22 +532,7 @@ export default function PublicPortal() {
                 </div>
               </div>
 
-              {selectedPlan && (
-                <div className="rounded-xl bg-zinc-950 border border-zinc-800 p-4 space-y-1.5 text-sm">
-                  <div className="flex justify-between text-zinc-400">
-                    <span>Plan Price</span>
-                    <span>₹{priceBreakdown.base.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between text-zinc-400">
-                    <span>GST (5%)</span>
-                    <span>₹{priceBreakdown.gst.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between text-white font-bold text-base pt-1.5 border-t border-zinc-800">
-                    <span>Total Payable Online</span>
-                    <span className="text-emerald-400">₹{priceBreakdown.total.toFixed(2)}</span>
-                  </div>
-                </div>
-              )}
+              {renderPromoAndTotals()}
 
               <Button
                 type="button"
@@ -547,22 +649,7 @@ export default function PublicPortal() {
                   </div>
                 </div>
 
-                {selectedPlan && (
-                  <div className="rounded-xl bg-zinc-950 border border-zinc-800 p-4 space-y-1.5 text-sm">
-                    <div className="flex justify-between text-zinc-400">
-                      <span>Plan Price</span>
-                      <span>₹{priceBreakdown.base.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between text-zinc-400">
-                      <span>GST (5%)</span>
-                      <span>₹{priceBreakdown.gst.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between text-white font-bold text-base pt-1.5 border-t border-zinc-800">
-                      <span>Total Payable Online</span>
-                      <span className="text-emerald-400">₹{priceBreakdown.total.toFixed(2)}</span>
-                    </div>
-                  </div>
-                )}
+                {renderPromoAndTotals()}
 
                 <Button
                   type="submit"

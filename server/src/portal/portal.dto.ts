@@ -1,9 +1,79 @@
-import { IsEmail, IsIn, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import {
+  IsBoolean,
+  IsEmail,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 
 export class PortalLookupDto {
   @IsString()
   @IsNotEmpty()
   query: string;
+}
+
+export class PortalValidatePromoDto {
+  @IsString()
+  @IsNotEmpty()
+  code: string;
+
+  @IsOptional()
+  @IsString()
+  planId?: string;
+}
+
+export class CreatePromoCodeDto {
+  @IsString()
+  @IsNotEmpty()
+  code: string;
+
+  @IsNumber()
+  @Min(1)
+  @Max(100)
+  discountPercent: number;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  maxUses?: number;
+
+  @IsOptional()
+  @IsString()
+  expiresAt?: string;
+}
+
+export class UpdatePromoCodeDto {
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  @Max(100)
+  discountPercent?: number;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  maxUses?: number;
+
+  @IsOptional()
+  @IsString()
+  expiresAt?: string;
 }
 
 export class PortalRenewOrderDto {
@@ -14,6 +84,10 @@ export class PortalRenewOrderDto {
   @IsString()
   @IsNotEmpty()
   planId: string;
+
+  @IsOptional()
+  @IsString()
+  promoCode?: string;
 }
 
 export class PortalRegisterOrderDto {
@@ -40,6 +114,10 @@ export class PortalRegisterOrderDto {
   @IsString()
   @IsNotEmpty()
   planId: string;
+
+  @IsOptional()
+  @IsString()
+  promoCode?: string;
 }
 
 export class PortalVerifyPaymentDto {
@@ -85,4 +163,8 @@ export class PortalVerifyPaymentDto {
   @IsOptional()
   @IsString()
   gender?: string;
+
+  @IsOptional()
+  @IsString()
+  promoCode?: string;
 }

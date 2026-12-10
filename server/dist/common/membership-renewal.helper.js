@@ -132,7 +132,7 @@ function calculateInvoiceTotals(params) {
     const cgst = gstAmount / 2;
     const sgst = gstAmount / 2;
     const totalAmount = taxableAmount + gstAmount + lateFee;
-    return { gstRate, gstAmount, cgst, sgst, totalAmount };
+    return { gstRate, gstAmount, cgst, sgst, totalAmount, discountVal, taxableAmount };
 }
 async function generateInvoiceNumber(tx) {
     const year = new Date().getFullYear();

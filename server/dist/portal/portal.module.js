@@ -17,7 +17,7 @@ exports.PortalModule = PortalModule;
 exports.PortalModule = PortalModule = __decorate([
     (0, common_1.Module)({
         imports: [billing_module_1.BillingModule],
-        controllers: [portal_controller_1.PortalController],
+        controllers: [portal_controller_1.PortalController, portal_controller_1.PromoCodesController],
         providers: [portal_service_1.PortalService],
     })
 ], PortalModule);

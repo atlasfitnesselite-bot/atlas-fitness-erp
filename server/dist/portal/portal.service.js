@@ -186,11 +186,126 @@ let PortalService = class PortalService {
             ...bootstrap,
         };
     }
+    async listPromoCodes() {
+        return this.prisma.promoCode.findMany({
+            orderBy: { createdAt: 'desc' },
+        });
+    }
+    async createPromoCode(dto) {
+        const cleanCode = String(dto.code || '')
+            .trim()
+            .toUpperCase()
+            .replace(/\s+/g, '');
+        if (!cleanCode || cleanCode.length < 2) {
+            throw new common_1.BadRequestException('Promo code must be at least 2 characters');
+        }
+        const existing = await this.prisma.promoCode.findUnique({
+            where: { code: cleanCode },
+            select: { id: true },
+        });
+        if (existing) {
+            throw new common_1.ConflictException(`Promo code "${cleanCode}" already exists`);
+        }
+        return this.prisma.promoCode.create({
+            data: {
+                code: cleanCode,
+                discountPercent: Number(dto.discountPercent),
+                description: dto.description?.trim() || null,
+                maxUses: dto.maxUses ? Number(dto.maxUses) : null,
+                expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : null,
+                isActive: true,
+            },
+        });
+    }
+    async updatePromoCode(id, dto) {
+        const existing = await this.prisma.promoCode.findUnique({ where: { id } });
+        if (!existing)
+            throw new common_1.NotFoundException('Promo code not found');
+        return this.prisma.promoCode.update({
+            where: { id },
+            data: {
+                ...(dto.discountPercent !== undefined
+                    ? { discountPercent: Number(dto.discountPercent) }
+                    : {}),
+                ...(dto.description !== undefined
+                    ? { description: dto.description?.trim() || null }
+                    : {}),
+                ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+                ...(dto.maxUses !== undefined ? { maxUses: dto.maxUses } : {}),
+                ...(dto.expiresAt !== undefined
+                    ? { expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : null }
+                    : {}),
+            },
+        });
+    }
+    async deletePromoCode(id) {
+        const existing = await this.prisma.promoCode.findUnique({ where: { id } });
+        if (!existing)
+            throw new common_1.NotFoundException('Promo code not found');
+        await this.prisma.promoCode.delete({ where: { id } });
+        return { success: true };
+    }
+    async resolveValidPromo(rawCode) {
+        const clean = String(rawCode || '')
+            .trim()
+            .toUpperCase()
+            .replace(/\s+/g, '');
+        if (!clean)
+            return null;
+        const promo = await this.prisma.promoCode.findUnique({
+            where: { code: clean },
+        });
+        if (!promo || !promo.isActive) {
+            throw new common_1.BadRequestException('Invalid or inactive promo code');
+        }
+        if (promo.expiresAt && new Date(promo.expiresAt) < new Date()) {
+            throw new common_1.BadRequestException('This promo code has expired');
+        }
+        if (promo.maxUses && promo.usageCount >= promo.maxUses) {
+            throw new common_1.BadRequestException('This promo code usage limit has been reached');
+        }
+        return promo;
+    }
+    async validatePromoForPlan(code, planId) {
+        const promo = await this.resolveValidPromo(code);
+        if (!promo)
+            throw new common_1.BadRequestException('Promo code is required');
+        let pricing = null;
+        if (planId) {
+            const plan = await this.prisma.membershipPlan.findUnique({
+                where: { id: planId },
+            });
+            if (plan) {
+                const totals = (0, membership_renewal_helper_1.calculateInvoiceTotals)({
+                    amount: plan.price,
+                    gstRate: 5,
+                    discount: promo.discountPercent,
+                    discountType: 'PERCENTAGE',
+                    lateFee: 0,
+                });
+                pricing = {
+                    baseAmount: plan.price,
+                    discountAmount: totals.discountVal,
+                    taxableAmount: totals.taxableAmount,
+                    gstAmount: totals.gstAmount,
+                    totalAmount: totals.totalAmount,
+                };
+            }
+        }
+        return {
+            valid: true,
+            code: promo.code,
+            discountPercent: promo.discountPercent,
+            description: promo.description,
+            pricing,
+        };
+    }
     async createRenewOrder(dto) {
-        const [member, plan, rzp] = await Promise.all([
+        const [member, plan, rzp, promo] = await Promise.all([
             this.prisma.member.findUnique({ where: { id: dto.memberId } }),
             this.prisma.membershipPlan.findUnique({ where: { id: dto.planId } }),
             this.getRazorpayConfig(),
+            dto.promoCode ? this.resolveValidPromo(dto.promoCode) : Promise.resolve(null),
         ]);
         if (!member)
             throw new common_1.NotFoundException('Member not found');
@@ -199,17 +314,19 @@ let PortalService = class PortalService {
         const totals = (0, membership_renewal_helper_1.calculateInvoiceTotals)({
             amount: plan.price,
             gstRate: 5,
-            discount: 0,
+            discount: promo ? promo.discountPercent : 0,
+            discountType: promo ? 'PERCENTAGE' : 'AMOUNT',
             lateFee: 0,
         });
         const order = await rzp.instance.orders.create({
-            amount: Math.round(totals.totalAmount * 100),
+            amount: Math.max(100, Math.round(totals.totalAmount * 100)),
             currency: 'INR',
             receipt: `QR_REN_${member.memberId}`.slice(0, 32),
             notes: {
                 flow: 'PORTAL_RENEW',
                 memberId: member.id,
                 planId: plan.id,
+                ...(promo ? { promoCode: promo.code } : {}),
             },
             payment_capture: true,
         });
@@ -221,6 +338,9 @@ let PortalService = class PortalService {
                 planName: plan.name,
                 durationInMonths: plan.durationInMonths,
                 baseAmount: plan.price,
+                promoCode: promo?.code || null,
+                discountPercent: promo?.discountPercent || 0,
+                discountAmount: totals.discountVal,
                 gstRate: totals.gstRate,
                 gstAmount: totals.gstAmount,
                 totalAmount: totals.totalAmount,
@@ -231,7 +351,7 @@ let PortalService = class PortalService {
         const cleanMobile = String(dto.mobile || '').trim();
         const cleanEmail = dto.email ? String(dto.email).trim() : undefined;
         const last10 = cleanMobile.replace(/\D/g, '').slice(-10);
-        const [existingByMobile, existingByEmail, plan, rzp] = await Promise.all([
+        const [existingByMobile, existingByEmail, plan, rzp, promo] = await Promise.all([
             this.prisma.member.findFirst({
                 where: last10
                     ? { OR: [{ mobile: cleanMobile }, { mobile: { endsWith: last10 } }] }
@@ -246,6 +366,7 @@ let PortalService = class PortalService {
                 : Promise.resolve(null),
             this.prisma.membershipPlan.findUnique({ where: { id: dto.planId } }),
             this.getRazorpayConfig(),
+            dto.promoCode ? this.resolveValidPromo(dto.promoCode) : Promise.resolve(null),
         ]);
         if (existingByMobile) {
             throw new common_1.ConflictException('This mobile number is already registered. Please use Lookup & Renew Plan instead.');
@@ -258,17 +379,19 @@ let PortalService = class PortalService {
         const totals = (0, membership_renewal_helper_1.calculateInvoiceTotals)({
             amount: plan.price,
             gstRate: 5,
-            discount: 0,
+            discount: promo ? promo.discountPercent : 0,
+            discountType: promo ? 'PERCENTAGE' : 'AMOUNT',
             lateFee: 0,
         });
         const order = await rzp.instance.orders.create({
-            amount: Math.round(totals.totalAmount * 100),
+            amount: Math.max(100, Math.round(totals.totalAmount * 100)),
             currency: 'INR',
             receipt: `QR_NEW_${Date.now()}`.slice(0, 32),
             notes: {
                 flow: 'PORTAL_REGISTER',
                 planId: plan.id,
                 mobile: cleanMobile,
+                ...(promo ? { promoCode: promo.code } : {}),
             },
             payment_capture: true,
         });
@@ -280,6 +403,9 @@ let PortalService = class PortalService {
                 planName: plan.name,
                 durationInMonths: plan.durationInMonths,
                 baseAmount: plan.price,
+                promoCode: promo?.code || null,
+                discountPercent: promo?.discountPercent || 0,
+                discountAmount: totals.discountVal,
                 gstRate: totals.gstRate,
                 gstAmount: totals.gstAmount,
                 totalAmount: totals.totalAmount,
@@ -317,10 +443,14 @@ let PortalService = class PortalService {
         });
         if (!plan)
             throw new common_1.NotFoundException('Membership plan not found');
+        const promo = dto.promoCode
+            ? await this.resolveValidPromo(dto.promoCode).catch(() => null)
+            : null;
         const totals = (0, membership_renewal_helper_1.calculateInvoiceTotals)({
             amount: plan.price,
             gstRate: 5,
-            discount: 0,
+            discount: promo ? promo.discountPercent : 0,
+            discountType: promo ? 'PERCENTAGE' : 'AMOUNT',
             lateFee: 0,
         });
         const completed = await this.prisma.$transaction(async (tx) => {
@@ -409,8 +539,8 @@ let PortalService = class PortalService {
                     cgst: totals.cgst,
                     sgst: totals.sgst,
                     lateFee: 0,
-                    discount: 0,
-                    discountType: 'AMOUNT',
+                    discount: promo ? promo.discountPercent : 0,
+                    discountType: promo ? 'PERCENTAGE' : 'AMOUNT',
                     totalAmount: totals.totalAmount,
                     paidAmount: totals.totalAmount,
                     paidDate: new Date(),
@@ -421,7 +551,9 @@ let PortalService = class PortalService {
                     razorpayOrderId: dto.razorpay_order_id,
                     razorpayPaymentId: dto.razorpay_payment_id,
                     transactionReference: dto.razorpay_payment_id,
-                    notes: `Office QR Online Payment — ${plan.name}`,
+                    notes: promo
+                        ? `Office QR Online Payment — ${plan.name} (Promo ${promo.code}: ${promo.discountPercent}% OFF)`
+                        : `Office QR Online Payment — ${plan.name}`,
                 },
                 include: {
                     member: true,
@@ -429,6 +561,12 @@ let PortalService = class PortalService {
                     plan: true,
                 },
             });
+            if (promo) {
+                await tx.promoCode.update({
+                    where: { id: promo.id },
+                    data: { usageCount: { increment: 1 } },
+                });
+            }
             return { member, subscription, invoice };
         }, { maxWait: 10000, timeout: 25000 });
         this.apiCache?.invalidateTags([

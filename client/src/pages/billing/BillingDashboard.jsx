@@ -12,6 +12,7 @@ import ProtectedAmount from '../../components/ProtectedAmount';
 import { useRevenuePinStore } from '../../store/useRevenuePinStore';
 import RenewPlanDialog from '../../components/RenewPlanDialog';
 import OfficeQrDialog from '../../components/OfficeQrDialog';
+import PromoCodesDialog from '../../components/PromoCodesDialog';
 import { shouldShowInvoiceRenewButton } from '../../lib/renewalUtils';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -43,6 +44,7 @@ import {
   Loader2,
   QrCode,
   MessageCircle,
+  Tag,
 } from 'lucide-react';
 
 const getMemberFullName = (inv) => {
@@ -172,6 +174,7 @@ export default function BillingDashboard() {
   const [emailPromptInvoice, setEmailPromptInvoice] = useState(null);
   const [emailAddressInput, setEmailAddressInput] = useState('');
   const [isQrOpen, setIsQrOpen] = useState(false);
+  const [isPromoOpen, setIsPromoOpen] = useState(false);
 
   // Edit Modal
   const [editingInvoice, setEditingInvoice] = useState(null);
@@ -908,6 +911,15 @@ export default function BillingDashboard() {
           >
             <UserPlus className="h-3.5 w-3.5" />
             Add Member
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsPromoOpen(true)}
+            className="h-8 px-2.5 text-xs gap-1.5 whitespace-nowrap border-purple-500/40 text-purple-400 hover:bg-purple-500/10"
+          >
+            <Tag className="h-3.5 w-3.5" />
+            Promo Codes
           </Button>
           <Button
             variant="outline"
@@ -2110,6 +2122,7 @@ export default function BillingDashboard() {
         </DialogContent>
       </Dialog>
       <OfficeQrDialog open={isQrOpen} onOpenChange={setIsQrOpen} />
+      <PromoCodesDialog open={isPromoOpen} onOpenChange={setIsPromoOpen} />
     </div>
   );
 }
