@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from './email.service';
+import { syncExpiredSubscriptionsInDb } from '../common/membership-renewal.helper';
 
 @Injectable()
 export class BillingCronService {
@@ -27,30 +28,18 @@ export class BillingCronService {
       endOfFiveDays.setDate(endOfFiveDays.getDate() + 5);
       endOfFiveDays.setHours(23, 59, 59, 999);
 
-      // 1. Mark expired subscriptions as EXPIRED
-      const expiredSubs = await this.prisma.memberSubscription.updateMany({
-        where: {
-          endDate: { lt: startOfToday },
-          status: 'ACTIVE',
-        },
-        data: { status: 'EXPIRED' },
-      });
-
-      if (expiredSubs.count > 0) {
-        this.logger.log(`Marked ${expiredSubs.count} expired subscriptions as EXPIRED.`);
+      // 1 & 2. Sync expired subscriptions, mark members without ACTIVE/FROZEN plans EXPIRED,
+      // and reactivate any EXPIRED/INACTIVE member that has a valid unexpired ACTIVE subscription.
+      const syncRes = await syncExpiredSubscriptionsInDb(this.prisma, now);
+      if (
+        syncRes.expiredSubscriptionsCount > 0 ||
+        syncRes.expiredMembersCount > 0 ||
+        syncRes.reactivatedMembersCount > 0
+      ) {
+        this.logger.log(
+          `Daily expiry sync: ${syncRes.expiredSubscriptionsCount} subs EXPIRED, ${syncRes.expiredMembersCount} members EXPIRED, ${syncRes.reactivatedMembersCount} members REACTIVATED.`,
+        );
       }
-
-      // 2. Mark members without any remaining ACTIVE subscription as EXPIRED
-      await this.prisma.member.updateMany({
-        where: {
-          status: 'ACTIVE',
-          subscriptions: {
-            some: { status: 'EXPIRED' },
-            none: { status: 'ACTIVE' },
-          },
-        },
-        data: { status: 'EXPIRED' },
-      });
 
       // 3. Send reminders for subscriptions expiring within the next 5 days
       const expiringSubs = await this.prisma.memberSubscription.findMany({

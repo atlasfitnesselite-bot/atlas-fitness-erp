@@ -15,6 +15,7 @@ const common_1 = require("@nestjs/common");
 const schedule_1 = require("@nestjs/schedule");
 const prisma_service_1 = require("../prisma/prisma.service");
 const email_service_1 = require("./email.service");
+const membership_renewal_helper_1 = require("../common/membership-renewal.helper");
 let BillingCronService = BillingCronService_1 = class BillingCronService {
     prisma;
     emailService;
@@ -32,26 +33,12 @@ let BillingCronService = BillingCronService_1 = class BillingCronService {
             const endOfFiveDays = new Date(startOfToday);
             endOfFiveDays.setDate(endOfFiveDays.getDate() + 5);
             endOfFiveDays.setHours(23, 59, 59, 999);
-            const expiredSubs = await this.prisma.memberSubscription.updateMany({
-                where: {
-                    endDate: { lt: startOfToday },
-                    status: 'ACTIVE',
-                },
-                data: { status: 'EXPIRED' },
-            });
-            if (expiredSubs.count > 0) {
-                this.logger.log(`Marked ${expiredSubs.count} expired subscriptions as EXPIRED.`);
+            const syncRes = await (0, membership_renewal_helper_1.syncExpiredSubscriptionsInDb)(this.prisma, now);
+            if (syncRes.expiredSubscriptionsCount > 0 ||
+                syncRes.expiredMembersCount > 0 ||
+                syncRes.reactivatedMembersCount > 0) {
+                this.logger.log(`Daily expiry sync: ${syncRes.expiredSubscriptionsCount} subs EXPIRED, ${syncRes.expiredMembersCount} members EXPIRED, ${syncRes.reactivatedMembersCount} members REACTIVATED.`);
             }
-            await this.prisma.member.updateMany({
-                where: {
-                    status: 'ACTIVE',
-                    subscriptions: {
-                        some: { status: 'EXPIRED' },
-                        none: { status: 'ACTIVE' },
-                    },
-                },
-                data: { status: 'EXPIRED' },
-            });
             const expiringSubs = await this.prisma.memberSubscription.findMany({
                 where: {
                     endDate: { gte: startOfToday, lte: endOfFiveDays },
