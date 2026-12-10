@@ -1,6 +1,6 @@
 import { CustomSelect } from '@/components/ui/custom-select';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../../lib/api';
 import { initiateInvoiceRazorpayPayment } from '../../lib/razorpay';
 import { matchesSearchQuery } from '../../lib/searchUtils';
@@ -175,6 +175,13 @@ export default function BillingDashboard() {
   const [emailAddressInput, setEmailAddressInput] = useState('');
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [isPromoOpen, setIsPromoOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (searchParams.get('promo') === '1') {
+      setIsPromoOpen(true);
+    }
+  }, [searchParams]);
 
   // Edit Modal
   const [editingInvoice, setEditingInvoice] = useState(null);
@@ -2122,7 +2129,17 @@ export default function BillingDashboard() {
         </DialogContent>
       </Dialog>
       <OfficeQrDialog open={isQrOpen} onOpenChange={setIsQrOpen} />
-      <PromoCodesDialog open={isPromoOpen} onOpenChange={setIsPromoOpen} />
+      <PromoCodesDialog
+        open={isPromoOpen}
+        onOpenChange={(open) => {
+          setIsPromoOpen(open);
+          if (!open && searchParams.get('promo') === '1') {
+            const next = new URLSearchParams(searchParams);
+            next.delete('promo');
+            setSearchParams(next, { replace: true });
+          }
+        }}
+      />
     </div>
   );
 }

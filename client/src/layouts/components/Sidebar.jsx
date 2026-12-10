@@ -38,7 +38,8 @@ import {
   Image,
   Activity,
   Star,
-  PhoneCall
+  PhoneCall,
+  Tag
 } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 import { useAuthStore } from "@/store/useAuthStore"
@@ -69,6 +70,13 @@ export default function Sidebar() {
     }))
   }
   
+  const isItemActive = (href) => {
+    if (href.includes('?')) {
+      return `${location.pathname}${location.search}` === href
+    }
+    return location.pathname === href && !location.search.includes('promo=1')
+  }
+
   const navGroups = [
     {
       name: "Main",
@@ -90,6 +98,7 @@ export default function Sidebar() {
       name: "Billing",
       items: [
         { name: "Invoices & Bills", href: "/billing", icon: Wallet, roles: ['OWNER'] },
+        { name: "Promo Codes", href: "/billing?promo=1", icon: Tag, roles: ['OWNER', 'MANAGER'] },
       ]
     },
     {
@@ -252,7 +261,7 @@ export default function Sidebar() {
             return (
               <div key={group.name} className="flex flex-col gap-1 mb-2">
                 {filteredItems.map(item => {
-                  const isActive = location.pathname === item.href
+                  const isActive = isItemActive(item.href)
                   return (
                     <Link
                       key={item.name}
@@ -278,7 +287,7 @@ export default function Sidebar() {
             return (
               <div key={group.name} className="flex flex-col gap-1 mb-1">
                 {filteredItems.map(item => {
-                  const isActive = location.pathname === item.href
+                  const isActive = isItemActive(item.href)
                   return (
                     <Link
                       key={item.name}
@@ -302,7 +311,7 @@ export default function Sidebar() {
 
           // Render collapsible groups (HRMS, Attendance, Shifts, Leaves)
           const isOpen = openGroups[group.name]
-          const isAnyChildActive = filteredItems.some(item => location.pathname === item.href)
+          const isAnyChildActive = filteredItems.some(item => isItemActive(item.href))
 
           return (
             <div key={group.name} className="flex flex-col gap-1">
@@ -320,7 +329,7 @@ export default function Sidebar() {
               {isOpen && (
                 <div className="flex flex-col gap-1 pl-2 border-l border-border ml-3 mt-1">
                   {filteredItems.map(item => {
-                    const isActive = location.pathname === item.href
+                    const isActive = isItemActive(item.href)
                     return (
                       <Link
                         key={item.name}
