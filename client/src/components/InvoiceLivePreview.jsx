@@ -189,22 +189,26 @@ export function printInvoiceElement(elementId = 'atlas-invoice-paper') {
       display: flex !important;
       flex-direction: column !important;
       justify-content: space-between !important;
-      padding: 12mm 14mm !important;
+      padding: 9mm 12mm !important;
     }
     .invoice-front-bottom-rules {
-      margin-top: 10px !important;
-      padding-top: 12px !important;
-      margin-bottom: 8px !important;
+      margin-top: 8px !important;
+      padding-top: 10px !important;
+      margin-bottom: 6px !important;
     }
     .invoice-back-body {
       flex: 1 1 auto !important;
       display: flex !important;
       flex-direction: column !important;
       justify-content: space-between !important;
-      padding: 12mm 14mm !important;
+      padding: 10mm 12mm !important;
     }
     .invoice-front-rules-grid {
-      gap: 10px 18px !important;
+      gap: 8px 16px !important;
+    }
+    .invoice-front-rule-text {
+      font-size: 9.5px !important;
+      line-height: 1.38 !important;
     }
     .invoice-back-rules-grid {
       gap: 6px 15px !important;
@@ -530,7 +534,6 @@ export default function InvoiceLivePreview({
             : {
                 display: 'flex',
                 flexDirection: 'column',
-                minHeight: '268mm',
               }),
         }}
       >
@@ -869,7 +872,7 @@ export default function InvoiceLivePreview({
                   >
                     {rule.n}
                   </div>
-                  <div style={{ fontSize: '10.5px', color: '#333', lineHeight: 1.48 }}>
+                  <div className="invoice-front-rule-text" style={{ fontSize: '10px', color: '#333', lineHeight: 1.44 }}>
                     <b style={{ color: '#111' }}>{rule.label}:</b> {rule.text}
                   </div>
                 </div>
@@ -898,18 +901,14 @@ export default function InvoiceLivePreview({
           </div>
 
           <div style={{ textAlign: 'center', flexShrink: 0 }}>
-            <div style={{ height: '56px', width: '125px', borderBottom: '1.5px solid #555', marginBottom: '5px', position: 'relative' }}>
+            <div style={{ height: '64px', width: '130px', borderBottom: '1.5px solid #555', marginBottom: '5px', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <img
                 src="/stamp.png"
                 alt="Atlas Fitness Stamp"
                 style={{
-                  width: '70px',
-                  height: '70px',
-                  position: 'absolute',
-                  bottom: '-8px',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  opacity: 0.85,
+                  width: '62px',
+                  height: '62px',
+                  opacity: 0.9,
                   objectFit: 'contain',
                 }}
                 onError={(e) => {
