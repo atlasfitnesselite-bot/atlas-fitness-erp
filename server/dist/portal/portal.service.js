@@ -206,13 +206,20 @@ let PortalService = class PortalService {
         if (existing) {
             throw new common_1.ConflictException(`Promo code "${cleanCode}" already exists`);
         }
+        let parsedExpiry = null;
+        if (dto.expiresAt) {
+            parsedExpiry = new Date(dto.expiresAt);
+            if (Number.isNaN(parsedExpiry.getTime())) {
+                throw new common_1.BadRequestException('Invalid expiry date/time');
+            }
+        }
         return this.prisma.promoCode.create({
             data: {
                 code: cleanCode,
                 discountPercent: Number(dto.discountPercent),
                 description: dto.description?.trim() || null,
                 maxUses: dto.maxUses ? Number(dto.maxUses) : null,
-                expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : null,
+                expiresAt: parsedExpiry,
                 isActive: true,
             },
         });
@@ -258,7 +265,7 @@ let PortalService = class PortalService {
         if (!promo || !promo.isActive) {
             throw new common_1.BadRequestException('Invalid or inactive promo code');
         }
-        if (promo.expiresAt && new Date(promo.expiresAt) < new Date()) {
+        if (promo.expiresAt && new Date(promo.expiresAt) <= new Date()) {
             throw new common_1.BadRequestException('This promo code has expired');
         }
         if (promo.maxUses && promo.usageCount >= promo.maxUses) {

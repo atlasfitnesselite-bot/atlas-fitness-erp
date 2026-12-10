@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import api from '../lib/api';
-import { Tag, Plus, Trash2, Loader2, Power } from 'lucide-react';
+import { Tag, Plus, Trash2, Loader2, Power, Clock } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +17,7 @@ export default function PromoCodesDialog({ open, onOpenChange }) {
   const [discountPercent, setDiscountPercent] = useState('');
   const [description, setDescription] = useState('');
   const [maxUses, setMaxUses] = useState('');
+  const [expiresAt, setExpiresAt] = useState('');
 
   const fetchPromos = async () => {
     setLoading(true);
@@ -50,12 +51,14 @@ export default function PromoCodesDialog({ open, onOpenChange }) {
         discountPercent: pct,
         description: description.trim() || undefined,
         maxUses: maxUses ? parseInt(maxUses, 10) : undefined,
+        expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined,
       });
       setPromos((prev) => [res.data, ...prev]);
       setCode('');
       setDiscountPercent('');
       setDescription('');
       setMaxUses('');
+      setExpiresAt('');
       toast({ title: 'Promo Code Added', description: `${res.data.code} (${res.data.discountPercent}% OFF) is now active for QR payments.` });
     } catch (err) {
       toast({
@@ -139,8 +142,17 @@ export default function PromoCodesDialog({ open, onOpenChange }) {
               />
             </div>
           </div>
-          <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-end">
-            <div className="flex-1 space-y-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label htmlFor="promo-expiry-input">Expiry Date &amp; Time (Optional)</Label>
+              <Input
+                id="promo-expiry-input"
+                type="datetime-local"
+                value={expiresAt}
+                onChange={(e) => setExpiresAt(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
               <Label htmlFor="promo-desc-input">Note / Offer Name (Optional)</Label>
               <Input
                 id="promo-desc-input"
@@ -149,6 +161,8 @@ export default function PromoCodesDialog({ open, onOpenChange }) {
                 placeholder="e.g. 6 Months Anniversary Offer"
               />
             </div>
+          </div>
+          <div className="flex justify-end">
             <Button type="submit" disabled={saving} className="bg-red-600 hover:bg-red-700 text-white gap-1.5">
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
               Add Promo Code
@@ -168,7 +182,18 @@ export default function PromoCodesDialog({ open, onOpenChange }) {
             </div>
           ) : (
             <div className="divide-y border rounded-xl overflow-hidden">
-              {promos.map((promo) => (
+              {promos.map((promo) => {
+                const isExpired = Boolean(promo.expiresAt && new Date(promo.expiresAt) <= new Date());
+                const expiryLabel = promo.expiresAt
+                  ? new Date(promo.expiresAt).toLocaleString('en-IN', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                  : null;
+                return (
                 <div key={promo.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-card">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -176,17 +201,33 @@ export default function PromoCodesDialog({ open, onOpenChange }) {
                       <Badge className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30">
                         {promo.discountPercent}% OFF
                       </Badge>
-                      <Badge variant={promo.isActive ? 'default' : 'secondary'} className="text-[10px]">
-                        {promo.isActive ? 'ACTIVE' : 'PAUSED'}
-                      </Badge>
+                      {isExpired ? (
+                        <Badge variant="destructive" className="text-[10px]">
+                          EXPIRED
+                        </Badge>
+                      ) : (
+                        <Badge variant={promo.isActive ? 'default' : 'secondary'} className="text-[10px]">
+                          {promo.isActive ? 'ACTIVE' : 'PAUSED'}
+                        </Badge>
+                      )}
                     </div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
-                      Used: {promo.usageCount}
-                      {promo.maxUses ? ` / ${promo.maxUses}` : ''}
-                      {promo.description ? ` • ${promo.description}` : ''}
+                    <div className="text-xs text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span>
+                        Used: {promo.usageCount}
+                        {promo.maxUses ? ` / ${promo.maxUses}` : ''}
+                      </span>
+                      {expiryLabel ? (
+                        <span className={`inline-flex items-center gap-1 ${isExpired ? 'text-red-400' : ''}`}>
+                          <Clock className="h-3 w-3" />
+                          {isExpired ? 'Expired:' : 'Expires:'} {expiryLabel}
+                        </span>
+                      ) : (
+                        <span>• No expiry</span>
+                      )}
+                      {promo.description ? <span>• {promo.description}</span> : null}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <Button
                       type="button"
                       variant="ghost"
@@ -198,17 +239,19 @@ export default function PromoCodesDialog({ open, onOpenChange }) {
                     </Button>
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="icon"
+                      variant="outline"
+                      size="sm"
                       title="Delete promo code"
-                      className="text-red-500 hover:text-red-400"
+                      className="h-8 px-2.5 text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-400 gap-1"
                       onClick={() => handleDelete(promo)}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
                     </Button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
