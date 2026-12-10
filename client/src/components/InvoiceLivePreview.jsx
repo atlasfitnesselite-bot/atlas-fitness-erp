@@ -188,21 +188,23 @@ export function printInvoiceElement(elementId = 'atlas-invoice-paper') {
       flex: 1 1 auto !important;
       display: flex !important;
       flex-direction: column !important;
-      padding: 16px 22px !important;
+      justify-content: space-between !important;
+      padding: 12mm 14mm !important;
     }
     .invoice-front-bottom-rules {
-      margin-top: auto !important;
+      margin-top: 10px !important;
       padding-top: 12px !important;
+      margin-bottom: 8px !important;
     }
     .invoice-back-body {
       flex: 1 1 auto !important;
       display: flex !important;
       flex-direction: column !important;
       justify-content: space-between !important;
-      padding: 16px 22px !important;
+      padding: 12mm 14mm !important;
     }
     .invoice-front-rules-grid {
-      gap: 7px 16px !important;
+      gap: 10px 18px !important;
     }
     .invoice-back-rules-grid {
       gap: 6px 15px !important;
@@ -483,7 +485,7 @@ export default function InvoiceLivePreview({
 
   const logoSrc = '/atlas-billing-logo.png?v=2';
 
-  const padClass = compact ? 'p-4 text-[11px]' : 'invoice-front-body p-5 sm:p-7 text-xs';
+  const padClass = compact ? 'p-4 text-[11px]' : 'invoice-front-body p-6 sm:p-8 text-xs';
 
   return (
     <div
@@ -523,12 +525,31 @@ export default function InvoiceLivePreview({
           overflow: 'hidden',
           border: '1px solid #e2e8f0',
           boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+          ...(compact
+            ? {}
+            : {
+                display: 'flex',
+                flexDirection: 'column',
+                minHeight: '268mm',
+              }),
         }}
       >
         {/* Top Crimson Accent Bar */}
         <div style={{ height: '6px', background: 'linear-gradient(90deg, #c0001a, #e8002a)' }} />
 
-        <div className={padClass}>
+        <div
+          className={padClass}
+          style={
+            compact
+              ? undefined
+              : {
+                  flex: '1 1 auto',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                }
+          }
+        >
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', marginBottom: compact ? '10px' : '14px' }}>
           <div>
@@ -812,9 +833,9 @@ export default function InvoiceLivePreview({
 
         {/* Page 1 Gym Rules (1 to 6: 1-3 left, 4-6 right) */}
         {!compact && (
-          <div className="invoice-front-bottom-rules" style={{ borderTop: '1px solid #e5e7eb', paddingTop: '10px', marginBottom: '12px' }}>
-            <div style={{ textAlign: 'center', marginBottom: '7px' }}>
-              <div style={{ fontSize: '9.5px', fontWeight: '800', letterSpacing: '1.4px', color: '#111', textTransform: 'uppercase' }}>
+          <div className="invoice-front-bottom-rules" style={{ borderTop: '1px solid #e5e7eb', paddingTop: '12px', marginTop: '12px', marginBottom: '10px' }}>
+            <div style={{ textAlign: 'center', marginBottom: '10px' }}>
+              <div style={{ fontSize: '11.5px', fontWeight: '800', letterSpacing: '1.4px', color: '#111', textTransform: 'uppercase' }}>
                 ATLAS FITNESS ELITE — MEMBERSHIP TERMS &amp; GYM RULES (1–6)
               </div>
             </div>
@@ -825,19 +846,19 @@ export default function InvoiceLivePreview({
                 gridTemplateColumns: '1fr 1fr',
                 gridTemplateRows: 'repeat(3, auto)',
                 gridAutoFlow: 'column',
-                gap: '6px 16px',
+                gap: '10px 18px',
               }}
             >
               {PAGE_1_GYM_RULES.map((rule) => (
-                <div key={rule.n} className="reg-rule-card" style={{ display: 'flex', gap: '6px', alignItems: 'flex-start' }}>
+                <div key={rule.n} className="reg-rule-card" style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
                   <div
                     style={{
-                      minWidth: '15px',
-                      height: '15px',
+                      minWidth: '19px',
+                      height: '19px',
                       background: '#c0001a',
                       color: '#fff',
                       borderRadius: '50%',
-                      fontSize: '7.5px',
+                      fontSize: '9.5px',
                       fontWeight: '800',
                       display: 'flex',
                       alignItems: 'center',
@@ -848,7 +869,7 @@ export default function InvoiceLivePreview({
                   >
                     {rule.n}
                   </div>
-                  <div style={{ fontSize: '8.3px', color: '#444', lineHeight: 1.35 }}>
+                  <div style={{ fontSize: '10.5px', color: '#333', lineHeight: 1.48 }}>
                     <b style={{ color: '#111' }}>{rule.label}:</b> {rule.text}
                   </div>
                 </div>
