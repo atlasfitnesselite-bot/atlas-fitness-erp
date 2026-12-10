@@ -59,7 +59,7 @@ const MemberDirectory = () => {
   const [planFilter, setPlanFilter] = useState(initialPlanId);
   const [showFilters, setShowFilters] = useState(Boolean(initialStatus || initialPlanId));
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(50);
+  const [limit] = useState(25);
   const [meta, setMeta] = useState({ total: 0, totalPages: 1 });
   const [renewTargetMember, setRenewTargetMember] = useState(null);
   const [isRenewOpen, setIsRenewOpen] = useState(false);
@@ -571,11 +571,17 @@ const MemberDirectory = () => {
             </TableBody>
           </Table>
         </div>
-        <div className="flex items-center justify-between px-4 py-3 border-t text-sm text-muted-foreground">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t text-sm text-muted-foreground">
           <div>
-            Showing {members.length} of {meta.total} members (Page {page} of {meta.totalPages})
+            {meta.total > 0 ? (
+              <>
+                Showing {(page - 1) * limit + 1}–{Math.min(page * limit, meta.total)} of {meta.total} members (Page {page} of {meta.totalPages})
+              </>
+            ) : (
+              'Showing 0 members'
+            )}
           </div>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <Button
               variant="outline"
               size="sm"
@@ -584,6 +590,33 @@ const MemberDirectory = () => {
             >
               Previous
             </Button>
+            {Array.from({ length: meta.totalPages }, (_, i) => i + 1)
+              .filter((pNum) => {
+                if (meta.totalPages <= 7) return true;
+                return pNum === 1 || pNum === meta.totalPages || Math.abs(pNum - page) <= 1;
+              })
+              .reduce((acc, pNum, idx, arr) => {
+                if (idx > 0 && pNum - arr[idx - 1] > 1) acc.push(`ellipsis-${pNum}`);
+                acc.push(pNum);
+                return acc;
+              }, [])
+              .map((item) =>
+                typeof item === 'string' ? (
+                  <span key={item} className="px-1.5 text-xs">
+                    ...
+                  </span>
+                ) : (
+                  <Button
+                    key={item}
+                    variant={item === page ? 'default' : 'outline'}
+                    size="sm"
+                    className={item === page ? 'bg-red-600 hover:bg-red-700 text-white min-w-[32px]' : 'min-w-[32px]'}
+                    onClick={() => setPage(item)}
+                  >
+                    {item}
+                  </Button>
+                ),
+              )}
             <Button
               variant="outline"
               size="sm"
