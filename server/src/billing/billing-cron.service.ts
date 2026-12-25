@@ -47,9 +47,18 @@ export class BillingCronService {
           endDate: { gte: startOfToday, lte: endOfFiveDays },
           status: 'ACTIVE',
         },
-        include: {
-          member: true,
-          plan: true,
+        select: {
+          endDate: true,
+          member: {
+            select: {
+              id: true,
+              memberId: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+            },
+          },
+          plan: { select: { name: true } },
         },
       });
 

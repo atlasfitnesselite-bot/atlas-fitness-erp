@@ -309,7 +309,7 @@ export class SubscriptionsService {
     return syncExpiredSubscriptionsInDb(this.prisma);
   }
 
-  @Cron(CronExpression.EVERY_HOUR)
+  @Cron('0 */6 * * *') // Every 6 hours to keep Neon DB egress & compute usage low
   async handleHourlyExpirySync() {
     try {
       const res = await this.syncExpiredSubscriptions();

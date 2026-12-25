@@ -293,7 +293,7 @@ let SubscriptionsService = SubscriptionsService_1 = class SubscriptionsService {
 };
 exports.SubscriptionsService = SubscriptionsService;
 __decorate([
-    (0, schedule_1.Cron)(schedule_1.CronExpression.EVERY_HOUR),
+    (0, schedule_1.Cron)('0 */6 * * *'),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)

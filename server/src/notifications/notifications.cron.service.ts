@@ -27,8 +27,9 @@ export class NotificationCronService {
         },
         status: 'ACTIVE',
       },
-      include: {
-        member: true,
+      select: {
+        endDate: true,
+        member: { select: { firstName: true, lastName: true } },
       },
     });
 
@@ -58,9 +59,11 @@ export class NotificationCronService {
         },
         status: 'SCHEDULED',
       },
-      include: {
-        member: true,
-        trainer: true,
+      select: {
+        id: true,
+        startTime: true,
+        member: { select: { firstName: true, lastName: true } },
+        trainer: { select: { userId: true } },
       },
     });
 
@@ -85,28 +88,15 @@ export class NotificationCronService {
     const currentMonth = today.getMonth() + 1; // 1-12
     const currentDate = today.getDate();
 
-    // Members Birthdays
-    const members = await this.prisma.member.findMany({
-      where: {
-        status: 'ACTIVE'
-      }
-    });
-
-    for (const member of members) {
-      if (member.dateOfBirth) {
-        const dob = new Date(member.dateOfBirth);
-        // No userId on member
-        if (dob.getMonth() + 1 === currentMonth && dob.getDate() === currentDate) {
-          // Do nothing for member directly
-        }
-      }
-    }
-
-    // Employees Birthdays
+    // Employees Birthdays (skip unused full-member query to save Neon DB egress)
     const employees = await this.prisma.employee.findMany({
       where: {
         status: 'ACTIVE'
-      }
+      },
+      select: {
+        dateOfBirth: true,
+        userId: true,
+      },
     });
 
     for (const emp of employees) {
@@ -148,7 +138,8 @@ export class NotificationCronService {
       if (task.checklist.assignedTo) {
         // Find employee userId
         const emp = await this.prisma.employee.findUnique({
-          where: { id: task.checklist.assignedTo }
+          where: { id: task.checklist.assignedTo },
+          select: { userId: true },
         });
         if (emp && emp.userId) {
           await this.notificationsService.createNotification({
@@ -192,14 +183,17 @@ export class NotificationCronService {
           }
         }
       },
-      include: {
+      select: {
+        firstName: true,
+        lastName: true,
         attendances: {
           where: {
             date: {
               gte: todayStart,
               lte: todayEnd,
             }
-          }
+          },
+          select: { clockIn: true },
         }
       }
     });
@@ -224,7 +218,9 @@ export class NotificationCronService {
   async handleLowInventory() {
     this.logger.debug('Running Low Inventory Cron');
     
-    const items = await this.prisma.cafeItem.findMany();
+    const items = await this.prisma.cafeItem.findMany({
+      select: { name: true, stock: true, minStock: true },
+    });
     const lowItems = items.filter(item => item.stock <= item.minStock);
 
     for (const item of lowItems) {
@@ -250,7 +246,8 @@ export class NotificationCronService {
           { status: { in: ['FAULT', 'MAINTENANCE_NEEDED', 'MAINTENANCE'] } },
           { faultReports: { some: { resolvedAt: null } } }
         ]
-      }
+      },
+      select: { id: true, name: true, status: true },
     });
 
     for (const eq of faultyEquipment) {

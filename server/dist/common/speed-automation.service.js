@@ -52,14 +52,6 @@ let SpeedAutomationService = SpeedAutomationService_1 = class SpeedAutomationSer
         this.employeesService = employeesService;
     }
     onModuleInit() {
-        if (process.env.NODE_ENV === 'test')
-            return;
-        this.startupTimer = setTimeout(() => {
-            this.warmHotCaches(false).catch(() => { });
-        }, 300);
-        if (typeof this.startupTimer.unref === 'function') {
-            this.startupTimer.unref();
-        }
     }
     onModuleDestroy() {
         if (this.startupTimer) {
@@ -71,9 +63,6 @@ let SpeedAutomationService = SpeedAutomationService_1 = class SpeedAutomationSer
         if (process.env.NODE_ENV === 'test')
             return;
         this.purgeExpiredCaches();
-        await this.warmHotCaches(false).catch((err) => {
-            this.logger.warn(`Background cache warm skipped: ${err?.message || err}`);
-        });
     }
     purgeExpiredCaches() {
         const httpPurged = this.apiCache ? this.apiCache.purgeExpired() : 0;
@@ -145,16 +134,6 @@ let SpeedAutomationService = SpeedAutomationService_1 = class SpeedAutomationSer
         }
         await Promise.all(batch1);
         const batch2 = [];
-        if (this.membersService && needWarm('org::/api/members', 45_000)) {
-            batch2.push(this.membersService
-                .findAll({ page: '1', limit: '50', sortBy: 'memberId', sortOrder: 'asc' })
-                .then((data) => {
-                this.apiCache?.set('org::/api/members', data, 150_000, ['members']);
-                this.apiCache?.set('org::/api/members?page=1&limit=50&sortBy=memberId&sortOrder=asc', data, 150_000, ['members']);
-                warmed.push('members');
-            })
-                .catch(() => { }));
-        }
         if (this.membersService && needWarm('org::/api/members?limit=all', 45_000)) {
             batch2.push(this.membersService
                 .findAll({ limit: 'all' })
@@ -247,7 +226,7 @@ let SpeedAutomationService = SpeedAutomationService_1 = class SpeedAutomationSer
 };
 exports.SpeedAutomationService = SpeedAutomationService;
 __decorate([
-    (0, schedule_1.Cron)('*/2 * * * *'),
+    (0, schedule_1.Cron)('*/10 * * * *'),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)

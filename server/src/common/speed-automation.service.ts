@@ -38,14 +38,8 @@ export class SpeedAutomationService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit(): void {
-    if (process.env.NODE_ENV === 'test') return;
-    // Pre-warm critical caches immediately after boot without blocking startup
-    this.startupTimer = setTimeout(() => {
-      this.warmHotCaches(false).catch(() => {});
-    }, 300);
-    if (typeof this.startupTimer.unref === 'function') {
-      this.startupTimer.unref();
-    }
+    // Intentionally do NOT bulk-preload full tables on boot so Neon DB egress stays minimal
+    // and compute can scale to zero when idle. Caches populate lazily on real requests.
   }
 
   onModuleDestroy(): void {
@@ -56,17 +50,14 @@ export class SpeedAutomationService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Automatic every-2-minute maintenance:
-   * 1) Purges expired server & permission cache entries cleanly.
-   * 2) Keeps DB warm and refreshes stale critical caches in the background.
+   * Automatic every-10-minute in-memory maintenance:
+   * Purges expired server & permission cache entries cleanly with ZERO database egress.
+   * (Previously ran full-table DB warmups every 2 min, which exhausted Neon's 5 GB/mo transfer quota.)
    */
-  @Cron('*/2 * * * *')
+  @Cron('*/10 * * * *')
   async handleScheduledMaintenance(): Promise<void> {
     if (process.env.NODE_ENV === 'test') return;
     this.purgeExpiredCaches();
-    await this.warmHotCaches(false).catch((err) => {
-      this.logger.warn(`Background cache warm skipped: ${err?.message || err}`);
-    });
   }
 
   purgeExpiredCaches(): { httpPurged: number; permissionPurged: number } {
@@ -157,18 +148,7 @@ export class SpeedAutomationService implements OnModuleInit, OnModuleDestroy {
 
     const batch2: Array<Promise<void>> = [];
 
-    if (this.membersService && needWarm('org::/api/members', 45_000)) {
-      batch2.push(
-        this.membersService
-          .findAll({ page: '1', limit: '50', sortBy: 'memberId', sortOrder: 'asc' })
-          .then((data) => {
-            this.apiCache?.set('org::/api/members', data, 150_000, ['members']);
-            this.apiCache?.set('org::/api/members?page=1&limit=50&sortBy=memberId&sortOrder=asc', data, 150_000, ['members']);
-            warmed.push('members');
-          })
-          .catch(() => {}),
-      );
-    }
+    // Note: intentionally skip photo-bearing /api/members?limit=50 warmup to prevent large DB egress.
 
     if (this.membersService && needWarm('org::/api/members?limit=all', 45_000)) {
       batch2.push(

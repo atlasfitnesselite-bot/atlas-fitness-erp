@@ -36,8 +36,9 @@ let NotificationCronService = NotificationCronService_1 = class NotificationCron
                 },
                 status: 'ACTIVE',
             },
-            include: {
-                member: true,
+            select: {
+                endDate: true,
+                member: { select: { firstName: true, lastName: true } },
             },
         });
         for (const sub of expiringSubscriptions) {
@@ -61,9 +62,11 @@ let NotificationCronService = NotificationCronService_1 = class NotificationCron
                 },
                 status: 'SCHEDULED',
             },
-            include: {
-                member: true,
-                trainer: true,
+            select: {
+                id: true,
+                startTime: true,
+                member: { select: { firstName: true, lastName: true } },
+                trainer: { select: { userId: true } },
             },
         });
         for (const session of upcomingSessions) {
@@ -82,22 +85,14 @@ let NotificationCronService = NotificationCronService_1 = class NotificationCron
         const today = new Date();
         const currentMonth = today.getMonth() + 1;
         const currentDate = today.getDate();
-        const members = await this.prisma.member.findMany({
-            where: {
-                status: 'ACTIVE'
-            }
-        });
-        for (const member of members) {
-            if (member.dateOfBirth) {
-                const dob = new Date(member.dateOfBirth);
-                if (dob.getMonth() + 1 === currentMonth && dob.getDate() === currentDate) {
-                }
-            }
-        }
         const employees = await this.prisma.employee.findMany({
             where: {
                 status: 'ACTIVE'
-            }
+            },
+            select: {
+                dateOfBirth: true,
+                userId: true,
+            },
         });
         for (const emp of employees) {
             if (emp.dateOfBirth) {
@@ -133,7 +128,8 @@ let NotificationCronService = NotificationCronService_1 = class NotificationCron
         for (const task of pendingTasks) {
             if (task.checklist.assignedTo) {
                 const emp = await this.prisma.employee.findUnique({
-                    where: { id: task.checklist.assignedTo }
+                    where: { id: task.checklist.assignedTo },
+                    select: { userId: true },
                 });
                 if (emp && emp.userId) {
                     await this.notificationsService.createNotification({
@@ -173,14 +169,17 @@ let NotificationCronService = NotificationCronService_1 = class NotificationCron
                     }
                 }
             },
-            include: {
+            select: {
+                firstName: true,
+                lastName: true,
                 attendances: {
                     where: {
                         date: {
                             gte: todayStart,
                             lte: todayEnd,
                         }
-                    }
+                    },
+                    select: { clockIn: true },
                 }
             }
         });
@@ -201,7 +200,9 @@ let NotificationCronService = NotificationCronService_1 = class NotificationCron
     }
     async handleLowInventory() {
         this.logger.debug('Running Low Inventory Cron');
-        const items = await this.prisma.cafeItem.findMany();
+        const items = await this.prisma.cafeItem.findMany({
+            select: { name: true, stock: true, minStock: true },
+        });
         const lowItems = items.filter(item => item.stock <= item.minStock);
         for (const item of lowItems) {
             const roles = ['OWNER', 'CAFE'];
@@ -223,7 +224,8 @@ let NotificationCronService = NotificationCronService_1 = class NotificationCron
                     { status: { in: ['FAULT', 'MAINTENANCE_NEEDED', 'MAINTENANCE'] } },
                     { faultReports: { some: { resolvedAt: null } } }
                 ]
-            }
+            },
+            select: { id: true, name: true, status: true },
         });
         for (const eq of faultyEquipment) {
             const roles = ['OWNER', 'MANAGER'];
