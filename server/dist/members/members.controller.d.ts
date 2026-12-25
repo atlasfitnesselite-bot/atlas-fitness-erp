@@ -2,6 +2,7 @@ import { MembersService } from './members.service';
 import { CreateMemberDto } from './dto/create-member.dto';
 import { UpdateMemberDto } from './dto/update-member.dto';
 import { Request } from 'express';
+import type { Response } from 'express';
 interface RequestWithUser extends Request {
     user: {
         userId: string;
@@ -9,6 +10,11 @@ interface RequestWithUser extends Request {
         name: string;
         role: string;
     };
+}
+export declare class MembersPublicController {
+    private readonly membersService;
+    constructor(membersService: MembersService);
+    getPhoto(id: string, res: Response): Promise<void | Response<any, Record<string, any>>>;
 }
 export declare class MembersController {
     private readonly membersService;
@@ -171,65 +177,7 @@ export declare class MembersController {
         panNumber: string | null;
     }>;
     findAll(query: any): Promise<{
-        data: {
-            subscriptions: {
-                id: string;
-                status: string;
-                startDate: Date;
-                endDate: Date;
-                plan: {
-                    id: string;
-                    name: string;
-                    durationInMonths: number;
-                };
-            }[];
-            id: string;
-            email: string | null;
-            createdAt: Date;
-            memberId: string;
-            firstName: string;
-            lastName: string;
-            mobile: string;
-            branch: string | null;
-            status: string;
-            accessCardId: string | null;
-            gender: string | null;
-            altMobile: string | null;
-            joiningDate: Date;
-            gstNumber: string | null;
-            panNumber: string | null;
-            invoices: {
-                memberAddress: string | null;
-                id: string;
-                createdAt: Date;
-                updatedAt: Date;
-                memberId: string;
-                planId: string | null;
-                totalAmount: number;
-                amount: number;
-                paidAmount: number;
-                paymentMethod: string | null;
-                status: string;
-                notes: string | null;
-                gstRate: number;
-                gstAmount: number;
-                cgst: number;
-                sgst: number;
-                lateFee: number;
-                discount: number;
-                invoiceNumber: string | null;
-                subscriptionId: string | null;
-                memberGstNumber: string | null;
-                memberPanNumber: string | null;
-                discountType: string | null;
-                planStartDate: Date | null;
-                dueDate: Date;
-                paidDate: Date | null;
-                transactionReference: string | null;
-                razorpayOrderId: string | null;
-                razorpayPaymentId: string | null;
-            }[];
-        }[];
+        data: any[];
         meta: {
             total: number;
             page: number;

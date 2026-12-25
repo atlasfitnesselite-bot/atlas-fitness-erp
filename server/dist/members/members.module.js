@@ -18,7 +18,7 @@ exports.MembersModule = MembersModule;
 exports.MembersModule = MembersModule = __decorate([
     (0, common_1.Module)({
         imports: [prisma_module_1.PrismaModule, billing_module_1.BillingModule],
-        controllers: [members_controller_1.MembersController],
+        controllers: [members_controller_1.MembersPublicController, members_controller_1.MembersController],
         providers: [members_service_1.MembersService],
         exports: [members_service_1.MembersService],
     })

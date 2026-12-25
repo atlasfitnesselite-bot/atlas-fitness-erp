@@ -24,6 +24,13 @@ import RenewPlanDialog from '@/components/RenewPlanDialog';
 import { ImagePreviewDialog } from '@/components/ui/image-preview-dialog';
 import { isMemberRenewalDue, evaluateSubscriptionRenewal } from '@/lib/renewalUtils';
 
+const resolveAvatarSrc = (src) => {
+  if (!src) return '';
+  if (/^(https?:|data:|blob:)/i.test(src)) return src;
+  const base = (api.defaults.baseURL || '').replace(/\/+$/, '');
+  return `${base}${src.startsWith('/') ? src : `/${src}`}`;
+};
+
 const getCallablePhone = (member) => {
   const mobile = member?.mobile ? String(member.mobile).trim() : '';
   if (mobile && !mobile.startsWith('LEGACY-')) return mobile;
@@ -82,7 +89,7 @@ const MemberDirectory = () => {
   const [page, setPage] = useState(() =>
     hasInitialUrlFilter ? 1 : Number(savedFilters.page) > 0 ? Number(savedFilters.page) : 1,
   );
-  const [limit] = useState(25);
+  const [limit, setLimit] = useState(25);
   const prevFiltersRef = useRef({
     search,
     sortOption,
@@ -448,13 +455,15 @@ const MemberDirectory = () => {
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
                       <div className="flex items-center gap-2 whitespace-nowrap">
-                        {member.profilePicture ? (
+                        {member.profilePicture ? (() => {
+                          const avatarSrc = resolveAvatarSrc(member.profilePicture);
+                          return (
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               setPreviewPhoto({
-                                src: member.profilePicture,
+                                src: avatarSrc,
                                 title: `${member.firstName}${member.lastName && member.lastName !== '-' ? ` ${member.lastName}` : ''}`,
                                 subtitle: member.memberId || `MEM-${String(member.id).padStart(4, '0')}`,
                               });
@@ -463,14 +472,15 @@ const MemberDirectory = () => {
                             title="Click to view full photo"
                           >
                             <Avatar className="h-8 w-8 shrink-0 cursor-pointer ring-1 ring-transparent hover:ring-primary/60 transition-all">
-                              <AvatarImage src={member.profilePicture} className="object-cover" />
+                              <AvatarImage src={avatarSrc} loading="lazy" className="object-cover" />
                               <AvatarFallback className="text-xs">
                                 {member.firstName?.[0]}
                                 {member.lastName && member.lastName !== '-' ? member.lastName[0] : ''}
                               </AvatarFallback>
                             </Avatar>
                           </button>
-                        ) : (
+                          );
+                        })() : (
                           <Avatar className="h-8 w-8 shrink-0">
                             <AvatarFallback className="text-xs">
                               {member.firstName?.[0]}

@@ -10,6 +10,7 @@ import {
   Query,
   UseGuards,
   Req,
+  Res,
   UseInterceptors,
   UploadedFile,
   BadRequestException,
@@ -23,6 +24,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../rbac/guards/roles.guard';
 import { Roles } from '../rbac/decorators/roles.decorator';
 import { Request } from 'express';
+import type { Response } from 'express';
 
 interface RequestWithUser extends Request {
   user: {
@@ -31,6 +33,30 @@ interface RequestWithUser extends Request {
     name: string;
     role: string;
   };
+}
+
+@Controller('members')
+export class MembersPublicController {
+  constructor(private readonly membersService: MembersService) {}
+
+  @Get(':id/photo')
+  async getPhoto(@Param('id') id: string, @Res() res: Response) {
+    const pic = await this.membersService.getMemberPhoto(id);
+    if (!pic) {
+      return res.status(404).end();
+    }
+    if (pic.startsWith('data:')) {
+      const match = pic.match(/^data:([^;]+);base64,(.+)$/s);
+      if (!match) return res.status(404).end();
+      const mimeType = match[1];
+      const buffer = Buffer.from(match[2], 'base64');
+      res.setHeader('Content-Type', mimeType);
+      res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+      res.setHeader('Content-Length', String(buffer.length));
+      return res.send(buffer);
+    }
+    return res.redirect(pic);
+  }
 }
 
 @Controller('members')

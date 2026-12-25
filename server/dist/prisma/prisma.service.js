@@ -56,11 +56,13 @@ let PrismaService = class PrismaService extends client_1.PrismaClient {
                 await new Promise((r) => setTimeout(r, 1500 * attempt));
             }
         }
-        this.keepAliveTimer = setInterval(() => {
-            this.$queryRaw `SELECT 1`.catch(() => {
-                this.$connect().catch(() => { });
-            });
-        }, 4 * 60 * 1000);
+        if (process.env.ENABLE_DB_KEEPALIVE === 'true') {
+            this.keepAliveTimer = setInterval(() => {
+                this.$queryRaw `SELECT 1`.catch(() => {
+                    this.$connect().catch(() => { });
+                });
+            }, 4 * 60 * 1000);
+        }
     }
     async onModuleDestroy() {
         if (this.keepAliveTimer) {

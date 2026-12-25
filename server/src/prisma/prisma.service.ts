@@ -48,12 +48,15 @@ export class PrismaService
         await new Promise((r) => setTimeout(r, 1500 * attempt));
       }
     }
-    // Keep Neon serverless PostgreSQL connection warm every 4 minutes
-    this.keepAliveTimer = setInterval(() => {
-      this.$queryRaw`SELECT 1`.catch(() => {
-        this.$connect().catch(() => {});
-      });
-    }, 4 * 60 * 1000);
+    // Only keep Neon compute awake 24/7 when explicitly opted in via ENABLE_DB_KEEPALIVE=true.
+    // Leaving this off lets Neon scale to zero when idle (~75-80% lower monthly bill).
+    if (process.env.ENABLE_DB_KEEPALIVE === 'true') {
+      this.keepAliveTimer = setInterval(() => {
+        this.$queryRaw`SELECT 1`.catch(() => {
+          this.$connect().catch(() => {});
+        });
+      }, 4 * 60 * 1000);
+    }
   }
 
   async onModuleDestroy() {

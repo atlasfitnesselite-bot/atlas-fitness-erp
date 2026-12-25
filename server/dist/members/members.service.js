@@ -13,6 +13,7 @@ exports.MembersService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
 const email_service_1 = require("../billing/email.service");
+const client_1 = require("@prisma/client");
 const membership_renewal_helper_1 = require("../common/membership-renewal.helper");
 let MembersService = class MembersService {
     prisma;
@@ -286,46 +287,60 @@ let MembersService = class MembersService {
             },
         };
         const [members, total] = await Promise.all([
-            skipPhotos
-                ? this.prisma.member.findMany({
-                    where,
-                    skip,
-                    take,
-                    orderBy: { [safeSortBy]: safeSortOrder },
-                    select: {
-                        id: true,
-                        memberId: true,
-                        accessCardId: true,
-                        firstName: true,
-                        lastName: true,
-                        mobile: true,
-                        altMobile: true,
-                        email: true,
-                        gender: true,
-                        branch: true,
-                        status: true,
-                        joiningDate: true,
-                        gstNumber: true,
-                        panNumber: true,
-                        createdAt: true,
-                        subscriptions: latestSubscriptionSelect,
-                        ...(!fetchAll ? { invoices: pendingInvoicesQuery } : {}),
-                    },
-                })
-                : this.prisma.member.findMany({
-                    where,
-                    skip,
-                    take,
-                    orderBy: { [safeSortBy]: safeSortOrder },
-                    include: {
-                        subscriptions: latestSubscriptionSelect,
-                        ...(!fetchAll ? { invoices: pendingInvoicesQuery } : {}),
-                    },
-                }),
+            this.prisma.member.findMany({
+                where,
+                skip,
+                take,
+                orderBy: { [safeSortBy]: safeSortOrder },
+                select: {
+                    id: true,
+                    memberId: true,
+                    accessCardId: true,
+                    firstName: true,
+                    lastName: true,
+                    mobile: true,
+                    altMobile: true,
+                    email: true,
+                    gender: true,
+                    branch: true,
+                    status: true,
+                    joiningDate: true,
+                    gstNumber: true,
+                    panNumber: true,
+                    createdAt: true,
+                    updatedAt: true,
+                    subscriptions: latestSubscriptionSelect,
+                    ...(!fetchAll ? { invoices: pendingInvoicesQuery } : {}),
+                },
+            }),
             this.prisma.member.count({ where }),
         ]);
+        let enrichedMembers = members;
+        if (!skipPhotos && members.length > 0) {
+            const ids = members.map((m) => m.id);
+            const photoRows = await this.prisma.$queryRaw `
+        SELECT id,
+               CASE WHEN "profilePicture" LIKE 'data:%' THEN NULL ELSE "profilePicture" END AS external_url,
+               ("profilePicture" IS NOT NULL AND "profilePicture" <> '') AS has_photo
+        FROM "Member"
+        WHERE id IN (${client_1.Prisma.join(ids)})
+      `;
+            const photoMap = new Map(photoRows.map((r) => [r.id, r]));
+            enrichedMembers = members.map((m) => {
+                const info = photoMap.get(m.id);
+                const version = m.updatedAt ? new Date(m.updatedAt).getTime() : 1;
+                return {
+                    ...m,
+                    profilePicture: info?.external_url
+                        ? info.external_url
+                        : info?.has_photo
+                            ? `/api/members/${m.id}/photo?v=${version}`
+                            : null,
+                };
+            });
+        }
         return {
-            data: members,
+            data: enrichedMembers,
             meta: {
                 total,
                 page: fetchAll ? 1 : numericPage,
@@ -333,6 +348,13 @@ let MembersService = class MembersService {
                 totalPages: numericLimit ? Math.ceil(total / numericLimit) : 1,
             },
         };
+    }
+    async getMemberPhoto(id) {
+        const member = await this.prisma.member.findUnique({
+            where: { id },
+            select: { profilePicture: true },
+        });
+        return member?.profilePicture || null;
     }
     async findOne(id) {
         const member = await this.prisma.member.findUnique({

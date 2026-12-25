@@ -51,14 +51,14 @@ const SHORT_CACHE_PREFIXES = [
 
 function getCacheTtl(url = '') {
   if (!url) return 0;
-  if (REFERENCE_CACHE_PREFIXES.some((p) => url.startsWith(p))) return 90_000;
+  if (REFERENCE_CACHE_PREFIXES.some((p) => url.startsWith(p))) return 300_000;
   if (
     (url.startsWith('/api/members?') || url.startsWith('/api/employees?')) &&
     url.includes('limit=all')
   ) {
-    return 60_000;
+    return 120_000;
   }
-  if (SHORT_CACHE_PREFIXES.some((p) => url.startsWith(p))) return 60_000;
+  if (SHORT_CACHE_PREFIXES.some((p) => url.startsWith(p))) return 90_000;
   return 0;
 }
 
@@ -177,6 +177,9 @@ api.get = (url, config = {}) => {
 // pass `headers: { Authorization: ... }` in every component.
 api.interceptors.request.use(
   (config) => {
+    if ((config.url || '').includes('/auth/login') && (!config.timeout || config.timeout <= 30000)) {
+      config.timeout = 60000;
+    }
     const token = useAuthStore.getState().token;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;

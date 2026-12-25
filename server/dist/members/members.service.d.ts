@@ -176,65 +176,7 @@ export declare class MembersService {
         includePhoto?: string;
         compact?: string;
     }): Promise<{
-        data: {
-            subscriptions: {
-                id: string;
-                status: string;
-                startDate: Date;
-                endDate: Date;
-                plan: {
-                    id: string;
-                    name: string;
-                    durationInMonths: number;
-                };
-            }[];
-            id: string;
-            email: string | null;
-            createdAt: Date;
-            memberId: string;
-            firstName: string;
-            lastName: string;
-            mobile: string;
-            branch: string | null;
-            status: string;
-            accessCardId: string | null;
-            gender: string | null;
-            altMobile: string | null;
-            joiningDate: Date;
-            gstNumber: string | null;
-            panNumber: string | null;
-            invoices: {
-                memberAddress: string | null;
-                id: string;
-                createdAt: Date;
-                updatedAt: Date;
-                memberId: string;
-                planId: string | null;
-                totalAmount: number;
-                amount: number;
-                paidAmount: number;
-                paymentMethod: string | null;
-                status: string;
-                notes: string | null;
-                gstRate: number;
-                gstAmount: number;
-                cgst: number;
-                sgst: number;
-                lateFee: number;
-                discount: number;
-                invoiceNumber: string | null;
-                subscriptionId: string | null;
-                memberGstNumber: string | null;
-                memberPanNumber: string | null;
-                discountType: string | null;
-                planStartDate: Date | null;
-                dueDate: Date;
-                paidDate: Date | null;
-                transactionReference: string | null;
-                razorpayOrderId: string | null;
-                razorpayPaymentId: string | null;
-            }[];
-        }[];
+        data: any[];
         meta: {
             total: number;
             page: number;
@@ -242,6 +184,7 @@ export declare class MembersService {
             totalPages: number;
         };
     }>;
+    getMemberPhoto(id: string): Promise<string | null>;
     findOne(id: string): Promise<{
         subscriptions: ({
             plan: {

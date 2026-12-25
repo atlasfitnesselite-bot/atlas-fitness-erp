@@ -12,7 +12,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.MembersController = void 0;
+exports.MembersController = exports.MembersPublicController = void 0;
 const common_1 = require("@nestjs/common");
 const platform_express_1 = require("@nestjs/platform-express");
 const multer_config_1 = require("./multer.config");
@@ -22,6 +22,43 @@ const update_member_dto_1 = require("./dto/update-member.dto");
 const passport_1 = require("@nestjs/passport");
 const roles_guard_1 = require("../rbac/guards/roles.guard");
 const roles_decorator_1 = require("../rbac/decorators/roles.decorator");
+let MembersPublicController = class MembersPublicController {
+    membersService;
+    constructor(membersService) {
+        this.membersService = membersService;
+    }
+    async getPhoto(id, res) {
+        const pic = await this.membersService.getMemberPhoto(id);
+        if (!pic) {
+            return res.status(404).end();
+        }
+        if (pic.startsWith('data:')) {
+            const match = pic.match(/^data:([^;]+);base64,(.+)$/s);
+            if (!match)
+                return res.status(404).end();
+            const mimeType = match[1];
+            const buffer = Buffer.from(match[2], 'base64');
+            res.setHeader('Content-Type', mimeType);
+            res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+            res.setHeader('Content-Length', String(buffer.length));
+            return res.send(buffer);
+        }
+        return res.redirect(pic);
+    }
+};
+exports.MembersPublicController = MembersPublicController;
+__decorate([
+    (0, common_1.Get)(':id/photo'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Res)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", Promise)
+], MembersPublicController.prototype, "getPhoto", null);
+exports.MembersPublicController = MembersPublicController = __decorate([
+    (0, common_1.Controller)('members'),
+    __metadata("design:paramtypes", [members_service_1.MembersService])
+], MembersPublicController);
 let MembersController = class MembersController {
     membersService;
     constructor(membersService) {

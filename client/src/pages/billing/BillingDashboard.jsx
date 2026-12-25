@@ -130,6 +130,12 @@ export default function BillingDashboard() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [invoicePage, setInvoicePage] = useState(1);
+  const INVOICES_PER_PAGE = 25;
+
+  useEffect(() => {
+    setInvoicePage(1);
+  }, [search, statusFilter]);
 
   // Collect Payment Modal
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
@@ -856,10 +862,25 @@ export default function BillingDashboard() {
       inv.plan?.name,
     ]);
 
-  const filteredInvoices = invoices.filter((i) => {
-    const matchesStatus = statusFilter === 'ALL' || i.status?.toUpperCase() === statusFilter;
-    return matchesStatus && invoiceMatchesSearch(i, search);
-  });
+  const filteredInvoices = useMemo(
+    () =>
+      invoices.filter((i) => {
+        const matchesStatus = statusFilter === 'ALL' || i.status?.toUpperCase() === statusFilter;
+        return matchesStatus && invoiceMatchesSearch(i, search);
+      }),
+    [invoices, statusFilter, search],
+  );
+
+  const totalInvoicePages = Math.max(1, Math.ceil(filteredInvoices.length / INVOICES_PER_PAGE));
+  const safeInvoicePage = Math.min(invoicePage, totalInvoicePages);
+  const paginatedInvoices = useMemo(
+    () =>
+      filteredInvoices.slice(
+        (safeInvoicePage - 1) * INVOICES_PER_PAGE,
+        safeInvoicePage * INVOICES_PER_PAGE,
+      ),
+    [filteredInvoices, safeInvoicePage],
+  );
 
   const unfilteredInvoiceSearchMatchCount =
     search.trim() && statusFilter !== 'ALL'
@@ -1062,7 +1083,7 @@ export default function BillingDashboard() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredInvoices.map((invoice) => {
+                  paginatedInvoices.map((invoice) => {
                     const total = getEffectiveTotal(invoice);
                     const callablePhone = getMemberPhone(invoice.member);
                     return (
@@ -1244,6 +1265,68 @@ export default function BillingDashboard() {
               </TableBody>
             </Table>
           </div>
+          {filteredInvoices.length > INVOICES_PER_PAGE && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t mt-3 text-sm text-muted-foreground">
+              <div>
+                Showing {(safeInvoicePage - 1) * INVOICES_PER_PAGE + 1}–
+                {Math.min(safeInvoicePage * INVOICES_PER_PAGE, filteredInvoices.length)} of{' '}
+                {filteredInvoices.length} invoices (Page {safeInvoicePage} of {totalInvoicePages})
+              </div>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={safeInvoicePage <= 1}
+                  onClick={() => setInvoicePage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </Button>
+                {Array.from({ length: totalInvoicePages }, (_, i) => i + 1)
+                  .filter((pNum) => {
+                    if (totalInvoicePages <= 7) return true;
+                    return (
+                      pNum === 1 ||
+                      pNum === totalInvoicePages ||
+                      Math.abs(pNum - safeInvoicePage) <= 1
+                    );
+                  })
+                  .reduce((acc, pNum, idx, arr) => {
+                    if (idx > 0 && pNum - arr[idx - 1] > 1) acc.push(`inv-el-${pNum}`);
+                    acc.push(pNum);
+                    return acc;
+                  }, [])
+                  .map((item) =>
+                    typeof item === 'string' ? (
+                      <span key={item} className="px-1.5 text-xs">
+                        ...
+                      </span>
+                    ) : (
+                      <Button
+                        key={item}
+                        variant={item === safeInvoicePage ? 'default' : 'outline'}
+                        size="sm"
+                        className={
+                          item === safeInvoicePage
+                            ? 'bg-red-600 hover:bg-red-700 text-white min-w-[32px]'
+                            : 'min-w-[32px]'
+                        }
+                        onClick={() => setInvoicePage(item)}
+                      >
+                        {item}
+                      </Button>
+                    ),
+                  )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={safeInvoicePage >= totalInvoicePages}
+                  onClick={() => setInvoicePage((p) => Math.min(totalInvoicePages, p + 1))}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
