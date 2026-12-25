@@ -45,7 +45,7 @@ export class NotificationCronService {
     }
   }
 
-  @Cron('0 * * * *') // Every hour
+  @Cron('0 9,18 * * *') // Bundled with 9 AM & 6 PM crons to minimize Neon DB wakeups
   async handlePtSessionReminders() {
     this.logger.debug('Running PT Session Reminder Cron');
     const now = new Date();
@@ -214,7 +214,7 @@ export class NotificationCronService {
     }
   }
 
-  @Cron('0 */4 * * *')
+  @Cron(CronExpression.EVERY_DAY_AT_9AM) // Bundled at 9 AM to avoid overnight Neon DB wakeups
   async handleLowInventory() {
     this.logger.debug('Running Low Inventory Cron');
     

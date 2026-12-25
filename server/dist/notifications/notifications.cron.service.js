@@ -261,7 +261,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], NotificationCronService.prototype, "handleMembershipExpiry", null);
 __decorate([
-    (0, schedule_1.Cron)('0 * * * *'),
+    (0, schedule_1.Cron)('0 9,18 * * *'),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
@@ -285,7 +285,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], NotificationCronService.prototype, "handleLateStaff", null);
 __decorate([
-    (0, schedule_1.Cron)('0 */4 * * *'),
+    (0, schedule_1.Cron)(schedule_1.CronExpression.EVERY_DAY_AT_9AM),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
