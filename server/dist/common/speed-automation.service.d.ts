@@ -53,6 +53,12 @@ export declare class SpeedAutomationService implements OnModuleInit, OnModuleDes
             lastWarmAt: string | null;
             totalWarmRuns: number;
         };
+        costGuard: {
+            mode: string;
+            autoWarmCron: boolean;
+            keepAliveEnabled: boolean;
+            oldDbSyncEnabled: boolean;
+        };
         timestamp: string;
     }>;
     clearAndRewarm(): Promise<{
@@ -74,6 +80,12 @@ export declare class SpeedAutomationService implements OnModuleInit, OnModuleDes
             lastPurgedEntries: number;
             lastWarmAt: string | null;
             totalWarmRuns: number;
+        };
+        costGuard: {
+            mode: string;
+            autoWarmCron: boolean;
+            keepAliveEnabled: boolean;
+            oldDbSyncEnabled: boolean;
         };
         timestamp: string;
         cleared: boolean;

@@ -209,6 +209,12 @@ let SpeedAutomationService = SpeedAutomationService_1 = class SpeedAutomationSer
                     : null,
                 totalWarmRuns: this.totalWarmRuns,
             },
+            costGuard: {
+                mode: 'low-egress',
+                autoWarmCron: false,
+                keepAliveEnabled: process.env.ENABLE_DB_KEEPALIVE === 'true',
+                oldDbSyncEnabled: process.env.ENABLE_OLD_DB_SYNC === 'true',
+            },
             timestamp: new Date().toISOString(),
         };
     }

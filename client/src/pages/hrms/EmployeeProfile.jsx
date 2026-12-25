@@ -68,7 +68,35 @@ export default function EmployeeProfile() {
     }
     const reader = new FileReader()
     reader.onloadend = async () => {
-      const base64String = reader.result
+      const rawDataUrl = reader.result
+      let base64String = rawDataUrl
+      try {
+        base64String = await new Promise((resolve) => {
+          const img = new Image()
+          img.onload = () => {
+            const maxDim = 400
+            let { width, height } = img
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width)
+                width = maxDim
+              } else {
+                width = Math.round((width * maxDim) / height)
+                height = maxDim
+              }
+            }
+            const canvas = document.createElement('canvas')
+            canvas.width = Math.max(1, width)
+            canvas.height = Math.max(1, height)
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+            resolve(canvas.toDataURL('image/jpeg', 0.72))
+          }
+          img.onerror = () => resolve(rawDataUrl)
+          img.src = rawDataUrl
+        })
+      } catch {
+        base64String = rawDataUrl
+      }
       try {
         const res = await api(`/api/employees/${id}`, {
           method: "PUT",

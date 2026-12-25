@@ -8,9 +8,9 @@ import { toast } from 'sonner';
 
 /**
  * Compresses any image File/Blob/Canvas into a lightweight JPEG data URL
- * (max 360x360, ~15-35 KB) to save database storage.
+ * (max 400x400, ~15-25 KB) to keep DB storage and Neon egress ultra-low.
  */
-async function compressImageSource(imgElement, maxDim = 720, quality = 0.78) {
+async function compressImageSource(imgElement, maxDim = 400, quality = 0.72) {
   const canvas = document.createElement('canvas');
   let { width, height } = imgElement;
   if (width > height) {

@@ -25,6 +25,12 @@ export declare class AppController {
             lastWarmAt: string | null;
             totalWarmRuns: number;
         };
+        costGuard: {
+            mode: string;
+            autoWarmCron: boolean;
+            keepAliveEnabled: boolean;
+            oldDbSyncEnabled: boolean;
+        };
         timestamp: string;
     } | {
         status: string;
@@ -50,6 +56,12 @@ export declare class AppController {
             lastPurgedEntries: number;
             lastWarmAt: string | null;
             totalWarmRuns: number;
+        };
+        costGuard: {
+            mode: string;
+            autoWarmCron: boolean;
+            keepAliveEnabled: boolean;
+            oldDbSyncEnabled: boolean;
         };
         timestamp: string;
         cleared: boolean;
